@@ -27,9 +27,9 @@ Namensnennung („Kenney" / www.kenney.nl) ist **erwünscht, aber nicht Pflicht*
 | Cube Pets (1.0) | `assets/kenney_cube_pets/` | Hund, Katze, Fuchs, Hase, Reh, Schwein | aktiv |
 | Food Kit | `assets/kenney_food_kit/` | Marktstand-Deko, Essensmüll (Apfel, Banane, Burger) | aktiv |
 
-**Bezugsquelle:** <https://kenney.nl/assets> — die Packs wurden als ZIP heruntergeladen
-und entpackt. Die `pack.zip` liegt in einigen Ordnern noch daneben (siehe TASKS.md,
-Aufräumpunkt).
+**Bezugsquelle:** <https://kenney.nl/assets> — die Packs wurden als ZIP heruntergeladen und
+entpackt. Die Archive selbst sind am 2026-09-19 entfernt worden (siehe unten); die
+`License.txt` liegt in jedem Pack-Ordner ausgepackt daneben.
 
 ### `assets/models/` — Arbeitskopien
 
@@ -45,17 +45,24 @@ Unterordner `characters/`, `pets/`, `food/`, `Textures/`.
 | Addon | Version/Quelle | Zweck | Status |
 |---|---|---|---|
 | `godot_ai` | MIT, © 2025 Godot AI contributors | MCP-Brücke Godot-Editor ↔ KI-Client. Liefert Screenshots und Eingabe-Injection aus dem laufenden Spiel | **installiert und aktiv** (Autoload `_mcp_game_helper`), MCP-Verbindung aber noch nicht eingerichtet |
-| `sky_3d` | MIT, © 2023-2026 Cory Petkovsek u. a. | Tag/Nacht-Himmel | installiert, **im Spiel nicht verwendet** — `main.gd` baut den Himmel selbst |
-| `terrain_3d` | MIT, © 2023-2026 Cory Petkovsek, Roope Palmroos u. a. | Höhenbasiertes Terrain | installiert, **im Spiel nicht verwendet** — Boden ist eine Box, Hügel sind prozedurale Meshes |
 
-Beide ungenutzten Addons kosten zusammen rund 65 MB. Ob sie bleiben, ist eine offene
-Entscheidung (siehe [TASKS.md](TASKS.md)).
+Es bleibt genau ein Addon. `sky_3d` und `terrain_3d` sind am 2026-09-19 entfernt worden,
+siehe unten.
 
-### Demo-Texturen im terrain_3d-Addon
+### Entfernt am 2026-09-19
 
-`game/demo/assets/textures/` enthält Texturen von **ambientCG**, ebenfalls **CC0**
-(<https://docs.ambientcg.com/license/>): Ground037 (Gras), Rock030, Rock023 (Fels/Klippe)
-sowie zwei Prototyp-Raster. Teil der Addon-Demo, vom Spiel nicht benutzt.
+Auf Entscheidung des Nutzers („alles Ungenutzte raus"), Begründung in
+[DECISIONS.md](DECISIONS.md):
+
+| Was | Umfang | Warum |
+|---|---|---|
+| `addons/sky_3d` | 12 MB | Die feste Tageszeit (GDD, Abschnitt 6) nimmt dem Addon den Zweck |
+| `addons/terrain_3d` | 56 MB | Vom Spiel nie angefasst — Boden ist eine Box, Hügel sind prozedurale Meshes |
+| `demo/` | 25 MB | Fremd-Demo des terrain_3d-Addons. Darin lagen die ambientCG-Texturen (CC0, <https://docs.ambientcg.com/license/>): Ground037, Rock030, Rock023 und zwei Prototyp-Raster |
+| `pack.zip` in fünf Kenney-Ordnern | 12 MB | Inhalt liegt entpackt daneben, `License.txt` bleibt. Verloren gehen nur FBX-Dubletten der vorhandenen GLB-Modelle |
+
+Alles davon ist CC0 oder MIT und bei der jeweiligen Quelle wieder herunterladbar; in der
+Git-Historie bleibt es ohnehin erhalten.
 
 ## Selbst erzeugte Inhalte
 

@@ -168,16 +168,6 @@ Nicht anfangen, bevor der Nutzer entschieden hat. Ergebnis gehört nach
       Häuser mit Wänden gibt es in den vorhandenen Packs nichts Passendes. Gezielt suchen
       (weitere Kenney-Packs, Poly Pizza, Quaternius)? Siehe [ASSETS.md](ASSETS.md).
 
-- [ ] **`terrain_3d` behalten oder entfernen?** — installiert und aktiviert, vom Spiel
-      nicht verwendet (Boden ist eine Box, Hügel sind prozedurale Meshes). Eines der vier
-      geplanten Gebiete soll „Höhenunterschiede mit Aussicht" bieten — dafür könnte das
-      Addon nützlich werden. Behalten und später bewerten, oder jetzt ausbauen?
-
-- [ ] **`sky_3d` entfernen** — durch die Entscheidung „feste Tageszeit" (GDD, Abschnitt 6)
-      hat das Addon keinen Zweck mehr. Spart Projektgröße und eine Fehlerquelle.
-      Vorsicht: Es ist in `project.godot` unter `editor_plugins` aktiviert und
-      `scenes/sky3d.tscn` referenziert es — beides muss mit raus.
-
 ---
 
 ## Mittelfristig
@@ -209,8 +199,10 @@ Größere, aber klar umrissene Bausteine.
 - [ ] Minimap oder Kompasspfeil zum Shop.
 - [ ] Partikel-/Sound-Feedback, wenn ein Tier zum ersten Mal gerufen wird.
 - [ ] Schwimmen/Eintauchen am See (aktuell rein dekorativ, man geht nicht unter).
-- [ ] Aufräumen: übrig gebliebene `pack.zip` in den Kenney-Asset-Ordnern entfernen
-      (~10 MB, Inhalt ist entpackt daneben).
+- [x] Aufräumen: übrig gebliebene `pack.zip` in den Kenney-Asset-Ordnern entfernt
+      (2026-09-19, fünf Archive, 12 MB). `License.txt` liegt in jedem Pack ausgepackt
+      daneben — verloren gehen nur FBX-Dubletten der bereits vorhandenen GLB-Modelle,
+      bei Kenney jederzeit wieder herunterladbar.
 - [ ] **Ego-Kamera sitzt geduckt 0,30 über der Kapsel-Oberkante** (`player.gd`) — Kapsel-
       Oberkante geduckt 0,90 m über dem Boden, Kamera bei `CROUCH_CAMERA_HEIGHT` liegt bei
       1,20 m; stehend sind es nur 0,15 m Abstand. Heute folgenlos, weil es keine niedrigen

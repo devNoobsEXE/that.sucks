@@ -42,7 +42,7 @@ that.sucks/
     ├── scripts/         ← main.gd (~2500 Z.), player.gd, cigarette.gd
     ├── scenes/          ← drei absichtlich fast leere Hüllen (s. Konventionen)
     ├── assets/          ← Kenney-Packs (CC0) + einzelne GLB-Modelle
-    └── addons/          ← godot_ai (MCP-Brücke), sky_3d, terrain_3d
+    └── addons/          ← nur noch godot_ai (MCP-Brücke); sky_3d und terrain_3d sind raus
 ```
 
 ## Wo was steht

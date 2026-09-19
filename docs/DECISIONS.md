@@ -9,6 +9,47 @@ Offene, noch nicht entschiedene Fragen stehen dagegen in [TASKS.md](TASKS.md).
 
 ---
 
+## 2026-09-19 — Alles Ungenutzte ist aus dem Projekt raus (105 MB)
+
+Auf ausdrückliche Anweisung des Nutzers: „alles ungenutzte raus".
+
+| Weg | Umfang |
+|---|---|
+| `addons/sky_3d/` | 12 MB, 43 Dateien |
+| `addons/terrain_3d/` | 56 MB |
+| `demo/` | 25 MB, 94 Dateien — die Fremd-Demo des terrain_3d-Addons |
+| `scenes/sky3d.tscn`, `scenes/terrain.tscn` | die zweite hing an `demo/data/assets.tres` |
+| fünf `pack.zip` in den Kenney-Ordnern | 12 MB |
+| `project.godot`, `editor_plugins` | nur noch `godot_ai` |
+
+**Warum:** `sky_3d` hat durch die Entscheidung „feste Tageszeit" (GDD, Abschnitt 6) keinen
+Zweck mehr. `terrain_3d` war nie in Gebrauch — der Boden ist eine Box, die Hügel sind
+prozedurale Meshes. Die Demo gehörte dem Addon und war reines Beiwerk (Teekannen, Kristalle,
+Suzanne-Köpfe). Die Archive lagen entpackt daneben.
+
+**Vorher geprüft, damit nichts hängen bleibt:** `grep` über `scripts/*.gd`, `main.tscn`,
+`player.tscn`, `cigarette.tscn` und `project.godot` fand **keinen einzigen** Verweis auf
+sky, terrain oder `res://demo`. Jedes Kenney-Pack hat seine `License.txt` ausgepackt daneben
+— die Lizenzlage bleibt dokumentiert, siehe [ASSETS.md](ASSETS.md). Aus den Archiven gehen
+nur FBX-Dubletten der bereits vorhandenen GLB-Modelle verloren.
+
+**Verworfen:** `terrain_3d` behalten, weil eines der vier geplanten Gebiete
+„Höhenunterschiede mit Aussicht" bieten soll. Der Nutzer hat sich dagegen entschieden; wenn
+das Gebiet kommt, wird das Addon neu installiert und dann neu bewertet — Godot-Addons ändern
+sich zwischen Versionen ohnehin.
+
+**Bleibt: `addons/godot_ai/`** (2,3 MB). Nicht ungenutzt — es läuft als Autoload
+(`_mcp_game_helper`) und meldet sich in jedem Headless-Lauf.
+
+**Was das nicht tut:** Die Git-Historie schrumpft nicht. `.git` bleibt bei etwa 75 MB, weil
+die Dateien in alten Commits liegen; wer klont, zieht sie weiter mit. Umschreiben würde alle
+bereits gepushten Branches ungültig machen und ist den Aufwand nicht wert.
+
+**Nebenbefund:** Terrain3D ist eine GDExtension und war in `.godot/extension_list.cfg`
+registriert. Diese Cache-Datei ist nicht versioniert, verursachte lokal aber drei Ladefehler
+beim Start. Gelöscht, Godot legt sie neu an. Wer nach einem Addon-Ausbau Ladefehler sieht:
+dort zuerst schauen.
+
 ## 2026-09-19 — Sauberkeit: pro Zone, langsame Verdreckung, viele kleine Stufen
 
 Die drei Fragen, die Aufgabe 3 („Sauberkeit verändert die Welt") blockiert haben, sind
