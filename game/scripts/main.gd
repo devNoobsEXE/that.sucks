@@ -151,6 +151,7 @@ var ui_label
 var ui_tips
 var ui_level_label
 var ui_progress
+var ui_stamina_bar
 var ui_canvas
 var ui_shop_prompt
 var cigarette_collected = 0
@@ -289,6 +290,7 @@ func _process(delta):
 	handle_escape_key()
 	handle_debug_overlay_toggle()
 	update_debug_overlay()
+	update_stamina_bar()
 	handle_interaction()
 	apply_magnet_pull(delta)
 	update_walking_npcs(delta)
@@ -691,6 +693,15 @@ func update_ui():
 		ui_level_label.text = "Level %d: %s (MAX LEVEL)" % [current_level, title]
 		ui_progress.value = 100
 
+## Nur sichtbar, solange der Vorrat nicht voll ist - ein Balken, der die meiste Zeit
+## angezeigt würde, obwohl er nichts zu sagen hat, widerspricht GDD Abschnitt 7.
+func update_stamina_bar():
+	if player == null:
+		return
+	var ratio = player.stamina / player.STAMINA_MAX
+	ui_stamina_bar.visible = ratio < 1.0
+	ui_stamina_bar.value = ratio * 100.0
+
 func setup_ui():
 	ui_canvas = CanvasLayer.new()
 	add_child(ui_canvas)
@@ -716,12 +727,23 @@ func setup_ui():
 	ui_canvas.add_child(ui_progress)
 
 	ui_tips = Label.new()
-	ui_tips.text = "W/A/S/D Bewegen | Maus Umschauen | Space Springen | V Ansicht wechseln | F Interagieren | ESC Menü | F3 Debug-Infos"
+	ui_tips.text = "W/A/S/D Bewegen | Maus Umschauen | Space Springen | Shift Sprinten | Strg Ducken | V Ansicht wechseln | F Interagieren | ESC Menü | F3 Debug-Infos"
 	ui_tips.add_theme_font_size_override("font_size", 14)
 	ui_tips.position = Vector2(30, 145)
 	var tips_color = Color(0.9, 0.9, 0.9)
 	ui_tips.add_theme_color_override("font_color", tips_color)
 	ui_canvas.add_child(ui_tips)
+
+	# Ausdauerbalken - gleiche Optik wie ui_progress, nur weiter unten und standardmäßig
+	# unsichtbar. Nur sichtbar, wenn der Vorrat nicht voll ist (siehe update_stamina_bar()) -
+	# GDD Abschnitt 7: Erkunden, nicht Zahlen anstarren.
+	ui_stamina_bar = ProgressBar.new()
+	ui_stamina_bar.position = Vector2(30, 172)
+	ui_stamina_bar.size = Vector2(320, 18)
+	ui_stamina_bar.show_percentage = false
+	ui_stamina_bar.value = 100
+	ui_stamina_bar.visible = false
+	ui_canvas.add_child(ui_stamina_bar)
 
 	ui_shop_prompt = Label.new()
 	ui_shop_prompt.add_theme_font_size_override("font_size", 22)
@@ -839,7 +861,7 @@ func setup_debug_overlay():
 	debug_overlay.offset_left = -280
 	debug_overlay.offset_right = -10
 	debug_overlay.offset_top = 10
-	debug_overlay.offset_bottom = 220
+	debug_overlay.offset_bottom = 260
 	debug_overlay.visible = false
 	ui_canvas.add_child(debug_overlay)
 
@@ -856,7 +878,7 @@ func update_debug_overlay():
 		return
 	var pos = player.global_position
 	var view_mode = "Third-Person" if player.third_person else "First-Person"
-	debug_overlay.text = "FPS: %d (%.1f ms)\nPosition: %.1f / %.1f / %.1f\nAnsicht: %s\nAktive Müllstücke: %d / %d\nLevel: %d | Wert-Multiplikator: %d\nPassanten: %d | Tiere: %d\nGerufenes Tier: %s" % [
+	debug_overlay.text = "FPS: %d (%.1f ms)\nPosition: %.1f / %.1f / %.1f\nAnsicht: %s\nAktive Müllstücke: %d / %d\nLevel: %d | Wert-Multiplikator: %d\nPassanten: %d | Tiere: %d\nGerufenes Tier: %s\nAusdauer: %.1f / %.1f s%s\nDucken: %s" % [
 		Engine.get_frames_per_second(),
 		1000.0 / max(Engine.get_frames_per_second(), 1),
 		pos.x, pos.y, pos.z,
@@ -865,6 +887,8 @@ func update_debug_overlay():
 		current_level, value_per_cigarette,
 		walking_npcs.size(), pets.size(),
 		followed_pet.name if followed_pet != null else "-",
+		player.stamina, player.STAMINA_MAX, " (Zwangs-Gehen)" if player.stamina_locked else "",
+		"ja" if player.is_crouching else "nein",
 	]
 
 func build_shop_panel():
