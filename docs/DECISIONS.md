@@ -1,0 +1,129 @@
+# Entscheidungen
+
+Getroffene Entscheidungen mit Datum und Begründung — damit später niemand rätselt,
+warum etwas so ist, und niemand versehentlich dagegen arbeitet.
+
+**Für Agenten:** Jede Entscheidung, die während einer Aufgabe fällt, kommt hier hinein.
+Neueste oben. Format: Datum, Entscheidung, **Warum**, ggf. **Verworfen**.
+Offene, noch nicht entschiedene Fragen stehen dagegen in [TASKS.md](TASKS.md).
+
+---
+
+## 2026-09-19 — Arbeitsweise: Nutzer entscheidet, Agenten setzen um
+
+Der Nutzer liefert Ideen und Entscheidungen, Agenten implementieren. Dazu vier
+spezialisierte Subagenten (`umsetzer`, `reviewer`, `playtest`, `asset`) mit jeweils
+eng zugeschnittenen Rechten.
+
+**Warum:** Machbarkeitsstudie mit hohem Tempo. Ohne klare Rollentrennung erweitern
+Agenten den Auftrag eigenmächtig und bauen Dinge um, die bereits durchdacht waren.
+
+## 2026-09-19 — Ein Branch pro Aufgabe, nie direkt auf `main`
+
+Merges gibt ausschließlich der Nutzer frei.
+
+**Warum:** Vor heute gab es überhaupt keine Versionskontrolle — jede Änderung war
+unwiderruflich. Der Branch-Workflow macht jede Agenten-Änderung einzeln prüf- und
+verwerfbar, bevor sie den funktionierenden Stand berührt.
+
+## 2026-09-19 — Tag `prototyp-v1` als Rückfallpunkt
+
+Erster Commit hält den Prototyp unverändert fest, ohne eine Zeile Code anzufassen.
+
+**Warum:** Ein garantiert funktionierender Zustand, zu dem man jederzeit zurückkann.
+Bewusst ohne Aufräumarbeiten, damit der Tag wirklich den Stand abbildet, den der
+Nutzer kennt und getestet hat.
+
+## 2026-09-19 — Repo-Wurzel ist `that.sucks/`, nicht `idle-game/`
+
+**Warum:** `.claude/` und `EXPORT/` liegen ebenfalls dort und gehören zum Projekt.
+Ein Repo nur um das Godot-Projekt hätte Agentenkonfiguration und Dokumentation
+außerhalb der Versionierung gelassen.
+
+## 2026-09-19 — `EXPORT/` wird nicht versioniert
+
+**Warum:** 158 MB Build-Artefakte (`.exe`, `.pck`), jederzeit aus dem Quellstand neu
+erzeugbar, und sie würden mit jedem Export weiter wachsen.
+
+## 2026-09-19 — `.import`-Dateien werden mitcommittet
+
+Abweichend von der verbreiteten Godot-Empfehlung, die sie ignoriert (1286 Dateien).
+
+**Warum:** Nutzervorgabe. Ein frischer Clone öffnet damit die Assets ohne kompletten
+Reimport. `.godot/` (der eigentliche Cache) bleibt dagegen ignoriert.
+
+## 2026-09-19 — Git verändert keine Zeilenenden
+
+`core.autocrlf = false` plus `.gitattributes` mit `* -text`.
+
+**Warum:** Godot-Editor und Engine schreiben `.tscn`, `.import` und `project.godot`
+selbst. Würde Git die Zeilenenden umschreiben, wiche der Arbeitsstand dauernd vom
+Index ab und Diffs wären unbrauchbar.
+
+## 2026-09-19 — Playtesting im Mitschau-Modus
+
+Der Nutzer spielt, der Agent wertet aus (Aufnahme oder Beobachtung), statt dass ein
+Agent das Spiel selbst „durchspielt".
+
+**Warum:** Nutzervorschlag („Kann nicht ich das spielen und er schaut zu?"). Deckt sich
+mit dem, was ohnehin schon funktioniert hat: die bisher ergiebigsten Fehlerfunde kamen
+aus aufgenommenen Spielsitzungen samt gesprochenem Kommentar. Ein Agent, der selbst
+spielt, sieht nicht, was sich *falsch anfühlt*.
+
+**Verworfen:** Vollautomatisches Playtesting über die `godot_ai`-MCP-Brücke — technisch
+vorhanden, aber nicht eingerichtet, und es beantwortet die eigentlich interessante Frage
+nicht. Bleibt als spätere Ausbaustufe.
+
+## 2026-09-19 — `docs/TASKS.md` ersetzt `idle-game/TODO.md`
+
+Die alte Datei wurde migriert und entfernt.
+
+**Warum:** Zwei Aufgabenlisten driften garantiert auseinander. Die alte Datei vermischte
+außerdem Backlog, offene Entscheidungen, ungeprüfte Vermutungen und behobene Bugs — das
+liegt jetzt getrennt in TASKS.md, DECISIONS.md und den Fallstricken der CLAUDE.md.
+
+---
+
+# Nachträglich erfasst
+
+Die folgenden Entscheidungen wurden **vor** Einführung dieses Dokuments getroffen und am
+2026-09-19 aus Code und der alten `TODO.md` rekonstruiert. Datum und Wortlaut der
+Begründung sind daher nicht verbürgt — die Sache selbst schon, sie steckt im Code.
+
+## Die Welt wird prozedural im Code gebaut, nicht in Szenen
+
+`main.gd` erzeugt Boden, Wege, Gebäude, Zaun, Bäume, Tiere und UI zur Laufzeit. Die drei
+`.tscn`-Dateien sind fast leere Hüllen (202–450 Byte).
+
+**Warum (rekonstruiert):** Ein Agent kann Code zuverlässig ändern, `.tscn`-Dateien nicht —
+die sind ein Binärformat in Textkleidung mit internen Referenzen. Prozedural gebaute Welt
+heißt: jede Änderung ist ein normales Code-Diff und damit review- und rückrollbar.
+
+## Maße werden aus den GLB-Dateien gemessen, nicht geschätzt
+
+Zaunpfosten-Versatz, Tierhöhen, Modell-Ursprünge stammen aus dem Ausmessen der
+Vertexdaten.
+
+**Warum (rekonstruiert):** Geschätzte Werte haben mehrfach zu schwebenden Tieren,
+klaffenden Zäunen und schwebenden Schildern geführt. Messen kostet einmal Zeit und
+beendet die Rateschleife.
+
+## Feedback kommt aus aufgenommenen Spielsitzungen mit Kommentar
+
+Mehrere Bugrunden entstanden aus Video **samt Ton** („per Video-TRANSKRIPT bestätigt").
+
+**Warum (rekonstruiert):** Der gesprochene Kommentar enthielt Befunde, die im Bild allein
+nicht zu sehen waren. Das ist die Grundlage für den heutigen `playtest`-Agenten.
+
+## Renderer bleibt `gl_compatibility`
+
+**Warum (rekonstruiert):** Läuft überall. Erzwingt aber Rücksichten — etwa das explizit
+gesetzte Ambient-Licht, siehe Fallstricke in der [CLAUDE.md](../CLAUDE.md).
+
+## `main.gd` bleibt eine große Datei
+
+Rund 2500 Zeilen, nicht aufgeteilt.
+
+**Warum (rekonstruiert):** Alles Weltbauende liegt zusammen und teilt sich Konstanten
+und Belegungslisten (`occupied_positions`). Eine Aufteilung wäre eigene Arbeit mit
+eigenem Risiko und war nie das Ziel der Machbarkeitsstudie.

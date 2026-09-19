@@ -1,0 +1,171 @@
+# Aufgaben
+
+Einzige Aufgabenliste des Projekts. Die frühere `idle-game/TODO.md` ist hierin
+aufgegangen und wurde entfernt (Inhalt bleibt in der Git-Historie bis `prototyp-v1`).
+
+**Für Agenten:** Der `umsetzer` nimmt sich **genau eine** Aufgabe, arbeitet sie auf einem
+eigenen Branch ab, aktualisiert danach diese Datei und committet. Aufgaben unter
+*Wartet auf Entscheidung* werden **nicht** angefasst, bevor der Nutzer entschieden hat.
+
+Status: `[ ]` offen · `[~]` in Arbeit · `[x]` erledigt
+
+---
+
+## Als Nächstes dran
+
+Vom Nutzer ausdrücklich angefragt und konkret ausformuliert.
+
+- [ ] **Mülleimer-System** — kaufbar im Shop (neues Item), mit `F` platzierbar (begrenzte
+      Anzahl gleichzeitig, z. B. 3). Zieht Müll in der Nähe automatisch an (wie der
+      Magnet-Radius, aber stationär) und sammelt in einem eigenen Zwischenzähler. Läuft
+      man mit `F` wieder heran, wird er geleert — Inhalt wandert in `cigarette_collected`.
+      Eine kleine eigene Wirtschaft zusätzlich zum reinen Einsammeln.
+
+- [ ] **Organischere, verschlungenere Wege** — Wege bestehen aktuell aus quadratischen
+      Einzelkacheln (`PATCH_DIRT_MODEL`) und wirken dadurch wie ein Blocksystem. Für
+      wirklich fließende Kurven braucht es vermutlich eine andere Technik: ein
+      zusammenhängendes Straßen-Mesh entlang einer Kurve (`Path3D`/`Curve3D` +
+      prozedurale Extrusion) statt Einzelkacheln. **Braucht einen technischen Anlauf** —
+      mit den bisherigen Bausteinen nicht nachrüstbar.
+
+- [ ] **Hütten mit echten Wänden statt offener „Outposts"** — `BUILDING_STRUCTURE` /
+      `PLATFORM` / `ROOF` sind offene Gerüstmodelle. Nutzeridee: Wände aus Grundkörpern
+      (Box-Meshes) selbst zusammensetzen, ähnlich wie beim Zaun-Fix. Setzt eine Vermessung
+      der `BUILDING_STRUCTURE_MODEL`-Geometrie voraus (Pfostenpositionen), um die
+      Wandflächen richtig zwischen die Stützen zu setzen. Alternative: passende Wandmodule
+      aus einem anderen Pack suchen → hängt an der Asset-Entscheidung unten.
+
+- [ ] **Hügel dynamischer** — Feedback war „muss viel dynamischer sein". Inzwischen sind es
+      mehrere kleinere Hügel mit geglätteten Normalen; ob das reicht, muss erst im Spiel
+      beurteilt werden.
+
+---
+
+## Wartet auf Entscheidung
+
+Nicht anfangen, bevor der Nutzer entschieden hat. Ergebnis gehört nach
+[DECISIONS.md](DECISIONS.md).
+
+- [ ] **Automatisches vs. manuelles Sammeln** — aktuell sammelt man beim Vorbeilaufen
+      automatisch ein. Idee aus dem Brainstorming: am Anfang muss man wirklich
+      interagieren/klicken, und erst ab einer gewissen Menge (z. B. 20 Stück) kann man
+      sich einen Magneten / „Ballon mit statischer Ladung" kaufen, der danach automatisch
+      einsammelt. Das ist ein spürbarer Eingriff ins Grundgefühl.
+      *Vorschlag:* erst einmal so lassen und die Idee als optionalen „Hardcore-Start"
+      oder späteres Upgrade-Gegenstück behandeln.
+
+- [ ] **Asset-Quellen jenseits Kenney.nl** — für Trage-Gegenstände (Mülleimer, Werkzeug),
+      ein detaillierteres Zigarettenstummel-Modell, ein richtiges Schild/Ladentisch und
+      Häuser mit Wänden gibt es in den vorhandenen Packs nichts Passendes. Gezielt suchen
+      (weitere Kenney-Packs, Poly Pizza, Quaternius)? Siehe [ASSETS.md](ASSETS.md).
+
+- [ ] **Ungenutzte Addons behalten oder entfernen?** — `sky_3d` und `terrain_3d` sind
+      installiert und aktiviert, werden vom Spiel aber nicht verwendet (~65 MB). Behalten,
+      falls später Terrain kommt, oder ausbauen?
+
+---
+
+## Mittelfristig
+
+Größere, aber klar umrissene Bausteine.
+
+- [ ] NPCs „gehören" zu einem Ort: fest zu einer Hütte, laufen ab und zu zu einem Ziel,
+      bleiben kurz und kehren zurück. Der Baustein „Pause an Wegenden" existiert schon.
+- [ ] Kollisionsprüfung für Bäume/Hütten/Shop-Deko **gegeneinander** — aktuell wird nur
+      der Abstand zu Wegen und zu `occupied_positions` geprüft, Deko kann sich
+      untereinander noch leicht überlappen.
+- [ ] Tutorial-Hinweise beim ersten Mal, mit Skip-Button.
+- [ ] Hintergrundmusik / Ambiente-Sound (Wind, Atmosphäre) — aktuell nur Pickup- und
+      Level-up-Effekte.
+- [ ] Tastenbelegung im Einstellungsmenü änderbar machen.
+- [ ] Tiere helfen beim Sammeln: Hund/Katze laufen in einem Radius mit statt stur
+      hinterher, sammeln selbst Müll (sichtbar am Tier, bis zu einer Kapazitätsgrenze),
+      der Spieler kann es ihnen abnehmen.
+- [ ] Achievements / Statistikbildschirm — braucht zuerst simples Stat-Tracking.
+- [ ] Wetter-Effekte (Regen, fallende Blätter) — rein optisch.
+- [ ] Tag/Nacht-Zyklus (aktuell feste `ProceduralSkyMaterial`-Beleuchtung).
+- [ ] Mehr Shop-Items / richtige kleine Wirtschaft (Kosten steigen mit Level).
+- [ ] Eigene Outfits/Farben für den gewählten Charakter statt nur Modellauswahl.
+- [ ] Minimap oder Kompasspfeil zum Shop.
+- [ ] Partikel-/Sound-Feedback, wenn ein Tier zum ersten Mal gerufen wird.
+- [ ] Schwimmen/Eintauchen am See (aktuell rein dekorativ, man geht nicht unter).
+- [ ] Aufräumen: übrig gebliebene `pack.zip` in den Kenney-Asset-Ordnern entfernen
+      (~10 MB, Inhalt ist entpackt daneben).
+
+---
+
+## Langfristig
+
+- [ ] Zweite Karte/Gebiet nach demselben Grundmuster (Shop in der Mitte), über Eingänge
+      mit der bestehenden Karte verbunden — macht auch eine Minimap relevanter.
+- [ ] Multiplayer.
+
+---
+
+## Ungeprüft
+
+Gebaut, aber im laufenden Spiel noch nicht angesehen. Beim nächsten Playtest gezielt
+gegenchecken — der `playtest`-Agent arbeitet diese Liste ab.
+
+- [ ] Kartenlayout (Hof, Dorf, Fuchs-Zone, Einsiedlerhütte, Hügel) ist rechnerisch
+      überlappungsfrei, aber nicht live angesehen. Falls Häuser/Bäume/Hügel zu nah
+      beieinander stehen: Koordinaten in `setup_map_layout()`, `FOX_ZONE_CENTER`,
+      `HERMIT_HUT_POS` in `main.gd` anpassen.
+- [ ] Hügel-Kollision (`create_trimesh_collision()` auf dem prozeduralen Kuppel-Mesh)
+      sollte funktionieren, ist aber noch nie erklettert worden.
+- [ ] Reh-Herdenkohäsion und Hasen-Timing sind nach Gefühl gewählt, nicht getestet —
+      ggf. `DEER_FLEE_HOP_DISTANCE`, `RABBIT_FLEE_DISTANCE` nachjustieren.
+- [ ] Fuchs-jagt-Hase (Pirschen, Tragen, Absetzen) — vollständige Kette nie im Spiel gesehen.
+- [ ] Food-Deko-Platzierung am Marktstand ist grob geschätzt (Tischgröße nicht vermessen).
+
+---
+
+## Erledigt
+
+### Grundsystem
+- [x] Bewegung, Springen, Kamera, First-/Third-Person-Wechsel (`V`)
+- [x] Müll sammeln + Zähler, Level-System mit 10 Rängen, Popup, Fortschrittsbalken
+- [x] Shop mit 4 Upgrades (Köcher, Laufschuhe, Magnet, Greifzange)
+- [x] Einstellungsmenü (`ESC`): Auflösung, Vollbild, V-Sync, Sensitivität, Sichtfeld
+- [x] Sound-Effekte + Partikel beim Einsammeln
+- [x] Echte Charaktermodelle mit Animationen (12 Varianten, Verkäufer-NPC am Shop)
+- [x] Charakterauswahl-Bildschirm, Hauptmenü/Startbildschirm
+- [x] F3-Debug-Overlay, Speichern/Laden
+- [x] Zaun als Weltbegrenzung
+- [x] Kollision zwischen Spieler und NPCs/Tieren/Tresen
+- [x] Müll mit unterschiedlicher Wertigkeit (Kippen 1, Obst 3, Essen 6 Punkte)
+
+### Welt & Karte
+- [x] Kartenlayout nach Nutzerskizze: Hof oben links (2 Häuser, Zuhause von Hund/Katze),
+      Dorf unten links (5 Häuser um das Schweinegehege, eigene Dorfstraße), Fuchs-Zone
+      bewusst überlappend mit der Wiese, abgelegene Einsiedlerhütte ohne Weganschluss
+- [x] Wald dichter, mit echter Größenvarianz statt fast gleicher Baumhöhen
+- [x] Wiese mit zusätzlichen Grasbüscheln, damit sie nicht leer wirkt
+- [x] Mehrere organisch abgerundete Hügel mit eigener Kollision
+- [x] See mit unregelmäßigem Umriss und sandigem Ufer
+- [x] Wegweiser-Schild am Rondell, Shop-Schild direkt an der Bude statt auf eigenen Pfosten
+
+### Tiere & NPCs
+- [x] Reh-Fluchtverhalten: flieht auch vor Passanten, mit Herdenkohäsion und Trennungskraft
+- [x] Hasen mit eigenem „skittish"-Verhalten (kurzer Hopser zur Seite)
+- [x] Fuchs jagt Hase: pirschen, fangen, in die eigene Zone tragen, freilassen, Cooldown
+- [x] Tiergrößen artgerecht gestaffelt und insgesamt größer
+- [x] Passanten bleiben an Wegenden 3–8 s stehen statt sofort umzudrehen
+- [x] Sanftes Drehen statt hartem Richtungswechsel
+- [x] Ausweichkraft, damit Tiere nicht durch Bäume laufen
+
+### Behobene Fehler
+Ursache und Lösung stehen unter *Bekannte Fallstricke* in der [CLAUDE.md](../CLAUDE.md).
+
+- [x] Zaun: Kacheln werden mit exakt dem Versatz aneinandergereiht, bei dem sich die
+      eigenen Pfosten decken (aus der GLB-Vertexgeometrie vermessen), Rest symmetrisch
+      auf beide Ecken verteilt
+- [x] Hügel: Karo-Muster durch `st.index()` + `generate_normals()` ersetzt
+- [x] Hügel landete im Shop/Teich — Abstandssuche rechnet jetzt die eigene Größe mit
+- [x] Wege liefen mitten durch Häuser — `house_edge()` schneidet den letzten Abschnitt ab
+- [x] Weg lief durch den See — Wegpunkt weiter nördlich gesetzt
+- [x] Wegkacheln überlappen stärker + zufällige Rotation gegen sichtbare Risse
+- [x] Tiere schwebten — `PET_Y_OFFSETS` pro Art statt eines gemeinsamen Werts
+- [x] Passanten liefen nach hartkodierten Alt-Koordinaten
+- [x] Ego-Arme entfernt, der animierte Charakter übernimmt das in Third-Person
+- [x] Auflösungs-Fix

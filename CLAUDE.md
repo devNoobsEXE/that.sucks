@@ -1,0 +1,183 @@
+# Idle Cigarette Game
+
+Machbarkeitsstudie in Godot 4. Der Spieler läuft durch eine kleine offene Welt,
+sammelt weggeworfenen Müll ein, steigt im Level auf und kauft im Shop Upgrades.
+NPCs laufen Wege ab und erzeugen dabei den Müll, Tiere beleben die Karte.
+
+**Arbeitsteilung:** Der Nutzer liefert Ideen und trifft Entscheidungen.
+Agenten setzen um. Wer umsetzt, entscheidet nicht — im Zweifel nachfragen.
+
+Sprache: **Deutsch**, überall — Code-Kommentare, Commits, Dokumentation, Antworten.
+
+## Technik
+
+| | |
+|---|---|
+| Engine | Godot **4.7.2** (`config/features` steht auf 4.7) |
+| Binary | `C:/Tools/Godot/Godot_v4.7.2-stable_win64.exe` |
+| Renderer | `gl_compatibility` (nicht Forward+) |
+| Projektwurzel | `idle-game/` — das `project.godot` liegt dort, nicht im Repo-Wurzelverzeichnis |
+| Spielstand | `user://` → `C:/Users/<user>/AppData/Roaming/Godot/app_userdata/Idle Cigarette Game/` |
+
+Syntaxprüfung ohne Spielstart:
+```bash
+"/c/Tools/Godot/Godot_v4.7.2-stable_win64.exe" --headless --check-only --script scripts/main.gd
+```
+
+Startet das Spiel überhaupt (aus `idle-game/` heraus):
+```bash
+timeout 25 "/c/Tools/Godot/Godot_v4.7.2-stable_win64.exe" --headless --quit-after 300
+```
+
+## Ordnerstruktur
+
+```
+that.sucks/
+├── CLAUDE.md            ← diese Datei
+├── docs/                ← Projektgedächtnis, siehe unten
+├── .claude/agents/      ← umsetzer, reviewer, playtest, asset
+├── EXPORT/              ← fertige Builds (nicht versioniert)
+└── idle-game/           ← das eigentliche Godot-Projekt
+    ├── project.godot
+    ├── scripts/         ← main.gd (~2500 Z.), player.gd, cigarette.gd
+    ├── scenes/          ← drei absichtlich fast leere Hüllen (s. Konventionen)
+    ├── assets/          ← Kenney-Packs (CC0) + einzelne GLB-Modelle
+    └── addons/          ← godot_ai (MCP-Brücke), sky_3d, terrain_3d
+```
+
+## Wo was steht
+
+Diese Datei bleibt schlank. Inhalte stehen in `docs/` und werden hier **nicht** wiederholt:
+
+- **[docs/GDD.md](docs/GDD.md)** — Game Design Document: was das Spiel sein will
+- **[docs/TASKS.md](docs/TASKS.md)** — Aufgaben mit Status. Einzige Quelle, es gibt keine zweite TODO-Liste
+- **[docs/DECISIONS.md](docs/DECISIONS.md)** — getroffene Entscheidungen mit Datum und Begründung
+- **[docs/ASSETS.md](docs/ASSETS.md)** — je Asset: Quelle, Lizenz, Status
+- **[docs/EINGRIFFE.md](docs/EINGRIFFE.md)** — wann der Nutzer eingreifen musste und warum
+
+## Arbeitsregeln
+
+1. **Vor größeren Änderungen Plan zeigen und auf OK warten.** Größer heißt: mehr als
+   eine Datei, neues System, oder etwas, das sich im Spiel spürbar anfühlt.
+2. **Ein Branch pro Aufgabe.** Kleine Commits. **Nie direkt auf `main`.**
+   Merges gibt ausschließlich der Nutzer frei.
+3. **Nach jeder Aufgabe `docs/TASKS.md` aktualisieren und committen.**
+4. **Entscheidungen gehören in `docs/DECISIONS.md`** — mit Datum und dem *Warum*,
+   nicht nur dem Was.
+5. **Bei Änderungen, die der Nutzer nicht eindeutig verlangt hat: nachfragen statt raten.**
+   Lieber eine Rückfrage zu viel als eine ungewollte Umbauaktion.
+6. **Kein Hand-Editieren von `.tscn`-Dateien**, wenn es einen anderen Weg gibt —
+   und den gibt es hier fast immer, siehe Konventionen.
+7. **Nichts beschaffen ohne Freigabe.** Keine Assets herunterladen, erzeugen oder kaufen,
+   keine Addons installieren, bevor der Nutzer zugestimmt hat.
+
+## Konventionen
+
+**Die Welt wird prozedural im Code gebaut, nicht in Szenen.** `scenes/main.tscn` (202 B),
+`player.tscn` (450 B) und `cigarette.tscn` (279 B) sind absichtlich fast leere Hüllen;
+alles Sichtbare entsteht in `main.gd` zur Laufzeit. Wer etwas zur Welt hinzufügen will,
+schreibt eine Funktion in `main.gd` — nicht eine Szene.
+
+**Kommentare erklären das *Warum*, nicht das *Was*.** Der bestehende Code macht das
+vorbildlich: warum ein Wert genau so gewählt ist, welches Problem er löst, was schon
+einmal schiefging. Solche Kommentare sind Projektgedächtnis — beim Umbauen mitpflegen,
+nicht wegwerfen.
+
+**Maße werden gemessen, nicht geschätzt.** Mehrere Konstanten stammen aus dem direkten
+Ausmessen der GLB-Vertexdaten (Zaunpfosten, Tiergrößen, Modellhöhen). Wer solche Werte
+ändert, misst nach.
+
+**`main.gd` ist groß (~2500 Zeilen) und das ist vorerst okay.** Nicht ungefragt aufteilen.
+
+## Bekannte Fallstricke
+
+Hart erarbeitete Lösungen. Sie sehen an mancher Stelle wie beliebige Zahlen aus —
+sind sie nicht. Wer hier etwas „aufräumt", macht bereits gelöste Bugs wieder auf.
+Zeilennummern sind Anhaltspunkte, die Funktionsnamen sind verlässlicher.
+
+### Spieler fällt durch den Boden
+`setup_ground()` (≈ `main.gd:474`) baut den Boden als **1,0 Einheiten dicke** Box mit
+`shape.position.y = -0.5`, sodass die Oberkante exakt auf y = 0 liegt.
+- Die **Dicke ist Absicht**: eine hauchdünne Kollisionsbox lässt schnelle Körper
+  durchtunneln. Nicht „optimieren".
+- Der Spieler startet bei `Vector3(0, 4, 0)` (`setup_player()`, ≈ `main.gd:1151`) und
+  **fällt beim Start in den Boden hinein**. Wer den Spawn auf y = 0 setzt, lässt ihn
+  in der Bodenbox stecken.
+- **Mesh und CollisionShape teilen sich Größe und Offset.** Wer nur eins von beiden
+  ändert, erzeugt sichtbaren Boden ohne Kollision — oder umgekehrt.
+
+### Spieler ohne Kollisionsform
+`scenes/player.tscn` enthält eine **leere** `CollisionShape3D` ohne Shape. Die Kapsel
+(`radius 0.32`, `PLAYER_CAPSULE_HEIGHT = 1.4`) wird erst in `setup_player()` gesetzt.
+Wer diese Funktion umbaut, hat sofort einen Spieler, der durch alles fällt.
+
+### Spielstand lädt, dann crasht das Spiel
+Godots JSON-Parser liefert Zahlen **immer als float**. Ohne `int()`-Cast wird
+`selected_character` zu einem float und `cycle_character()` crasht am `%`-Operator
+(float % int). Die Casts in `load_save_data()` (≈ `main.gd:638`) müssen bleiben.
+
+### Upgrades aus dem Spielstand wirken nicht
+`load_save_data()` **liest nur Daten**. `apply_loaded_upgrades()` muss **danach** und
+erst **nach** `setup_player()` laufen — vorher existiert `pickup_shape` noch nicht.
+Die Reihenfolge in `_ready()` ist bewusst so.
+
+### Charakter steht bewegungslos da
+Erst `add_child(player)`, **dann** `attach_character_model()`. Andersherum findet der
+AnimationPlayer beim Start nichts zum Abspielen (≈ `main.gd:1166`).
+
+### Animationen laufen nur einmal
+glTF-Animationen kommen **ohne Loop** aus dem Import. Dauerzustände (idle, walk, sprint,
+fall) brauchen manuell `loop_mode = Animation.LOOP_LINEAR` — siehe `LOOPING_ANIMATIONS`
+in `player.gd:28-36`.
+
+### Man sieht sich selbst von innen
+First-/Third-Person läuft über **Cull-Masks**, nicht über Sichtbarkeit: der eigene
+Charakter liegt auf Render-Layer 2, die Ego-Kamera blendet dieses Layer aus
+(`CULL_MASK_FIRST_PERSON = 1048573` vs. `..._THIRD_PERSON = 1048575`, `player.gd:13-15`).
+
+### Schattenseiten sind pechschwarz
+Ambient-Licht wird als **explizite Farbe** gesetzt (`AMBIENT_SOURCE_COLOR`,
+≈ `main.gd:462`), nicht als Himmel-Ambient. Nur das funktioniert unter
+`gl_compatibility` zuverlässig.
+
+### Kollisionsformen sind zu groß oder zu klein
+Shapes, die unter einem **skalierten** Node hängen, werden mitskaliert. Werte deshalb
+in Modell-Einheiten angeben, also durch `CHARACTER_SCALE` teilen — siehe die Aufrufe
+von `add_capsule_collision()`.
+
+### Tiere laufen durch Bäume
+Tiere bewegen sich per `position +=` **ohne Physik und ohne Pathfinding**. Kollision
+gibt es nur über eine eigene Ausweichkraft von Bäumen weg (≈ `main.gd:1419`).
+Wer neue Hindernisse aufstellt, muss sie dieser Logik bekannt machen.
+
+### Meshes zeigen ein Karo-/Schachbrettmuster
+Normalen nicht von Hand pro Dreieck rechnen, sondern `st.index()` + `st.generate_normals()`
+verwenden (≈ `main.gd:1790`) — sonst wird aus der runden Kuppel ein Facettenmuster.
+
+### Risse zwischen den Wegkacheln
+Wege bestehen aus einzelnen Dirt-Patch-Kacheln, die sich zu etwa 55 % **überlappen**
+müssen, plus zufälliger Rotation. Größerer Schritt = sichtbare Lücken.
+
+### Tiere schweben über dem Boden
+`PET_Y_OFFSETS` ist bewusst ein Wert **pro Tierart** (`main.gd:62`), kein gemeinsamer.
+Die Modelle haben unterschiedliche Ursprungshöhen; ein Einheitswert hebt alle bis auf
+eines an.
+
+### Das Auflösungs-Dropdown zeigt etwas anderes als eingestellt
+`current_resolution_index` (`main.gd:182`) muss zum `[display]`-Block in `project.godot`
+passen (aktuell 1920×1080).
+
+## Spiel ansehen und testen
+
+Das Spiel wird **vom Nutzer gespielt**, nicht vom Agenten. Der Agent schaut zu und wertet aus
+— Details im `playtest`-Agenten. Vor jeder Übergabe an den Nutzer läuft mindestens der
+Headless-Durchlauf von oben, damit niemand einen Build startet, der ohnehin crasht.
+
+Im Spiel selbst hilft **F3** (Debug-Overlay mit FPS, Position, internen Zählern) —
+die Position verrät sofort, ob der Spieler durch den Boden gefallen ist.
+
+*Ausbaustufe, noch nicht eingerichtet:* `addons/godot_ai/` ist eine MCP-Brücke zwischen
+laufendem Godot-Editor und Claude Code. Einmal verkabelt (Godot-Editor öffnen →
+Dock „Godot AI" → Client wählen → **Configure**, danach Claude-Code-Session neu starten)
+kann ein Agent Screenshots aus dem **laufenden Spiel** ziehen und sogar Eingaben
+simulieren. Braucht `uv`. Nicht ungefragt einrichten.

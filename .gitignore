@@ -25,6 +25,18 @@ data_*/
 EXPORT/
 
 
+# --- Playtest-Aufnahmen ---
+
+# Videos und Rohmitschnitte aus Spielsitzungen bleiben lokal - sie würden das Repo
+# sprengen. Die Auswertung landet in docs/TASKS.md, nicht die Aufnahme selbst.
+# Einzelne Screenshots dürfen mit, wenn sie einen Befund belegen.
+docs/playtests/*.mp4
+docs/playtests/*.mkv
+docs/playtests/*.mov
+docs/playtests/*.avi
+docs/playtests/*.webm
+
+
 # --- Claude Code ---
 
 # Persönliche Freigabeliste, enthält rechnerspezifische Pfade.
