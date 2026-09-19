@@ -1,0 +1,2483 @@
+extends Node3D
+
+const CIGARETTE_SCENE = preload("res://scenes/cigarette.tscn")
+const PLAYER_SCENE = preload("res://scenes/player.tscn")
+const WORLD_SIZE = 100.0
+const MAX_CIGARETTES = 50
+const SPAWN_INTERVAL = 1.5
+
+const TREE_MODEL = preload("res://assets/models/tree.glb")
+const TREE_HIGH_MODEL = preload("res://assets/models/tree-high.glb")
+const PLANT_MODEL = preload("res://assets/models/plant.glb")
+const FENCE_MODEL = preload("res://assets/models/fence.glb")
+const PATCH_DIRT_MODEL = preload("res://assets/models/patch-dirt.glb")
+const EMPLOYEE_MODEL = preload("res://assets/models/characters/character-employee.glb")
+const CASH_REGISTER_MODEL = preload("res://assets/models/characters/cash-register.glb")
+
+# 12 Charaktervarianten - für Spielerauswahl, NPCs und später Multiplayer-Skins
+const CHARACTER_MODELS = [
+	preload("res://assets/models/characters/character-male-a.glb"),
+	preload("res://assets/models/characters/character-male-b.glb"),
+	preload("res://assets/models/characters/character-male-c.glb"),
+	preload("res://assets/models/characters/character-male-d.glb"),
+	preload("res://assets/models/characters/character-male-e.glb"),
+	preload("res://assets/models/characters/character-male-f.glb"),
+	preload("res://assets/models/characters/character-female-a.glb"),
+	preload("res://assets/models/characters/character-female-b.glb"),
+	preload("res://assets/models/characters/character-female-c.glb"),
+	preload("res://assets/models/characters/character-female-d.glb"),
+	preload("res://assets/models/characters/character-female-e.glb"),
+	preload("res://assets/models/characters/character-female-f.glb"),
+]
+# Anzeigenamen für die Charakterauswahl, Reihenfolge passend zu CHARACTER_MODELS
+const CHARACTER_NAMES = [
+	"Max", "Ben", "Leo", "Finn", "Paul", "Tom",
+	"Mia", "Emma", "Lena", "Anna", "Lea", "Nina",
+]
+# Charaktermodelle sind ca. 0.7 Einheiten hoch, Spielerkapsel 1.4 -> Faktor 2
+const CHARACTER_SCALE = 2.0
+const PLAYER_CAPSULE_HEIGHT = 1.4
+const BUILDING_STRUCTURE_MODEL = preload("res://assets/models/building-structure.glb")
+const BUILDING_PLATFORM_MODEL = preload("res://assets/models/building-platform.glb")
+const BUILDING_ROOF_MODEL = preload("res://assets/models/building-roof.glb")
+
+# Tiere - lockern die Map auf, laufen frei in einem Heimatradius herum
+const PET_MODELS = [
+	preload("res://assets/models/pets/animal-dog.glb"),
+	preload("res://assets/models/pets/animal-cat.glb"),
+	preload("res://assets/models/pets/animal-fox.glb"),
+	preload("res://assets/models/pets/animal-bunny.glb"),
+	preload("res://assets/models/pets/animal-deer.glb"),
+	preload("res://assets/models/pets/animal-pig.glb"),
+]
+# Alle Modelle sind im GLB nahezu gleich groß aufgebaut (H 1.70-2.13) - die Skalierung hier
+# gibt ihnen erst eine art-gerechte Größe: Reh > Hund > Schwein > Fuchs > Katze > Hase,
+# insgesamt großzügig bemessen, damit sie neben den großen Bäumen/Häusern nicht untergehen.
+# Reihenfolge passend zu PET_MODELS: dog, cat, fox, bunny, deer, pig
+const PET_SCALES = [0.56, 0.32, 0.41, 0.21, 0.71, 0.50]
+# Per Video-Feedback bestätigt (Hasen "schweben") und nachgemessen: NUR das Reh-Modell
+# beginnt tatsächlich bei Y=-0.30 (Beinspielraum fürs Animieren). Hund/Katze/Fuchs/Hase/
+# Schwein starten alle schon bei Y=0 - der bisherige EINE gemeinsame Wert hat sie fälschlich
+# angehoben. Reihenfolge passend zu PET_MODELS: dog, cat, fox, bunny, deer, pig
+const PET_Y_OFFSETS = [0.0, 0.0, 0.0, 0.0, 0.30, 0.0]
+const PET_FOLLOW_DISTANCE = 6.0
+const PET_FOLLOW_STOP_DISTANCE = 1.8
+# Hund und Katze sollen dem Spieler wirklich folgen können, nicht meterweit hinterherhinken -
+# Geschwindigkeit daher nah an der Spieler-Grundgeschwindigkeit (player.gd: SPEED = 8.0).
+const COMPANION_FOLLOW_SPEED = 7.6
+const DEER_FLEE_DISTANCE = 9.0
+const DEER_FLEE_SPEED = 5.5
+const DEER_FLEE_HOP_DISTANCE = 11.0
+# Hasen weichen nur kurz aus (kleiner Hopser), Rehe sprinten weit und schnell weg
+const RABBIT_FLEE_DISTANCE = 5.0
+const RABBIT_FLEE_SPEED = 3.2
+const RABBIT_HOP_DISTANCE = 3.0
+
+const TURN_SPEED = 8.0
+
+const FOX_DETECT_RADIUS = 12.0
+const FOX_CHASE_SPEED = 6.5
+const FOX_CATCH_DISTANCE = 1.3
+const FOX_HUNT_COOLDOWN = 8.0
+
+# Zonen, in denen sich bestimmte Tierarten aufhalten (Mittelpunkt + Radius)
+const FOREST_ZONE_CENTER = Vector3(32, 0, 30)
+const FOREST_ZONE_RADIUS = 16.0
+const MEADOW_ZONE_CENTER = Vector3(24, 0, -30)
+const MEADOW_ZONE_RADIUS = 13.0
+const PIG_PEN_CENTER = Vector3(-22, 0, -28)
+const PIG_PEN_RADIUS = 5.5
+const POND_CENTER = Vector3(20, 0, -4)
+const POND_RADIUS = 9.0
+# Der Weg berührt den See hier, etwas außerhalb des Ufers, statt mittendurch zu führen
+## Deutlich weiter nördlich als vorher (30,5) - die alte Position lag so nah am See, dass der
+## Weg sichtbar über das Ufer lief (per Video-Transkript bestätigt: "Der Weg führt auch immer
+## noch durch den See durch"). Von hier aus bleibt die direkte Linie vom Marktstand klar
+## nördlich der Uferlinie.
+const LAKE_WAYPOINT = Vector3(34, 0, 16)
+# Überlappt bewusst mit der Wiese (nach Nutzer-Skizze) - der Fuchs jagt schließlich dort,
+# wo die Hasen sind.
+const FOX_ZONE_CENTER = Vector3(8, 0, -30)
+const FOX_ZONE_RADIUS = 9.0
+# Bewusst weit ab vom Wegenetz - eine einsame Hütte für einen Einsiedler
+const HERMIT_HUT_POS = Vector3(38, 0, -40)
+
+const SHOP_ROUNDABOUT_RADIUS = 4.5
+
+# Deko-Requisiten für den Marktstand - jedes Objekt braucht seine eigene Skalierung,
+# da die Roh-Modelle stark unterschiedliche Größen haben (Fass 0.68 hoch, Brot nur 0.04 hoch).
+const FOOD_APPLE = preload("res://assets/models/food/apple.glb")
+const FOOD_BANANA = preload("res://assets/models/food/banana.glb")
+const FOOD_BREAD = preload("res://assets/models/food/bread.glb")
+const FOOD_BURGER = preload("res://assets/models/food/burger.glb")
+const FOOD_CARROT = preload("res://assets/models/food/carrot.glb")
+const FOOD_BARREL = preload("res://assets/models/food/barrel.glb")
+
+# Echte Modellmaße, direkt aus den GLB-Dateien ausgelesen. Fast alle Modelle haben ihren
+# Ursprung bereits an der Unterkante (Y beginnt bei 0) und brauchen daher keinen Höhenversatz.
+const STRUCTURE_HEIGHT = 1.0
+const PLATFORM_HEIGHT = 0.5
+
+# Jede Zaun-Kachel hat zwei eigene Pfosten (bei lokalem X ≈ ∓0.31 bis ∓0.54) statt nur einem
+# an der Kante - direkt aus den Vertex-Positionen der fence.glb vermessen (nicht nur die
+# Bounding-Box, sondern gezielt die Vertices mit nennenswerter Tiefe = Pfosten-Querschnitt,
+# getrennt von den dünnen Seil-Vertices in der Mitte). Bei diesem Versatz deckt sich der
+# rechte Pfosten einer Kachel exakt mit dem linken Pfosten der nächsten.
+const FENCE_POST_MERGE_STEP = 0.85
+# Abstand von der Kachel-Mitte bis zur äußeren Kante ihres eigenen Pfostens (ebenfalls
+# vermessen: Pfosten reichen bis X = ∓0.5393) - für die Ecken-Berechnung in create_fence_wall().
+const FENCE_POST_HALF_WIDTH = 0.5393
+const FENCE_SCALE = 4.0
+
+const TREE_SCALE = 2.7
+const TREE_HIGH_SCALE = 2.4
+const BUSH_SCALE = 3.5
+const SHOP_SCALE = 2.6
+const HOUSE_SCALE = 3.0
+
+const PATH_SCALE = 3.0
+const PATH_TILE_SIZE = 1.0 * PATH_SCALE
+const PATH_TILE_THICKNESS = 0.10
+const PATH_SURFACE_HEIGHT = 0.03
+const PATH_CLEARANCE = 5.0
+
+const PICKUP_RADIUS_BASE = 1.3
+const SHOP_INTERACT_RANGE = 7.0
+const MAGNET_RANGE = 9.0
+const MAGNET_PULL_SPEED = 7.0
+
+var player
+var ui_label
+var ui_tips
+var ui_level_label
+var ui_progress
+var ui_canvas
+var ui_shop_prompt
+var cigarette_collected = 0
+var active_cigarettes = 0
+var spawn_timer = 0.0
+var current_level = 0
+
+var shop_position: Vector3
+var house_data = []
+var hof_spine = []
+var dorf_spine = []
+var tree_positions = []
+var f_key_was_pressed = false
+var pickup_shape: CollisionShape3D
+var shop_open = false
+var shop_panel: PanelContainer
+var shop_item_list: VBoxContainer
+var value_per_cigarette = 1
+var selected_character = 0
+var character_model_instance: Node3D
+var character_panel: PanelContainer
+var character_name_label: Label
+var character_open = false
+var settings_panel: PanelContainer
+var settings_open = false
+var escape_was_pressed = false
+# Muss zur echten Startauflösung passen (project.godot [display]), sonst zeigt das
+# Dropdown beim ersten Öffnen etwas anderes an, als tatsächlich eingestellt ist.
+var current_resolution_index = 2
+var path_segments = []
+var walking_routes = []
+var occupied_positions = []
+var walking_npcs = []
+var pets = []
+var followed_pet = null
+
+var debug_overlay: Label
+var debug_overlay_visible = false
+var f3_was_pressed = false
+
+var start_menu_panel: PanelContainer
+var start_menu_open = true
+var has_save_file = false
+
+const SAVE_PATH = "user://savegame.json"
+const AUTOSAVE_INTERVAL = 30.0
+var autosave_timer = 0.0
+var pending_bought_flags = []
+var litter_weight_total = 0.0
+
+const RESOLUTIONS = [
+	Vector2i(1280, 720),
+	Vector2i(1600, 900),
+	Vector2i(1920, 1080),
+	Vector2i(2560, 1440),
+]
+
+var shop_items = [
+	{
+		"id": "quiver",
+		"name": "Köcher",
+		"desc": "Sammel-Reichweite 1.3 → 3.5",
+		"cost": 20,
+		"bought": false,
+	},
+	{
+		"id": "boots",
+		"name": "Laufschuhe",
+		"desc": "Bewegt dich 50% schneller",
+		"cost": 45,
+		"bought": false,
+	},
+	{
+		"id": "magnet",
+		"name": "Magnet",
+		"desc": "Zieht Stummel aus der Ferne an",
+		"cost": 90,
+		"bought": false,
+	},
+	{
+		"id": "gloves",
+		"name": "Greifzange",
+		"desc": "Jeder Stummel zählt doppelt",
+		"cost": 160,
+		"bought": false,
+	},
+]
+
+var pickup_sound: AudioStreamWAV
+var levelup_sound: AudioStreamWAV
+
+const LEVEL_MILESTONES = [0, 10, 25, 50, 100, 250, 500, 1000, 2500, 5000]
+const LEVEL_TITLES = [
+	"Anfänger",
+	"Kippensucher",
+	"Straßenfeger",
+	"Kippen-Jäger",
+	"Umwelt-Held",
+	"Sammel-Profi",
+	"Kippen-König",
+	"Legende",
+	"Zigaretten-Meister",
+	"Öko-Gott"
+]
+
+func _ready():
+	# Vor setup_ui(), damit das Startmenü schon weiß, ob es "Weiterspielen" anbieten kann
+	has_save_file = load_save_data()
+	setup_sounds()
+	setup_sky()
+	setup_ground()
+	setup_ui()
+	setup_debug_overlay()
+	setup_player()
+	apply_loaded_upgrades()
+	if has_save_file:
+		attach_character_model(player, selected_character)
+	setup_decorations()
+	setup_walking_npcs()
+	setup_pets()
+	spawn_initial_cigarettes()
+	update_ui()
+	show_start_menu()
+
+func _process(delta):
+	spawn_timer += delta
+	if spawn_timer >= SPAWN_INTERVAL and active_cigarettes < MAX_CIGARETTES:
+		spawn_single_cigarette()
+		spawn_timer = 0.0
+
+	if not start_menu_open:
+		autosave_timer += delta
+		if autosave_timer >= AUTOSAVE_INTERVAL:
+			autosave_timer = 0.0
+			save_game()
+	handle_escape_key()
+	handle_debug_overlay_toggle()
+	update_debug_overlay()
+	handle_interaction()
+	apply_magnet_pull(delta)
+	update_walking_npcs(delta)
+	update_pets(delta)
+
+func handle_escape_key():
+	var pressed = Input.is_key_pressed(KEY_ESCAPE)
+	var just_pressed = pressed and not escape_was_pressed
+	escape_was_pressed = pressed
+	if not just_pressed:
+		return
+
+	# ESC schließt immer erst das oberste offene Menü (Charakterauswahl liegt "über" den
+	## Einstellungen), bevor es weiter nach außen geht. Läuft noch das Startmenü und ist
+	## sonst nichts offen, tut ESC nichts (kein "Spiel pausieren" ohne laufendes Spiel).
+	if shop_open:
+		close_shop()
+	elif character_open:
+		close_character_select()
+	elif settings_open:
+		close_settings()
+	elif not start_menu_open:
+		open_settings()
+
+## F hat je nach Situation eine andere Bedeutung, in dieser Reihenfolge:
+## Shop-Menü offen -> schließen. Tier folgt schon -> loslassen. Nah am Shop -> öffnen.
+## Tier in Ruf-Reichweite -> rufen. Sonst passiert nichts.
+func handle_interaction():
+	if player == null or settings_open or start_menu_open:
+		return
+
+	var f_pressed = Input.is_key_pressed(KEY_F)
+	var f_just_pressed = f_pressed and not f_key_was_pressed
+	f_key_was_pressed = f_pressed
+
+	if shop_open:
+		if f_just_pressed:
+			close_shop()
+		return
+
+	if followed_pet != null:
+		ui_shop_prompt.visible = true
+		ui_shop_prompt.text = "🐾 F drücken, um %s loszulassen" % followed_pet.name
+		if f_just_pressed:
+			release_pet()
+		return
+
+	var dist = player.global_position.distance_to(shop_position)
+	if dist <= SHOP_INTERACT_RANGE:
+		ui_shop_prompt.visible = true
+		ui_shop_prompt.text = "🏪 F drücken zum Einkaufen"
+		if f_just_pressed:
+			open_shop()
+		return
+
+	var nearby_pet = find_nearby_pet()
+	if nearby_pet != null:
+		ui_shop_prompt.visible = true
+		ui_shop_prompt.text = "🐾 F drücken, um %s zu rufen" % nearby_pet.name
+		if f_just_pressed:
+			follow_pet(nearby_pet)
+		return
+
+	ui_shop_prompt.visible = false
+
+func open_shop():
+	shop_open = true
+	player.input_enabled = false
+	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+	ui_shop_prompt.visible = false
+	refresh_shop_items()
+	shop_panel.visible = true
+
+func close_shop():
+	shop_open = false
+	player.input_enabled = true
+	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+	shop_panel.visible = false
+
+func refresh_shop_items():
+	for child in shop_item_list.get_children():
+		shop_item_list.remove_child(child)
+		child.queue_free()
+
+	for item in shop_items:
+		var row = HBoxContainer.new()
+		row.add_theme_constant_override("separation", 16)
+
+		var info = Label.new()
+		info.text = "%s — %s" % [item.name, item.desc]
+		info.add_theme_font_size_override("font_size", 18)
+		info.custom_minimum_size = Vector2(420, 0)
+		info.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		row.add_child(info)
+
+		var button = Button.new()
+		button.custom_minimum_size = Vector2(170, 40)
+		if item.bought:
+			button.text = "✓ Gekauft"
+			button.disabled = true
+		else:
+			button.text = "%d 🚬 kaufen" % item.cost
+			button.disabled = cigarette_collected < item.cost
+			button.pressed.connect(buy_item.bind(item.id))
+		row.add_child(button)
+
+		shop_item_list.add_child(row)
+
+func buy_item(item_id: String):
+	for item in shop_items:
+		if item.id != item_id or item.bought:
+			continue
+		if cigarette_collected < item.cost:
+			return
+
+		cigarette_collected -= item.cost
+		item.bought = true
+		apply_upgrade(item_id)
+		play_sound(levelup_sound)
+		update_ui()
+		refresh_shop_items()
+		save_game()
+		return
+
+func apply_upgrade(item_id: String):
+	match item_id:
+		"quiver":
+			pickup_shape.shape.radius = 3.5
+		"boots":
+			player.speed_multiplier = 1.5
+		"magnet":
+			pass  # wird in _process ausgewertet
+		"gloves":
+			value_per_cigarette = 2
+
+func has_upgrade(item_id: String) -> bool:
+	for item in shop_items:
+		if item.id == item_id:
+			return item.bought
+	return false
+
+func apply_magnet_pull(delta: float):
+	if not has_upgrade("magnet") or player == null:
+		return
+	for node in get_tree().get_nodes_in_group("cigarette"):
+		if not is_instance_valid(node):
+			continue
+		var to_player = player.global_position - node.global_position
+		var dist = to_player.length()
+		if dist < MAGNET_RANGE and dist > 0.1:
+			node.global_position += to_player.normalized() * MAGNET_PULL_SPEED * delta
+
+func setup_sky():
+	# Echter Himmel + Umgebungslicht. Ohne das sind alle von der Sonne abgewandten Flächen pechschwarz.
+	var world_env = WorldEnvironment.new()
+	var env = Environment.new()
+
+	var sky_material = ProceduralSkyMaterial.new()
+	sky_material.sky_top_color = Color(0.28, 0.5, 0.88)
+	sky_material.sky_horizon_color = Color(0.72, 0.84, 0.95)
+	sky_material.ground_bottom_color = Color(0.25, 0.4, 0.28)
+	sky_material.ground_horizon_color = Color(0.68, 0.8, 0.92)
+	sky_material.sun_angle_max = 12.0
+
+	var sky = Sky.new()
+	sky.sky_material = sky_material
+
+	env.background_mode = Environment.BG_SKY
+	env.sky = sky
+	# Explizite Ambient-Farbe statt Himmel-Ambient: funktioniert zuverlässig in jedem Renderer
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.62, 0.72, 0.85)
+	env.ambient_light_energy = 0.55
+
+	world_env.environment = env
+	add_child(world_env)
+
+	var light = DirectionalLight3D.new()
+	light.rotation = Vector3(-PI/3.2, PI/4, 0)
+	light.shadow_enabled = true
+	add_child(light)
+
+func setup_ground():
+	var ground_body = StaticBody3D.new()
+	add_child(ground_body)
+
+	var shape = CollisionShape3D.new()
+	var box_shape = BoxShape3D.new()
+	box_shape.size = Vector3(WORLD_SIZE + 20, 1.0, WORLD_SIZE + 20)
+	shape.shape = box_shape
+	shape.position.y = -0.5
+	ground_body.add_child(shape)
+
+	var mesh = MeshInstance3D.new()
+	var mesh_obj = BoxMesh.new()
+	mesh_obj.size = Vector3(WORLD_SIZE + 20, 1.0, WORLD_SIZE + 20)
+	mesh.position.y = -0.5
+	mesh.mesh = mesh_obj
+	var mat = StandardMaterial3D.new()
+	mat.albedo_color = Color(0.3, 0.75, 0.25)
+	mat.roughness = 0.7
+	mesh.set_surface_override_material(0, mat)
+	ground_body.add_child(mesh)
+
+func setup_sounds():
+	pickup_sound = create_pickup_sound()
+	levelup_sound = create_levelup_sound()
+
+func create_pickup_sound() -> AudioStreamWAV:
+	var sample_rate = 44100
+	var duration = 0.15
+	var num_samples = int(sample_rate * duration)
+	var data = PackedByteArray()
+	data.resize(num_samples * 2)
+	for i in range(num_samples):
+		var t = float(i) / sample_rate
+		var progress = float(i) / num_samples
+		var frequency = lerp(700.0, 1400.0, progress)
+		var envelope = 1.0 - progress
+		var sample = sin(TAU * frequency * t) * 0.3 * envelope
+		var sample_int = int(clamp(sample * 32767, -32768, 32767))
+		data[i * 2] = sample_int & 0xFF
+		data[i * 2 + 1] = (sample_int >> 8) & 0xFF
+
+	var stream = AudioStreamWAV.new()
+	stream.data = data
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = sample_rate
+	stream.stereo = false
+	return stream
+
+func create_levelup_sound() -> AudioStreamWAV:
+	var sample_rate = 44100
+	var duration = 0.5
+	var num_samples = int(sample_rate * duration)
+	var data = PackedByteArray()
+	data.resize(num_samples * 2)
+	var notes = [523.25, 659.25, 783.99, 1046.5]
+	for i in range(num_samples):
+		var t = float(i) / sample_rate
+		var progress = float(i) / num_samples
+		var note_index = int(progress * notes.size())
+		note_index = min(note_index, notes.size() - 1)
+		var frequency = notes[note_index]
+		var envelope = 1.0 - fmod(progress * notes.size(), 1.0) * 0.3
+		var sample = sin(TAU * frequency * t) * 0.35 * envelope
+		var sample_int = int(clamp(sample * 32767, -32768, 32767))
+		data[i * 2] = sample_int & 0xFF
+		data[i * 2 + 1] = (sample_int >> 8) & 0xFF
+
+	var stream = AudioStreamWAV.new()
+	stream.data = data
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = sample_rate
+	stream.stereo = false
+	return stream
+
+func play_sound(stream: AudioStreamWAV):
+	var audio_player = AudioStreamPlayer.new()
+	add_child(audio_player)
+	audio_player.stream = stream
+	audio_player.play()
+	audio_player.finished.connect(audio_player.queue_free)
+
+func spawn_pickup_particles(pos: Vector3):
+	var particles = GPUParticles3D.new()
+	add_child(particles)
+	particles.global_position = pos
+	particles.amount = 14
+	particles.lifetime = 0.6
+	particles.one_shot = true
+	particles.explosiveness = 1.0
+	particles.emitting = true
+
+	var mat = ParticleProcessMaterial.new()
+	mat.direction = Vector3(0, 1, 0)
+	mat.spread = 60.0
+	mat.initial_velocity_min = 2.0
+	mat.initial_velocity_max = 4.5
+	mat.gravity = Vector3(0, -9.8, 0)
+	mat.scale_min = 0.06
+	mat.scale_max = 0.16
+	mat.color = Color(1.0, 0.8, 0.2)
+	particles.process_material = mat
+
+	var particle_mesh = SphereMesh.new()
+	particle_mesh.radius = 0.06
+	particle_mesh.height = 0.12
+	particles.draw_pass_1 = particle_mesh
+
+	get_tree().create_timer(particles.lifetime + 0.3).timeout.connect(particles.queue_free)
+
+func show_level_up_popup(title: String, level: int):
+	var popup = Label.new()
+	popup.text = "🎉 LEVEL %d\n%s" % [level, title]
+	popup.add_theme_font_size_override("font_size", 48)
+	popup.add_theme_color_override("font_color", Color(1.0, 0.85, 0.2))
+	popup.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	popup.size = Vector2(500, 120)
+	var viewport_size = get_viewport().get_visible_rect().size
+	popup.position = Vector2(viewport_size.x / 2 - 250, viewport_size.y / 2 - 100)
+	ui_canvas.add_child(popup)
+
+	var tween = create_tween()
+	popup.scale = Vector2(0.5, 0.5)
+	popup.pivot_offset = Vector2(250, 60)
+	tween.tween_property(popup, "scale", Vector2(1.2, 1.2), 0.3).set_trans(Tween.TRANS_BACK)
+	tween.tween_property(popup, "scale", Vector2(1.0, 1.0), 0.15)
+	tween.tween_interval(1.2)
+	tween.tween_property(popup, "modulate:a", 0.0, 0.6)
+	tween.tween_callback(popup.queue_free)
+
+func check_level_up():
+	var new_level = current_level
+	for i in range(LEVEL_MILESTONES.size() - 1, -1, -1):
+		if cigarette_collected >= LEVEL_MILESTONES[i]:
+			new_level = i
+			break
+	if new_level > current_level:
+		current_level = new_level
+		show_level_up_popup(LEVEL_TITLES[current_level], current_level)
+		play_sound(levelup_sound)
+		save_game()
+
+## Liest nur die reinen Daten (Zigaretten, Level, Charakter, gekaufte Items) - noch ohne sie
+## anzuwenden, da z.B. pickup_shape (für den Köcher) erst nach setup_player() existiert.
+## apply_loaded_upgrades() muss danach separat aufgerufen werden.
+func load_save_data() -> bool:
+	if not FileAccess.file_exists(SAVE_PATH):
+		return false
+	var file = FileAccess.open(SAVE_PATH, FileAccess.READ)
+	if file == null:
+		return false
+	var content = file.get_as_text()
+	file.close()
+
+	var json = JSON.new()
+	if json.parse(content) != OK:
+		return false
+	var parsed = json.data
+	if typeof(parsed) != TYPE_DICTIONARY:
+		return false
+
+	# JSON kennt keinen Unterschied zwischen Ganzzahl und Kommazahl - Godots JSON-Parser
+	# liefert für Zahlen daher immer float zurück. Ohne int()-Cast wird z.B. selected_character
+	# zu einem float, was später bei cycle_character()'s %-Operator (float % int) crasht.
+	cigarette_collected = int(parsed.get("cigarette_collected", 0))
+	current_level = int(parsed.get("current_level", 0))
+	selected_character = int(parsed.get("selected_character", 0))
+	value_per_cigarette = int(parsed.get("value_per_cigarette", 1))
+	pending_bought_flags = parsed.get("shop_items_bought", [])
+	return true
+
+## Wendet die geladenen Shop-Upgrades an - erst aufrufbar, nachdem der Spieler existiert.
+func apply_loaded_upgrades():
+	for i in range(min(pending_bought_flags.size(), shop_items.size())):
+		if pending_bought_flags[i]:
+			shop_items[i].bought = true
+			apply_upgrade(shop_items[i].id)
+
+func save_game():
+	var save_data = {
+		"cigarette_collected": cigarette_collected,
+		"current_level": current_level,
+		"selected_character": selected_character,
+		"value_per_cigarette": value_per_cigarette,
+		"shop_items_bought": shop_items.map(func(item): return item.bought),
+	}
+	var file = FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	if file:
+		file.store_string(JSON.stringify(save_data))
+		file.close()
+
+## Setzt den Fortschritt zurück (für "Neues Spiel", wenn schon ein Spielstand existiert).
+func reset_progress():
+	cigarette_collected = 0
+	current_level = 0
+	value_per_cigarette = 1
+	for item in shop_items:
+		item.bought = false
+	if pickup_shape != null:
+		pickup_shape.shape.radius = PICKUP_RADIUS_BASE
+	if player != null:
+		player.speed_multiplier = 1.0
+	update_ui()
+
+func update_ui():
+	ui_label.text = "🚬 Zigaretten: %d" % cigarette_collected
+	var title = LEVEL_TITLES[current_level]
+	if current_level + 1 < LEVEL_MILESTONES.size():
+		var prev_milestone = LEVEL_MILESTONES[current_level]
+		var next_milestone = LEVEL_MILESTONES[current_level + 1]
+		ui_level_label.text = "Level %d: %s (nächstes Level: %d)" % [current_level, title, next_milestone]
+		var progress = float(cigarette_collected - prev_milestone) / float(next_milestone - prev_milestone) * 100.0
+		ui_progress.value = progress
+	else:
+		ui_level_label.text = "Level %d: %s (MAX LEVEL)" % [current_level, title]
+		ui_progress.value = 100
+
+func setup_ui():
+	ui_canvas = CanvasLayer.new()
+	add_child(ui_canvas)
+
+	ui_label = Label.new()
+	ui_label.text = "🚬 Zigaretten: 0"
+	ui_label.add_theme_font_size_override("font_size", 36)
+	ui_label.position = Vector2(30, 30)
+	ui_canvas.add_child(ui_label)
+
+	ui_level_label = Label.new()
+	ui_level_label.text = "Level 0: Anfänger"
+	ui_level_label.add_theme_font_size_override("font_size", 20)
+	ui_level_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3))
+	ui_level_label.position = Vector2(30, 85)
+	ui_canvas.add_child(ui_level_label)
+
+	ui_progress = ProgressBar.new()
+	ui_progress.position = Vector2(30, 118)
+	ui_progress.size = Vector2(320, 18)
+	ui_progress.show_percentage = false
+	ui_progress.value = 0
+	ui_canvas.add_child(ui_progress)
+
+	ui_tips = Label.new()
+	ui_tips.text = "W/A/S/D Bewegen | Maus Umschauen | Space Springen | V Ansicht wechseln | F Interagieren | ESC Menü | F3 Debug-Infos"
+	ui_tips.add_theme_font_size_override("font_size", 14)
+	ui_tips.position = Vector2(30, 145)
+	var tips_color = Color(0.9, 0.9, 0.9)
+	ui_tips.add_theme_color_override("font_color", tips_color)
+	ui_canvas.add_child(ui_tips)
+
+	ui_shop_prompt = Label.new()
+	ui_shop_prompt.add_theme_font_size_override("font_size", 22)
+	ui_shop_prompt.add_theme_color_override("font_color", Color(1.0, 1.0, 0.6))
+	ui_shop_prompt.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	ui_shop_prompt.offset_left = -300
+	ui_shop_prompt.offset_right = 300
+	ui_shop_prompt.offset_top = -110
+	ui_shop_prompt.offset_bottom = -70
+	ui_shop_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ui_shop_prompt.visible = false
+	ui_canvas.add_child(ui_shop_prompt)
+
+	build_shop_panel()
+	build_start_menu()
+
+## Startbildschirm - erscheint sofort beim Spielstart, friert den Spieler ein, bis "Spiel
+## starten" gedrückt wird. Von hier aus sind Charakterauswahl und Einstellungen erreichbar,
+## bevor man überhaupt in die Welt losläuft.
+func build_start_menu():
+	start_menu_panel = PanelContainer.new()
+	start_menu_panel.set_anchors_preset(Control.PRESET_CENTER)
+	start_menu_panel.offset_left = -260
+	start_menu_panel.offset_right = 260
+	start_menu_panel.offset_top = -200
+	start_menu_panel.offset_bottom = 200
+	start_menu_panel.visible = false
+	ui_canvas.add_child(start_menu_panel)
+
+	var margin = MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 30)
+	margin.add_theme_constant_override("margin_right", 30)
+	margin.add_theme_constant_override("margin_top", 28)
+	margin.add_theme_constant_override("margin_bottom", 28)
+	start_menu_panel.add_child(margin)
+
+	var column = VBoxContainer.new()
+	column.add_theme_constant_override("separation", 16)
+	margin.add_child(column)
+
+	var title = Label.new()
+	title.text = "🚬 Kippen-Sammler"
+	title.add_theme_font_size_override("font_size", 32)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(title)
+
+	var subtitle = Label.new()
+	subtitle.text = "Sammle Zigarettenstummel, level auf und kauf dir Upgrades im Shop"
+	subtitle.add_theme_font_size_override("font_size", 13)
+	subtitle.add_theme_color_override("font_color", Color(0.75, 0.75, 0.75))
+	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD
+	column.add_child(subtitle)
+
+	var start_button = Button.new()
+	start_button.text = "▶ Weiterspielen" if has_save_file else "▶ Spiel starten"
+	start_button.custom_minimum_size = Vector2(0, 50)
+	start_button.add_theme_font_size_override("font_size", 20)
+	start_button.pressed.connect(start_game)
+	column.add_child(start_button)
+
+	if has_save_file:
+		var new_game_button = Button.new()
+		new_game_button.text = "Neues Spiel (Fortschritt löschen)"
+		new_game_button.custom_minimum_size = Vector2(0, 34)
+		new_game_button.pressed.connect(func():
+			reset_progress()
+			save_game()
+			start_game()
+		)
+		column.add_child(new_game_button)
+
+	var character_button = Button.new()
+	character_button.text = "🧍 Charakter wählen"
+	character_button.custom_minimum_size = Vector2(0, 40)
+	character_button.pressed.connect(open_character_select)
+	column.add_child(character_button)
+
+	var settings_button = Button.new()
+	settings_button.text = "⚙ Einstellungen"
+	settings_button.custom_minimum_size = Vector2(0, 40)
+	settings_button.pressed.connect(open_settings)
+	column.add_child(settings_button)
+
+	var quit_button = Button.new()
+	quit_button.text = "Spiel beenden"
+	quit_button.custom_minimum_size = Vector2(0, 38)
+	quit_button.pressed.connect(func():
+		save_game()
+		get_tree().quit()
+	)
+	column.add_child(quit_button)
+
+func show_start_menu():
+	start_menu_open = true
+	start_menu_panel.visible = true
+	player.input_enabled = false
+	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+
+func start_game():
+	start_menu_open = false
+	start_menu_panel.visible = false
+	player.input_enabled = true
+	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+
+## F3 blendet ein Debug-Overlay ein/aus (wie in Minecraft) - FPS, Position, interne Zähler.
+func setup_debug_overlay():
+	debug_overlay = Label.new()
+	debug_overlay.add_theme_font_size_override("font_size", 15)
+	debug_overlay.add_theme_color_override("font_color", Color(0.5, 1.0, 0.5))
+	debug_overlay.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8))
+	debug_overlay.add_theme_constant_override("shadow_offset_x", 1)
+	debug_overlay.add_theme_constant_override("shadow_offset_y", 1)
+	debug_overlay.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	debug_overlay.offset_left = -280
+	debug_overlay.offset_right = -10
+	debug_overlay.offset_top = 10
+	debug_overlay.offset_bottom = 220
+	debug_overlay.visible = false
+	ui_canvas.add_child(debug_overlay)
+
+func handle_debug_overlay_toggle():
+	var pressed = Input.is_key_pressed(KEY_F3)
+	var just_pressed = pressed and not f3_was_pressed
+	f3_was_pressed = pressed
+	if just_pressed:
+		debug_overlay_visible = not debug_overlay_visible
+		debug_overlay.visible = debug_overlay_visible
+
+func update_debug_overlay():
+	if not debug_overlay_visible or player == null:
+		return
+	var pos = player.global_position
+	var view_mode = "Third-Person" if player.third_person else "First-Person"
+	debug_overlay.text = "FPS: %d (%.1f ms)\nPosition: %.1f / %.1f / %.1f\nAnsicht: %s\nAktive Müllstücke: %d / %d\nLevel: %d | Wert-Multiplikator: %d\nPassanten: %d | Tiere: %d\nGerufenes Tier: %s" % [
+		Engine.get_frames_per_second(),
+		1000.0 / max(Engine.get_frames_per_second(), 1),
+		pos.x, pos.y, pos.z,
+		view_mode,
+		active_cigarettes, MAX_CIGARETTES,
+		current_level, value_per_cigarette,
+		walking_npcs.size(), pets.size(),
+		followed_pet.name if followed_pet != null else "-",
+	]
+
+func build_shop_panel():
+	shop_panel = PanelContainer.new()
+	shop_panel.set_anchors_preset(Control.PRESET_CENTER)
+	shop_panel.offset_left = -360
+	shop_panel.offset_right = 360
+	shop_panel.offset_top = -230
+	shop_panel.offset_bottom = 230
+	shop_panel.visible = false
+	ui_canvas.add_child(shop_panel)
+
+	var margin = MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 28)
+	margin.add_theme_constant_override("margin_right", 28)
+	margin.add_theme_constant_override("margin_top", 22)
+	margin.add_theme_constant_override("margin_bottom", 22)
+	shop_panel.add_child(margin)
+
+	var column = VBoxContainer.new()
+	column.add_theme_constant_override("separation", 14)
+	margin.add_child(column)
+
+	var title = Label.new()
+	title.text = "🏪 Kippen-Shop"
+	title.add_theme_font_size_override("font_size", 34)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(title)
+
+	shop_item_list = VBoxContainer.new()
+	shop_item_list.add_theme_constant_override("separation", 10)
+	column.add_child(shop_item_list)
+
+	var hint = Label.new()
+	hint.text = "F zum Schließen"
+	hint.add_theme_font_size_override("font_size", 15)
+	hint.add_theme_color_override("font_color", Color(0.75, 0.75, 0.75))
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(hint)
+
+	build_settings_panel()
+
+func build_settings_panel():
+	settings_panel = PanelContainer.new()
+	settings_panel.set_anchors_preset(Control.PRESET_CENTER)
+	settings_panel.offset_left = -290
+	settings_panel.offset_right = 290
+	settings_panel.offset_top = -250
+	settings_panel.offset_bottom = 250
+	settings_panel.visible = false
+	ui_canvas.add_child(settings_panel)
+
+	var margin = MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 30)
+	margin.add_theme_constant_override("margin_right", 30)
+	margin.add_theme_constant_override("margin_top", 24)
+	margin.add_theme_constant_override("margin_bottom", 24)
+	settings_panel.add_child(margin)
+
+	var column = VBoxContainer.new()
+	column.add_theme_constant_override("separation", 16)
+	margin.add_child(column)
+
+	var title = Label.new()
+	title.text = "⚙ Einstellungen"
+	title.add_theme_font_size_override("font_size", 32)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(title)
+
+	var resolution_select = OptionButton.new()
+	for res in RESOLUTIONS:
+		resolution_select.add_item("%d × %d" % [res.x, res.y])
+	resolution_select.selected = current_resolution_index
+	resolution_select.item_selected.connect(_on_resolution_selected)
+	column.add_child(make_settings_row("Auflösung", resolution_select))
+
+	var fullscreen_check = CheckBox.new()
+	fullscreen_check.text = "aktiviert"
+	fullscreen_check.toggled.connect(_on_fullscreen_toggled)
+	column.add_child(make_settings_row("Vollbild", fullscreen_check))
+
+	var vsync_check = CheckBox.new()
+	vsync_check.text = "aktiviert"
+	vsync_check.button_pressed = true
+	vsync_check.toggled.connect(_on_vsync_toggled)
+	column.add_child(make_settings_row("V-Sync", vsync_check))
+
+	var sensitivity_slider = HSlider.new()
+	sensitivity_slider.min_value = 0.5
+	sensitivity_slider.max_value = 3.0
+	sensitivity_slider.step = 0.1
+	sensitivity_slider.value = 1.0
+	sensitivity_slider.custom_minimum_size = Vector2(240, 0)
+	sensitivity_slider.value_changed.connect(_on_sensitivity_changed)
+	column.add_child(make_settings_row("Maus-Empfindlichkeit", sensitivity_slider))
+
+	var fov_slider = HSlider.new()
+	fov_slider.min_value = 60
+	fov_slider.max_value = 110
+	fov_slider.step = 1
+	fov_slider.value = 75
+	fov_slider.custom_minimum_size = Vector2(240, 0)
+	fov_slider.value_changed.connect(_on_fov_changed)
+	column.add_child(make_settings_row("Sichtfeld", fov_slider))
+
+	var character_button = Button.new()
+	character_button.text = "🧍 Charakter wählen"
+	character_button.custom_minimum_size = Vector2(0, 40)
+	character_button.pressed.connect(open_character_select)
+	column.add_child(character_button)
+
+	var close_button = Button.new()
+	close_button.text = "Weiter spielen"
+	close_button.custom_minimum_size = Vector2(0, 44)
+	close_button.pressed.connect(close_settings)
+	column.add_child(close_button)
+
+	var quit_button = Button.new()
+	quit_button.text = "Spiel beenden"
+	quit_button.custom_minimum_size = Vector2(0, 38)
+	quit_button.pressed.connect(func():
+		save_game()
+		get_tree().quit()
+	)
+	column.add_child(quit_button)
+
+	build_character_panel()
+
+## Charakterauswahl: mit Pfeiltasten-Buttons durch alle 12 Modelle blättern, sofort live am
+## Spieler angewendet, damit man die Wirkung direkt im Spiel sieht (am besten in Third-Person).
+func build_character_panel():
+	character_panel = PanelContainer.new()
+	character_panel.set_anchors_preset(Control.PRESET_CENTER)
+	character_panel.offset_left = -260
+	character_panel.offset_right = 260
+	character_panel.offset_top = -140
+	character_panel.offset_bottom = 140
+	character_panel.visible = false
+	ui_canvas.add_child(character_panel)
+
+	var margin = MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 28)
+	margin.add_theme_constant_override("margin_right", 28)
+	margin.add_theme_constant_override("margin_top", 22)
+	margin.add_theme_constant_override("margin_bottom", 22)
+	character_panel.add_child(margin)
+
+	var column = VBoxContainer.new()
+	column.add_theme_constant_override("separation", 18)
+	margin.add_child(column)
+
+	var title = Label.new()
+	title.text = "🧍 Charakter wählen"
+	title.add_theme_font_size_override("font_size", 30)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(title)
+
+	var nav_row = HBoxContainer.new()
+	nav_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	nav_row.add_theme_constant_override("separation", 20)
+	column.add_child(nav_row)
+
+	var prev_button = Button.new()
+	prev_button.text = "◀"
+	prev_button.custom_minimum_size = Vector2(56, 56)
+	prev_button.add_theme_font_size_override("font_size", 24)
+	prev_button.pressed.connect(cycle_character.bind(-1))
+	nav_row.add_child(prev_button)
+
+	character_name_label = Label.new()
+	character_name_label.custom_minimum_size = Vector2(240, 0)
+	character_name_label.add_theme_font_size_override("font_size", 22)
+	character_name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	character_name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	nav_row.add_child(character_name_label)
+
+	var next_button = Button.new()
+	next_button.text = "▶"
+	next_button.custom_minimum_size = Vector2(56, 56)
+	next_button.add_theme_font_size_override("font_size", 24)
+	next_button.pressed.connect(cycle_character.bind(1))
+	nav_row.add_child(next_button)
+
+	var hint = Label.new()
+	hint.text = "Tipp: V für Third-Person, dann siehst du dich direkt"
+	hint.add_theme_font_size_override("font_size", 14)
+	hint.add_theme_color_override("font_color", Color(0.75, 0.75, 0.75))
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(hint)
+
+	var done_button = Button.new()
+	done_button.text = "Fertig"
+	done_button.custom_minimum_size = Vector2(0, 40)
+	done_button.pressed.connect(close_character_select)
+	column.add_child(done_button)
+
+func cycle_character(step: int):
+	selected_character = (selected_character + step + CHARACTER_MODELS.size()) % CHARACTER_MODELS.size()
+	attach_character_model(player, selected_character)
+	update_character_label()
+
+func update_character_label():
+	character_name_label.text = "%s\n(%d / %d)" % [
+		CHARACTER_NAMES[selected_character], selected_character + 1, CHARACTER_MODELS.size()
+	]
+
+## Erreichbar sowohl direkt vom Startmenü als auch über die Einstellungen im laufenden Spiel -
+## close_character_select() erkennt anhand von settings_open, wohin es zurück soll.	
+func open_character_select():
+	settings_panel.visible = false
+	start_menu_panel.visible = false
+	character_open = true
+	character_panel.visible = true
+	update_character_label()
+
+func close_character_select():
+	character_open = false
+	character_panel.visible = false
+	save_game()
+	if settings_open:
+		settings_panel.visible = true
+	else:
+		start_menu_panel.visible = true
+
+func make_settings_row(label_text: String, control: Control) -> HBoxContainer:
+	var row = HBoxContainer.new()
+	row.add_theme_constant_override("separation", 14)
+
+	var label = Label.new()
+	label.text = label_text
+	label.add_theme_font_size_override("font_size", 18)
+	label.custom_minimum_size = Vector2(210, 0)
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	row.add_child(label)
+
+	control.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(control)
+	return row
+
+func _on_resolution_selected(index: int):
+	current_resolution_index = index
+	var res = RESOLUTIONS[index]
+	# get_window() statt der rohen DisplayServer-Aufrufe - zuverlässiger für das aktuelle
+	# Spielfenster, gerade beim Testen über den Godot-Editor (DEBUG-Fenster).
+	var window = get_window()
+	window.size = res
+	var screen_size = DisplayServer.screen_get_size()
+	window.position = (screen_size - res) / 2
+
+func _on_fullscreen_toggled(enabled: bool):
+	var mode = DisplayServer.WINDOW_MODE_FULLSCREEN if enabled else DisplayServer.WINDOW_MODE_WINDOWED
+	DisplayServer.window_set_mode(mode)
+
+func _on_vsync_toggled(enabled: bool):
+	var mode = DisplayServer.VSYNC_ENABLED if enabled else DisplayServer.VSYNC_DISABLED
+	DisplayServer.window_set_vsync_mode(mode)
+
+func _on_sensitivity_changed(value: float):
+	if player != null:
+		player.mouse_sensitivity = 0.003 * value
+
+func _on_fov_changed(value: float):
+	if player != null:
+		player.get_node("Camera3D").fov = value
+
+func open_settings():
+	settings_open = true
+	settings_panel.visible = true
+	start_menu_panel.visible = false
+	# Läuft das Startmenü noch, ist der Spieler schon eingefroren und die Maus schon sichtbar -
+	# dann nichts daran ändern, sonst rappelt es beim Zurückgehen zum Startmenü.
+	if not start_menu_open:
+		player.input_enabled = false
+		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+
+func close_settings():
+	settings_open = false
+	settings_panel.visible = false
+	if start_menu_open:
+		start_menu_panel.visible = true
+	else:
+		player.input_enabled = true
+		Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+
+func setup_player():
+	player = PLAYER_SCENE.instantiate()
+	player.position = Vector3(0, 4, 0)
+
+	var player_shape = player.get_node("CollisionShape3D")
+	var capsule = CapsuleShape3D.new()
+	capsule.radius = 0.32
+	capsule.height = PLAYER_CAPSULE_HEIGHT
+	player_shape.shape = capsule
+
+	var pickup_area = player.get_node("PickupArea")
+	pickup_shape = CollisionShape3D.new()
+	pickup_area.add_child(pickup_shape)
+	var sphere = SphereShape3D.new()
+	sphere.radius = PICKUP_RADIUS_BASE
+	pickup_shape.shape = sphere
+
+	# Erst in den Szenenbaum, dann das Modell anhängen - sonst kann der AnimationPlayer
+	# beim Start keine Animation abspielen
+	add_child(player)
+	attach_character_model(player, selected_character)
+
+## Hängt ein Charaktermodell an den Spieler und verbindet dessen Animationen.
+func attach_character_model(target_player: Node3D, character_index: int):
+	if character_model_instance != null and is_instance_valid(character_model_instance):
+		character_model_instance.queue_free()
+
+	var model = CHARACTER_MODELS[clamp(character_index, 0, CHARACTER_MODELS.size() - 1)]
+	character_model_instance = model.instantiate()
+	character_model_instance.scale = Vector3.ONE * CHARACTER_SCALE
+	# Modellursprung liegt an den Füßen, Kapselmitte ist der Spielerursprung
+	character_model_instance.position.y = -PLAYER_CAPSULE_HEIGHT / 2
+	# Die Modelle schauen entlang +Z, die Blickrichtung des Spielers ist -Z
+	character_model_instance.rotation.y = PI
+	target_player.add_child(character_model_instance)
+
+	# Sichtebene 2: eigener Charakter, wird von der Ego-Kamera ausgeblendet
+	for mesh_node in character_model_instance.find_children("*", "MeshInstance3D", true, false):
+		mesh_node.layers = 2
+
+	var animation_players = character_model_instance.find_children("*", "AnimationPlayer", true, false)
+	if animation_players.size() > 0:
+		target_player.set_animation_player(animation_players[0])
+
+## Passanten laufen echte Wegpunkt-Ketten ab (dieselben, aus denen auch die sichtbaren
+## Weg-Kacheln gebaut wurden) und werfen dabei ihre Kippen weg - so entsteht der Müll,
+## den der Spieler aufsammelt. Jeder Weg wird hin- und zurückgelaufen (Pendelverkehr),
+## nicht als geschlossener Kreis interpretiert.
+func setup_walking_npcs():
+	for i in range(walking_routes.size()):
+		spawn_walking_npc(walking_routes[i], i)
+
+func spawn_walking_npc(route: Array, index: int):
+	if route.size() < 2:
+		return
+	var model = CHARACTER_MODELS[(index * 5 + 1) % CHARACTER_MODELS.size()]
+	var npc = model.instantiate()
+	npc.scale = Vector3.ONE * CHARACTER_SCALE
+	# Startet an zufälliger Stelle auf der Route, damit nicht alle am selben Punkt loslaufen
+	var start_index = randi() % route.size()
+	npc.position = route[start_index]
+	add_child(npc)
+	# Werte sind in Modell-Einheiten (VOR der npc.scale-Skalierung), da die Kollisionsform
+	# als Kind des skalierten NPC-Nodes selbst mitskaliert wird - sonst wäre sie CHARACTER_SCALE-fach zu groß
+	add_capsule_collision(npc, 0.35 / CHARACTER_SCALE, PLAYER_CAPSULE_HEIGHT / CHARACTER_SCALE)
+
+	var anim_player = null
+	var animation_players = npc.find_children("*", "AnimationPlayer", true, false)
+	if animation_players.size() > 0:
+		anim_player = animation_players[0]
+		for anim_name in ["walk", "idle"]:
+			if anim_player.has_animation(anim_name):
+				anim_player.get_animation(anim_name).loop_mode = Animation.LOOP_LINEAR
+		if anim_player.has_animation("walk"):
+			anim_player.play("walk")
+
+	walking_npcs.append({
+		"node": npc,
+		"anim": anim_player,
+		"route": route,
+		"target": min(start_index + 1, route.size() - 1),
+		"direction": 1,
+		"speed": randf_range(2.2, 3.4),
+		"drop_timer": randf_range(2.0, 10.0),
+		"state": "walking",
+		"pause_timer": 0.0,
+	})
+
+func play_npc_animation(npc_data, anim_name: String):
+	var anim_player = npc_data.anim
+	if anim_player != null and anim_player.has_animation(anim_name):
+		anim_player.play(anim_name)
+
+func update_walking_npcs(delta: float):
+	for npc_data in walking_npcs:
+		var node = npc_data.node
+		if not is_instance_valid(node):
+			continue
+
+		# An den Streckenenden bleiben Passanten kurz stehen (idle), statt sofort umzudrehen -
+		# wirkt eher wie "ich bin am Ziel und mache kurz etwas" statt wie ewiges Pendeln.
+		if npc_data.state == "paused":
+			npc_data.pause_timer -= delta
+			if npc_data.pause_timer <= 0.0:
+				npc_data.state = "walking"
+				play_npc_animation(npc_data, "walk")
+			continue
+
+		var to_target = npc_data.route[npc_data.target] - node.position
+		to_target.y = 0
+
+		if to_target.length() < 0.6:
+			# Am Ende der Route angekommen - umdrehen statt (wie bei einem Kreis) zum Start
+			# zu springen, denn diese Wege sind offene Strecken, keine Schleifen.
+			if npc_data.target == npc_data.route.size() - 1 or npc_data.target == 0:
+				npc_data.direction = -1 if npc_data.target == npc_data.route.size() - 1 else 1
+				npc_data.target += npc_data.direction
+				npc_data.state = "paused"
+				npc_data.pause_timer = randf_range(3.0, 8.0)
+				play_npc_animation(npc_data, "idle")
+				continue
+			npc_data.target += npc_data.direction
+		else:
+			var direction = to_target.normalized()
+			node.position += direction * npc_data.speed * delta
+			# Charaktermodelle schauen entlang +Z
+			face_direction(node, direction, delta)
+
+		npc_data.drop_timer -= delta
+		if npc_data.drop_timer <= 0.0:
+			npc_data.drop_timer = randf_range(6.0, 15.0)
+			if active_cigarettes < MAX_CIGARETTES:
+				var drop_offset = Vector3(randf_range(-1.4, 1.4), 0, randf_range(-1.4, 1.4))
+				spawn_single_cigarette(node.position + drop_offset)
+
+## Tiere haben je nach Art ein anderes Verhalten:
+## - companion (Hund, Katze): halten sich beim Hof auf, können mit F gerufen werden und
+##   folgen dann mit spielernaher Geschwindigkeit, statt hoffnungslos hinterherzuhinken.
+## - shy (Reh): bleibt im Wald, sprintet weit weg (mit leichter Herden-Kohäsion) wenn Spieler
+##   oder ein Passant zu nah kommt.
+## - skittish (Hase): bleibt auf der Wiese, hopst nur kurz zur Seite bei Annäherung.
+## - confined (Schwein): bleibt strikt im Gehege, kein Fluchtverhalten.
+## - hunter (Fuchs): wandert normalerweise in seiner Zone, jagt aber jeden Hasen, der in
+##   FOX_DETECT_RADIUS kommt (siehe update_hunting_fox) - dank Überschneidung mit dem
+##   Hasen-Gebiet kommt das regelmäßig vor.
+func setup_pets():
+	var house_pos = house_data[0].pos
+
+	spawn_pet(house_pos + Vector3(2.5, 0, 1.5), 0, "Bello", "companion", house_pos, 5.0)
+	spawn_pet(house_pos + Vector3(-2.0, 0, 2.0), 1, "Minka", "companion", house_pos, 5.0)
+
+	for i in range(4):
+		var pos = random_point_in_circle(FOREST_ZONE_CENTER, FOREST_ZONE_RADIUS * 0.7)
+		spawn_pet(pos, 4, "Reh %d" % (i + 1), "shy", FOREST_ZONE_CENTER, FOREST_ZONE_RADIUS * 0.7)
+
+	for i in range(4):
+		var pos = random_point_in_circle(MEADOW_ZONE_CENTER, MEADOW_ZONE_RADIUS * 0.8)
+		spawn_pet(pos, 3, "Hase %d" % (i + 1), "skittish", MEADOW_ZONE_CENTER, MEADOW_ZONE_RADIUS * 0.8)
+
+	for i in range(3):
+		var pos = random_point_in_circle(PIG_PEN_CENTER, PIG_PEN_RADIUS * 0.65)
+		spawn_pet(pos, 5, "Schwein %d" % (i + 1), "confined", PIG_PEN_CENTER, PIG_PEN_RADIUS * 0.65)
+
+	spawn_pet(random_point_in_circle(FOX_ZONE_CENTER, FOX_ZONE_RADIUS * 0.7), 2, "Reinicke", "hunter",
+			FOX_ZONE_CENTER, FOX_ZONE_RADIUS * 0.7)
+
+func random_point_in_circle(center: Vector3, radius: float) -> Vector3:
+	var angle = randf() * TAU
+	var r = radius * sqrt(randf())
+	return center + Vector3(cos(angle), 0, sin(angle)) * r
+
+func spawn_pet(spawn_pos: Vector3, model_index: int, pet_name: String, behavior: String,
+		zone_center: Vector3, wander_radius: float):
+	var model = PET_MODELS[model_index]
+	var pet_scale = PET_SCALES[model_index]
+	var pet = model.instantiate()
+	pet.scale = Vector3.ONE * pet_scale
+	pet.position = spawn_pos + Vector3(0, PET_Y_OFFSETS[model_index] * pet_scale, 0)
+	add_child(pet)
+	# Feste Werte in Modell-Einheiten: alle Tiermodelle sind nahezu gleich groß aufgebaut
+	# (siehe PET_SCALES-Kommentar), die Kollisionsform wird durch pet.scale automatisch
+	# genauso art-gerecht mitskaliert wie das sichtbare Modell selbst.
+	add_capsule_collision(pet, 0.45, 1.2)
+
+	var animation_players = pet.find_children("*", "AnimationPlayer", true, false)
+	var anim_player = animation_players[0] if animation_players.size() > 0 else null
+	if anim_player != null:
+		for anim_name in ["idle", "walk"]:
+			if anim_player.has_animation(anim_name):
+				anim_player.get_animation(anim_name).loop_mode = Animation.LOOP_LINEAR
+
+	pets.append({
+		"node": pet,
+		"name": pet_name,
+		"anim": anim_player,
+		"target": spawn_pos,
+		"state": "idle",
+		"timer": randf_range(1.0, 3.0),
+		"speed": randf_range(1.0, 1.8),
+		"behavior": behavior,
+		"zone_center": zone_center,
+		"wander_radius": wander_radius,
+		# Nur fürs Fuchs-jagt-Hase-Spiel genutzt (siehe update_hunting_fox) - bei allen anderen
+		# Tieren bleiben diese Felder einfach ungenutzt auf null/0
+		"carrying_pet": null,
+		"caught_by": null,
+		"hunt_timer": 0.0,
+	})
+
+## Nur Hund und Katze (companion) lassen sich rufen - Reh, Hase, Schwein & Fuchs ignorieren F.
+func find_nearby_pet():
+	if player == null:
+		return null
+	var closest = null
+	var closest_dist = PET_FOLLOW_DISTANCE
+	for pet_data in pets:
+		if pet_data.behavior != "companion" or pet_data == followed_pet:
+			continue
+		if not is_instance_valid(pet_data.node):
+			continue
+		var dist = pet_data.node.global_position.distance_to(player.global_position)
+		if dist < closest_dist:
+			closest = pet_data
+			closest_dist = dist
+	return closest
+
+func follow_pet(pet_data):
+	followed_pet = pet_data
+	pet_data.state = "follow"
+
+func release_pet():
+	if followed_pet == null:
+		return
+	followed_pet.state = "idle"
+	followed_pet.timer = randf_range(1.0, 3.0)
+	# Wandert ab jetzt von der Stelle aus weiter, an der es losgelassen wurde
+	followed_pet.zone_center = followed_pet.node.position
+	followed_pet = null
+
+func update_pets(delta: float):
+	for pet_data in pets:
+		if not is_instance_valid(pet_data.node):
+			continue
+
+		# Ein gefangener Hase wird komplett vom jagenden Fuchs bewegt (siehe update_hunting_fox) -
+		# eigenes Verhalten pausiert währenddessen.
+		if pet_data.state == "caught":
+			continue
+
+		if pet_data.state == "follow":
+			update_pet_follow(pet_data, delta)
+		elif pet_data.behavior == "hunter":
+			update_hunting_fox(pet_data, delta)
+		elif pet_data.behavior == "shy":
+			update_shy_pet(pet_data, delta)
+		elif pet_data.behavior == "skittish":
+			update_skittish_pet(pet_data, delta)
+		else:
+			update_wandering_pet(pet_data, delta)
+
+## Dreht ein Node sanft zur Blickrichtung statt sie hart zu snappen - bei Flucht-/Trennungs-/
+## Kohäsionskräften, die sich framegenau leicht ändern können, sah das bisherige harte
+## node.rotation.y = atan2(...) wie ein Sekunden-Takt-Umdrehen aus (Feedback: sehen aus "als
+## hätten die an beiden Seiten quasi den Kopf").
+func face_direction(node: Node3D, direction: Vector3, delta: float):
+	if direction.length() < 0.001:
+		return
+	var target_angle = atan2(direction.x, direction.z)
+	node.rotation.y = lerp_angle(node.rotation.y, target_angle, clamp(delta * TURN_SPEED, 0.0, 1.0))
+
+## Einfache Ausweich-Kraft von nahen Bäumen weg - Tiere bewegen sich per position += ohne echte
+## Physik/Pathfinding, liefen dadurch beim Fliehen/Wandern schlicht durch Bäume hindurch
+## (Feedback: "laufen gegen Bäume"). Kein echtes Pathfinding, aber genug um die meisten
+## Kollisionen zu vermeiden.
+func get_tree_avoidance_push(position: Vector3) -> Vector3:
+	var push = Vector3.ZERO
+	for tree in tree_positions:
+		var to_pos = position - tree.pos
+		to_pos.y = 0
+		var dist = to_pos.length()
+		var margin = tree.radius + 1.3
+		if dist < margin and dist > 0.01:
+			push += to_pos.normalized() * (margin - dist) * 2.0
+	return push
+
+## Liefert Position und Distanz der nächstgelegenen "Bedrohung" (Spieler oder ein Passant) -
+## Rehe/Hasen sollen nicht nur vor dem Spieler wegrennen, sondern auch vor NPCs auf den Wegen.
+func find_nearest_threat(from_pos: Vector3) -> Dictionary:
+	var closest_pos = player.global_position
+	var closest_dist = from_pos.distance_to(player.global_position)
+	for npc_data in walking_npcs:
+		if not is_instance_valid(npc_data.node):
+			continue
+		var dist = from_pos.distance_to(npc_data.node.position)
+		if dist < closest_dist:
+			closest_dist = dist
+			closest_pos = npc_data.node.position
+	return {"pos": closest_pos, "dist": closest_dist}
+
+## Normales Wandern: Ruhepause, dann ein zufälliges Ziel innerhalb der eigenen Zone ansteuern.
+func update_wandering_pet(pet_data, delta: float):
+	var node = pet_data.node
+	pet_data.timer -= delta
+	if pet_data.state == "idle" and pet_data.timer <= 0.0:
+		pet_data.target = random_point_in_circle(pet_data.zone_center, pet_data.wander_radius)
+		pet_data.state = "walk"
+		play_pet_animation(pet_data, "walk")
+	elif pet_data.state == "walk" or pet_data.state == "flee":
+		pet_data.state = "walk"
+		var to_target = pet_data.target - node.position
+		to_target.y = 0
+		if to_target.length() < 0.4:
+			pet_data.state = "idle"
+			pet_data.timer = randf_range(2.0, 6.0)
+			play_pet_animation(pet_data, "idle")
+		else:
+			var direction = to_target.normalized()
+			var push = get_tree_avoidance_push(node.position)
+			if push.length() > 0.01:
+				direction = (direction + push).normalized()
+			node.position += direction * pet_data.speed * delta
+			face_direction(node, direction, delta)
+
+## Reh-Verhalten: solange Spieler oder ein Passant nah ist, weit und schnell weglaufen (aber im
+## Wald bleiben). Rehe ziehen sich dabei leicht zueinander (einfache Herden-Kohäsion), damit sie
+## eher als Gruppe fliehen statt sich einzeln zu verstreuen.
+func update_shy_pet(pet_data, delta: float):
+	var node = pet_data.node
+	var threat = find_nearest_threat(node.global_position)
+
+	if threat.dist < DEER_FLEE_DISTANCE:
+		var away = node.position - threat.pos
+		away.y = 0
+		if away.length() < 0.01:
+			away = Vector3(1, 0, 0)
+		var flee_target = node.position + away.normalized() * DEER_FLEE_HOP_DISTANCE
+
+		# Kohäsion (zueinander ziehen) UND Trennung (bei zu geringem Abstand auseinanderdrücken) -
+		# ohne die Trennung liefen fliehende Rehe ineinander/übereinander, weil sie ja keine
+		# Kollision untereinander haben (per Video-Feedback bestätigt: "Rehe waren ineinander
+		# gesteckt")
+		var herd_center = Vector3.ZERO
+		var herd_count = 0
+		var separation = Vector3.ZERO
+		for other in pets:
+			if other == pet_data or other.behavior != "shy":
+				continue
+			if not is_instance_valid(other.node):
+				continue
+			if other.state == "flee":
+				herd_center += other.node.position
+				herd_count += 1
+			var to_other = node.position - other.node.position
+			to_other.y = 0
+			var dist = to_other.length()
+			if dist < 2.5 and dist > 0.01:
+				separation += to_other.normalized() * (2.5 - dist)
+		if herd_count > 0:
+			var to_herd = (herd_center / herd_count) - flee_target
+			to_herd.y = 0
+			flee_target += to_herd * 0.25
+		flee_target += separation
+
+		var to_center = flee_target - pet_data.zone_center
+		if to_center.length() > pet_data.wander_radius:
+			flee_target = pet_data.zone_center + to_center.normalized() * pet_data.wander_radius
+
+		var direction = flee_target - node.position
+		direction.y = 0
+		if direction.length() > 0.1:
+			direction = direction.normalized()
+			var push = get_tree_avoidance_push(node.position)
+			if push.length() > 0.01:
+				direction = (direction + push).normalized()
+			node.position += direction * DEER_FLEE_SPEED * delta
+			face_direction(node, direction, delta)
+		play_pet_animation(pet_data, "walk")
+		pet_data.state = "flee"
+		pet_data.timer = randf_range(1.5, 3.0)
+		return
+
+	if pet_data.state == "flee":
+		pet_data.state = "idle"
+		pet_data.timer = randf_range(1.0, 2.0)
+	update_wandering_pet(pet_data, delta)
+
+## Hasen-Verhalten: nur ein kurzer Hopser zur Seite, wenn Spieler oder ein Passant zu nah kommt -
+## viel kürzer und weniger dramatisch als die Reh-Flucht, danach geht's schnell zurück zum
+## normalen Grasen.
+func update_skittish_pet(pet_data, delta: float):
+	var node = pet_data.node
+	var threat = find_nearest_threat(node.global_position)
+
+	if threat.dist < RABBIT_FLEE_DISTANCE:
+		var away = node.position - threat.pos
+		away.y = 0
+		if away.length() < 0.01:
+			away = Vector3(1, 0, 0)
+		var flee_target = node.position + away.normalized() * RABBIT_HOP_DISTANCE
+		var to_center = flee_target - pet_data.zone_center
+		if to_center.length() > pet_data.wander_radius:
+			flee_target = pet_data.zone_center + to_center.normalized() * pet_data.wander_radius
+
+		var direction = flee_target - node.position
+		direction.y = 0
+		if direction.length() > 0.1:
+			direction = direction.normalized()
+			node.position += direction * RABBIT_FLEE_SPEED * delta
+			face_direction(node, direction, delta)
+		play_pet_animation(pet_data, "walk")
+		pet_data.state = "flee"
+		pet_data.timer = randf_range(0.4, 0.8)
+		return
+
+	if pet_data.state == "flee":
+		pet_data.state = "idle"
+		pet_data.timer = randf_range(0.5, 1.5)
+	update_wandering_pet(pet_data, delta)
+
+## Fuchs-jagt-Hase (Nutzer-Idee aus TODO.md): pirscht sich im normalen Wandern an, sobald ein
+## Hase in FOX_DETECT_RADIUS ist ("chasing"). Bei Kontakt "klebt" der Hase am Fuchs ("caught",
+## wird in update_pets() komplett übersprungen und stattdessen unten Frame für Frame an die
+## Fuchsposition gepinnt), der Fuchs trägt ihn zurück in die eigene Zone ("carrying"), setzt
+## ihn dort ab (Hase flieht kurz zurück in die Wiese), kurze Cooldown-Pause, dann wieder normales
+## Wandern für beide.
+func update_hunting_fox(pet_data, delta: float):
+	var node = pet_data.node
+	pet_data.hunt_timer = max(0.0, pet_data.hunt_timer - delta)
+
+	if pet_data.state == "carrying":
+		var prey = pet_data.carrying_pet
+		if prey == null or not is_instance_valid(prey.node):
+			pet_data.state = "idle"
+			pet_data.carrying_pet = null
+			return
+		prey.node.position = node.position + Vector3(-0.4, 0, -0.4)
+		prey.node.rotation.y = node.rotation.y
+		var to_home = pet_data.zone_center - node.position
+		to_home.y = 0
+		if to_home.length() < 1.2:
+			prey.state = "flee"
+			prey.caught_by = null
+			prey.timer = randf_range(1.0, 1.5)
+			prey.zone_center = MEADOW_ZONE_CENTER
+			prey.wander_radius = MEADOW_ZONE_RADIUS * 0.8
+			pet_data.carrying_pet = null
+			pet_data.state = "idle"
+			pet_data.hunt_timer = FOX_HUNT_COOLDOWN
+			play_pet_animation(pet_data, "idle")
+			return
+		var direction = to_home.normalized()
+		node.position += direction * FOX_CHASE_SPEED * 0.7 * delta
+		face_direction(node, direction, delta)
+		play_pet_animation(pet_data, "walk")
+		return
+
+	if pet_data.state == "chasing":
+		var prey = pet_data.carrying_pet
+		if prey == null or not is_instance_valid(prey.node) or prey.state == "caught":
+			pet_data.state = "idle"
+			pet_data.carrying_pet = null
+			return
+		var to_prey = prey.node.position - node.position
+		to_prey.y = 0
+		var dist = to_prey.length()
+		if dist < FOX_CATCH_DISTANCE:
+			prey.state = "caught"
+			prey.caught_by = pet_data
+			pet_data.state = "carrying"
+			play_pet_animation(pet_data, "idle")
+		else:
+			var direction = to_prey.normalized()
+			node.position += direction * FOX_CHASE_SPEED * delta
+			face_direction(node, direction, delta)
+			play_pet_animation(pet_data, "walk")
+		return
+
+	if pet_data.hunt_timer <= 0.0:
+		for other in pets:
+			if other.behavior != "skittish" or other.state == "caught":
+				continue
+			if not is_instance_valid(other.node):
+				continue
+			if node.position.distance_to(other.node.position) < FOX_DETECT_RADIUS:
+				pet_data.state = "chasing"
+				pet_data.carrying_pet = other
+				return
+
+	update_wandering_pet(pet_data, delta)
+
+## Trottet hinter dem Spieler her, bleibt in etwas Abstand stehen statt reinzulaufen.
+## Nutzt eine feste, spielernahe Geschwindigkeit statt der langsamen Wander-Geschwindigkeit,
+## damit Hund/Katze beim Erkunden nicht meterweit zurückbleiben.
+func update_pet_follow(pet_data, delta: float):
+	var node = pet_data.node
+	var to_player = player.global_position - node.position
+	to_player.y = 0
+	var dist = to_player.length()
+
+	if dist > PET_FOLLOW_STOP_DISTANCE:
+		var direction = to_player.normalized()
+		node.position += direction * min(COMPANION_FOLLOW_SPEED * delta, dist - PET_FOLLOW_STOP_DISTANCE)
+		node.rotation.y = atan2(direction.x, direction.z)
+		play_pet_animation(pet_data, "walk")
+	else:
+		play_pet_animation(pet_data, "idle")
+
+func play_pet_animation(pet_data, anim_name: String):
+	var anim_player = pet_data.anim
+	if anim_player != null and anim_player.has_animation(anim_name):
+		anim_player.play(anim_name)
+
+func spawn_npc(pos: Vector3, model: PackedScene, facing: float = 0.0, animation: String = "idle"):
+	var npc = model.instantiate()
+	npc.scale = Vector3.ONE * CHARACTER_SCALE
+	npc.position = pos
+	npc.rotation.y = facing
+	add_child(npc)
+	add_capsule_collision(npc, 0.35 / CHARACTER_SCALE, PLAYER_CAPSULE_HEIGHT / CHARACTER_SCALE)
+
+	var animation_players = npc.find_children("*", "AnimationPlayer", true, false)
+	if animation_players.size() > 0:
+		var anim_player = animation_players[0]
+		if anim_player.has_animation(animation):
+			var anim = anim_player.get_animation(animation)
+			anim.loop_mode = Animation.LOOP_LINEAR
+			anim_player.play(animation)
+	return npc
+
+func setup_decorations():
+	setup_map_layout()
+	setup_paths()
+	setup_hill()
+	setup_fence()
+	setup_trees()
+	setup_bushes()
+	setup_houses()
+	setup_shop()
+	setup_pond()
+	setup_pig_pen()
+	setup_hermit_hut()
+
+## Auf Nutzerwunsch mehrere kleinere, organisch abgerundete Hügel statt eines einzelnen großen
+## Doms - wirkt dynamischer/natürlicher (Feedback: "muss halt viel dynamischer sein") und lässt
+## sich mit den jetzt deutlich mehr belegten Plätzen (7 statt 3 Häuser, Dorfstraße etc.) auch
+## zuverlässiger unterbringen als ein einzelner 10-Einheiten-Koloss. Läuft VOR setup_trees()/
+## setup_bushes(), damit die die Hügel schon kennen. Ein Hügel, für den keine freie Stelle
+## gefunden wird, fällt einfach aus - kein Fehler, nur weniger Hügel.
+func setup_hill():
+	var hill_specs = [
+		{"radius": 7.0, "peak": 2.6},
+		{"radius": 5.0, "peak": 1.8},
+		{"radius": 5.5, "peak": 2.1},
+	]
+	for spec in hill_specs:
+		var hill_pos = find_free_hill_spot(spec.radius)
+		if hill_pos == null:
+			continue
+		var hill = MeshInstance3D.new()
+		hill.mesh = build_hill_mesh(spec.radius, spec.peak)
+		hill.position = hill_pos
+		var mat = StandardMaterial3D.new()
+		mat.albedo_color = Color(0.32, 0.62, 0.28)
+		mat.roughness = 0.85
+		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		hill.set_surface_override_material(0, mat)
+		add_child(hill)
+		hill.create_trimesh_collision()
+		mark_occupied(hill_pos, spec.radius + 2.0)
+
+## is_placement_free() ist für punktförmige Deko (Bäume, Büsche) gedacht und prüft nur den
+## Mittelpunkt gegen den Radius des JEWEILS ANDEREN Objekts - die eigene Ausdehnung des
+## gesuchten Objekts fließt da gar nicht ein. Für einen breiten Hügel reicht das nicht (er
+## landete dadurch mitten im Shop/Teich) - hier zählt der eigene radius überall mit. Die
+## Ränder/Puffer sind bewusst knapper als im ersten Anlauf: mit 7 Häusern + Dorfstraße +
+## Ring-Weg ist die Karte inzwischen so voll, dass die alten großzügigen Puffer (oft) gar
+## keine freie Stelle mehr übrig ließen - der Hügel verschwand dadurch komplett.
+func find_free_hill_spot(radius: float) -> Variant:
+	var half = WORLD_SIZE / 2.0
+	for attempt in range(400):
+		var pos = random_world_position(6.0)
+		if abs(pos.x) > half - radius - 4.0 or abs(pos.z) > half - radius - 4.0:
+			continue
+		if distance_to_path(pos) < PATH_CLEARANCE * 0.6 + radius:
+			continue
+		var blocked = false
+		for occupied in occupied_positions:
+			if pos.distance_to(occupied.pos) < occupied.radius + radius + 1.0:
+				blocked = true
+				break
+		if blocked:
+			continue
+		if pos.distance_to(FOREST_ZONE_CENTER) < FOREST_ZONE_RADIUS + radius + 2.0:
+			continue
+		if pos.distance_to(MEADOW_ZONE_CENTER) < MEADOW_ZONE_RADIUS + radius + 2.0:
+			continue
+		if pos.distance_to(FOX_ZONE_CENTER) < FOX_ZONE_RADIUS + radius + 2.0:
+			continue
+		return pos
+	return null
+
+## Konzentrische Ringe um einen Mittelpunkt, Höhe fällt kosinus-förmig vom Zentrum zum Rand ab -
+## ergibt eine abgerundete Kuppel statt eines spitzen Kegels. Leichte Wobble-Verzerrung wie beim
+## See sorgt für einen organischeren, weniger perfekt-kreisrunden Umriss.
+func build_hill_mesh(radius: float, peak_height: float) -> ArrayMesh:
+	var rings = 10
+	var segments = 24
+	var seed_offset = randf_range(0, TAU)
+
+	var ring_points = []
+	for r in range(rings + 1):
+		var t = float(r) / rings
+		var ring_radius = radius * t
+		var height = peak_height * cos(t * PI / 2.0)
+		var row = []
+		for s in range(segments):
+			var angle = (float(s) / segments) * TAU
+			var wobble = 1.0 + 0.08 * sin(angle * 4.0 + seed_offset)
+			row.append(Vector3(cos(angle) * ring_radius * wobble, height, sin(angle) * ring_radius * wobble))
+		ring_points.append(row)
+
+	# Keine manuellen Normalen pro Dreieck mehr (ergab ein hässliches Karo-Schachbrettmuster,
+	# weil jedes Dreieck flach schattiert wurde statt weich in seine Nachbarn überzugehen).
+	# st.index() verschmilzt die identischen Eckpunkte benachbarter Dreiecke zu echten
+	# gemeinsamen Vertices, generate_normals() mittelt darüber - ergibt eine runde Kuppel.
+	var st = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for r in range(rings):
+		for s in range(segments):
+			var next_s = (s + 1) % segments
+			var p1 = ring_points[r][s]
+			var p2 = ring_points[r][next_s]
+			var p3 = ring_points[r + 1][s]
+			var p4 = ring_points[r + 1][next_s]
+			st.add_vertex(p1)
+			st.add_vertex(p3)
+			st.add_vertex(p2)
+			st.add_vertex(p2)
+			st.add_vertex(p3)
+			st.add_vertex(p4)
+	st.index()
+	st.generate_normals()
+	return st.commit()
+
+## Einzelne, abgelegene Hütte fernab von Wegen und anderen Gebäuden (siehe HERMIT_HUT_POS) -
+## bewusst ohne Weganschluss, dafür mit einem einsamen Bewohner davor. Später ein guter
+## Anker für eine kleine Quest.
+func setup_hermit_hut():
+	build_hut(HERMIT_HUT_POS, HOUSE_SCALE * 0.8, deg_to_rad(200), false)
+	spawn_npc(HERMIT_HUT_POS + Vector3(2.2, 0, 0.8), CHARACTER_MODELS[3], deg_to_rad(160), "idle")
+
+## See mit unregelmäßigem Umriss (kein perfekter Kreis), sandigem Ufer und ein paar Büschen
+## als Begrünung - rein optisch, keine eigene Kollision, der Boden darunter reicht.
+func setup_pond():
+	var shore_shape = build_organic_disc_mesh(POND_RADIUS * 1.22, 0.4)
+	var shore = MeshInstance3D.new()
+	shore.mesh = shore_shape
+	shore.position = POND_CENTER + Vector3(0, 0.02, 0)
+	var shore_mat = StandardMaterial3D.new()
+	shore_mat.albedo_color = Color(0.78, 0.68, 0.5)
+	shore_mat.roughness = 0.9
+	shore_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	shore.set_surface_override_material(0, shore_mat)
+	add_child(shore)
+
+	var water_shape = build_organic_disc_mesh(POND_RADIUS, 0.35)
+	var water = MeshInstance3D.new()
+	water.mesh = water_shape
+	water.position = POND_CENTER + Vector3(0, 0.06, 0)
+	var water_mat = StandardMaterial3D.new()
+	water_mat.albedo_color = Color(0.15, 0.5, 0.8, 0.88)
+	water_mat.roughness = 0.04
+	water_mat.metallic = 0.4
+	water_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	water_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	water.set_surface_override_material(0, water_mat)
+	add_child(water)
+
+	# Ein paar Büsche als Schilf/Grün am Ufer verteilt
+	for i in range(7):
+		var angle = randf() * TAU
+		var r = POND_RADIUS * randf_range(1.05, 1.3)
+		var pos = POND_CENTER + Vector3(cos(angle), 0, sin(angle)) * r
+		create_bush(pos)
+
+## Baut eine flache, unregelmäßig geformte Kreisfläche (Seeufer/Wasser) statt eines
+## perfekten Zylinders - wirkt organischer. wobble_strength ist der Anteil der Radius-
+## Verzerrung (0.35 = Umriss schwankt um bis zu 35% um den Grundradius).
+func build_organic_disc_mesh(base_radius: float, wobble_strength: float) -> ArrayMesh:
+	var segments = 28
+	var seed_offset = randf_range(0, TAU)
+	var points = []
+	for i in range(segments):
+		var angle = (float(i) / segments) * TAU
+		var wobble = 1.0 + wobble_strength * 0.5 * (sin(angle * 3.0 + seed_offset) + sin(angle * 5.0 - seed_offset))
+		points.append(Vector3(cos(angle), 0, sin(angle)) * base_radius * wobble)
+
+	var st = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in range(segments):
+		var next_i = (i + 1) % segments
+		st.set_normal(Vector3.UP)
+		st.add_vertex(Vector3.ZERO)
+		st.set_normal(Vector3.UP)
+		st.add_vertex(points[i])
+		st.set_normal(Vector3.UP)
+		st.add_vertex(points[next_i])
+	return st.commit()
+
+## Kleine, sichtbar eingezäunte Koppel für die Schweine - rein dekorativer Zaun ohne eigene
+## Kollision, die Schweine bleiben ohnehin durch ihr Wanderverhalten (Zone) darin.
+func setup_pig_pen():
+	var corners = 10
+	for i in range(corners):
+		var angle = (float(i) / corners) * TAU
+		var pos = PIG_PEN_CENTER + Vector3(cos(angle), 0, sin(angle)) * PIG_PEN_RADIUS
+		var post = MeshInstance3D.new()
+		var post_mesh = CylinderMesh.new()
+		post_mesh.height = 1.8
+		post_mesh.top_radius = 0.1
+		post_mesh.bottom_radius = 0.13
+		post.mesh = post_mesh
+		post.position = pos + Vector3(0, 0.9, 0)
+		var post_mat = StandardMaterial3D.new()
+		post_mat.albedo_color = Color(0.5, 0.38, 0.24)
+		post_mat.roughness = 0.85
+		post.set_surface_override_material(0, post_mat)
+		add_child(post)
+
+## Legt alle Gebäude-Positionen EINMAL fest, bevor irgendetwas gebaut wird. So können die Wege
+## exakt zu den Gebäuden führen, statt unabhängig davon irgendwo in der Landschaft zu verlaufen.
+## occupied_positions wird sofort befüllt, damit Bäume/Büsche (die später kommen) den Gebäuden
+## schon aus dem Weg gehen, statt erst nachträglich als "belegt" markiert zu werden.
+## WICHTIG (Nutzer-Feedback): der Weg hat Vorrang, nicht das Haus. hof_spine/dorf_spine sind die
+## Wegpunkte, die setup_paths() unverändert als Wegverlauf nutzt - die Häuser werden NICHT auf
+## diese Punkte gesetzt, sondern seitlich davon versetzt (offset_house_beside_path/
+## offset_house_away_from), so dass der Weg immer frei/durchgehend bleibt und die Häuser wie an
+## einer echten Dorfstraße danebenstehen statt drüber oder als Sackgasse mittendrin.
+func setup_map_layout():
+	shop_position = Vector3(6, 0, 6)
+
+	# Kurze "Hofstraße": zwei Punkte, gerade Linie, Häuser stehen westlich davon.
+	hof_spine = [Vector3(-24, 0, 22), Vector3(-24, 0, 34)]
+
+	# "Dorfstraße": schlägt einen Bogen um das Schweine-Gehege (PIG_PEN_CENTER), jeder Punkt hat
+	# Abstand zum Gehege. Die 5 Dorf-Häuser werden pro Punkt radial VOM GEHEGE WEG versetzt -
+	# dadurch garantiert noch weiter vom Gehege weg als der Weg selbst, kann also nie mit dem
+	# Gehege überlappen (siehe offset_house_away_from, das die Versatz-Distanz zusätzlich
+	# kappt, damit das nicht über den Zaun hinausschießt).
+	dorf_spine = [
+		Vector3(-32, 0, -16),
+		Vector3(-30, 0, -25),
+		Vector3(-30, 0, -38),
+		Vector3(-12, 0, -38),
+		Vector3(4, 0, -30),
+	]
+
+	house_data = [
+		{"pos": offset_house_beside_path(hof_spine, 0, Vector3(-1, 0, 0), 15.0), "scale": HOUSE_SCALE, "facing": deg_to_rad(-135), "platform": true},
+		{"pos": offset_house_beside_path(hof_spine, 1, Vector3(-1, 0, 0), 15.0), "scale": HOUSE_SCALE * 0.8, "facing": deg_to_rad(-150), "platform": false},
+		{"pos": offset_house_away_from(dorf_spine[0], PIG_PEN_CENTER, 11.0), "scale": HOUSE_SCALE * 0.85, "facing": deg_to_rad(150), "platform": false},
+		{"pos": offset_house_away_from(dorf_spine[1], PIG_PEN_CENTER, 11.0), "scale": HOUSE_SCALE * 0.75, "facing": deg_to_rad(160), "platform": true},
+		# Die beiden südlichsten Punkte liegen schon nah an der Süd-Zaunlinie - ein rein radialer
+		# "weg vom Gehege"-Versatz zeigt dort fast genau Richtung Zaun. Hier stattdessen ein
+		# Versatz mehr zur Seite (mehr Ost/West als Süd), das lässt genug Puffer zum Zaun UND
+		# zum Weg (geprüft per Debug-Ausgabe, siehe TODO.md).
+		{"pos": dorf_spine[2] + Vector3(-10, 0, -5), "scale": HOUSE_SCALE * 0.9, "facing": deg_to_rad(-160), "platform": false},
+		{"pos": dorf_spine[3] + Vector3(9, 0, -5), "scale": HOUSE_SCALE * 0.8, "facing": deg_to_rad(-135), "platform": false},
+		# Ebenfalls von Hand: der radiale Versatz landete hier zu nah an fox_corner (fester
+		# Ring-Wegpunkt in setup_paths(), nicht Teil von dorf_spine) - Richtung stattdessen
+		# nach Norden, weg von Gehege UND fox_corner gleichzeitig.
+		{"pos": dorf_spine[4] + Vector3(8, 0, 10), "scale": HOUSE_SCALE * 0.85, "facing": deg_to_rad(-90), "platform": true},
+	]
+
+	mark_occupied(shop_position, 6.0)
+	for house in house_data:
+		mark_occupied(house.pos, 6.0)
+	mark_occupied(POND_CENTER, POND_RADIUS + 2.0)
+	mark_occupied(PIG_PEN_CENTER, PIG_PEN_RADIUS + 2.0)
+	mark_occupied(HERMIT_HUT_POS, 6.0)
+
+func offset_house_beside_path(spine: Array, index: int, side: Vector3, distance: float) -> Vector3:
+	return spine[index] + side.normalized() * distance
+
+## Radialer Versatz vom Referenzpunkt (z.B. Schweine-Gehege) weg, aber mit einer weichen
+## Bremse an der Weltgrenze: eine rein radiale Distanz schoss bei Wegpunkten, die schon nah am
+## Zaun lagen, in Zaun-Richtung leicht darüber hinaus. Statt die Position hart zu klemmen (das
+## würde die Richtung verfälschen und das Haus zu dicht an den Wegpunkt zurückziehen), wird die
+## Distanz entlang genau dieser Richtung so weit gekappt, dass sie innerhalb der sicheren Zone
+## bleibt - Richtung bleibt exakt erhalten, nur wie weit es geht wird angepasst.
+func offset_house_away_from(point: Vector3, away_from: Vector3, distance: float) -> Vector3:
+	var away = point - away_from
+	away.y = 0
+	away = away.normalized()
+	# Bezugspunkt ist der tatsächliche Zaun (WORLD_SIZE/2 + 3, siehe setup_fence), nicht die
+	# reine Weltgröße - sonst wird die sichere Zone unnötig eng und einzelne, ohnehin schon
+	# zaunnahe Wegpunkte lösen den Fallback unten (Mindestabstand 6) öfter aus als nötig.
+	var limit = (WORLD_SIZE / 2.0 + 3.0) - 10.0
+
+	var max_dist = distance
+	if away.x > 0.001:
+		max_dist = min(max_dist, (limit - point.x) / away.x)
+	elif away.x < -0.001:
+		max_dist = min(max_dist, (-limit - point.x) / away.x)
+	if away.z > 0.001:
+		max_dist = min(max_dist, (limit - point.z) / away.z)
+	elif away.z < -0.001:
+		max_dist = min(max_dist, (-limit - point.z) / away.z)
+
+	return point + away * max(max_dist, 9.0)
+
+func mark_occupied(pos: Vector3, radius: float):
+	occupied_positions.append({"pos": pos, "radius": radius})
+
+## Der Weg hat Vorrang (Nutzer-Feedback): hof_spine/dorf_spine sind feste, durchgehende
+## Wegpunkte - die Häuser stehen seitlich davon (siehe setup_map_layout), nie auf der Strecke.
+## Ein kleines Rondell umrundet den Marktstand, davon gehen Speichen ab - zum Hof, zum Dorf und
+## zum See. Ein äußerer Ring verbindet Hof -> See -> Wald-Rand -> Fuchs/Wiesen-Ecke -> Dorf
+## direkt miteinander. Die Einsiedlerhütte bleibt bewusst ohne Weganschluss. walking_routes
+## sammelt jede einzelne Wegpunkt-Kette, damit NPCs exakt auf den sichtbaren Kacheln laufen.
+func setup_paths():
+	build_shop_roundabout()
+
+	var to_hof = shop_position + Vector3(-1, 0, 1).normalized() * SHOP_ROUNDABOUT_RADIUS
+	var to_dorf = shop_position + Vector3(-1, 0, -1).normalized() * SHOP_ROUNDABOUT_RADIUS
+	var to_lake = shop_position + Vector3(0.9, 0, 0.4).normalized() * SHOP_ROUNDABOUT_RADIUS
+
+	var fox_corner = Vector3(20, 0, -38)
+
+	walking_routes.append(add_organic_path(Vector3.ZERO, shop_position + Vector3(0, 0, SHOP_ROUNDABOUT_RADIUS), 1))
+	walking_routes.append(add_organic_path(to_hof, hof_spine[0], 4))
+	walking_routes.append(add_organic_path(hof_spine[0], hof_spine[1], 2))
+	walking_routes.append(add_organic_path(to_dorf, dorf_spine[0], 4))
+	walking_routes.append(add_organic_path(to_lake, LAKE_WAYPOINT, 3))
+
+	# Dorfstraße - die 5 Wegpunkte, neben denen die Dorf-Häuser stehen
+	for i in range(dorf_spine.size() - 1):
+		walking_routes.append(add_organic_path(dorf_spine[i], dorf_spine[i + 1], 2))
+
+	# Äußerer Ring - läuft über zusätzliche Randpunkte nah am Zaun entlang statt schnurstracks
+	# quer durchs Zentrum zu schneiden. Streift See, Wald-Rand und die neue Fuchs-/Wiesen-Ecke.
+	var ring_stops = [
+		hof_spine[1],
+		Vector3(-6, 0, 44),
+		Vector3(28, 0, 42),
+		Vector3(42, 0, 18),
+		LAKE_WAYPOINT,
+		Vector3(40, 0, -18),
+		fox_corner,
+		dorf_spine[4],
+	]
+	for i in range(ring_stops.size() - 1):
+		walking_routes.append(add_organic_path(ring_stops[i], ring_stops[i + 1], 3))
+
+	# Rückweg vom Dorf zum Hof - schließt die große Schleife direkt, ohne Zwischenpunkt (ein
+	# zusätzlicher Wegpunkt hier lag frühernah genug an einem Dorf-Haus, um ihm in die Quere
+	# zu kommen)
+	walking_routes.append(add_organic_path(dorf_spine[0], hof_spine[0], 3))
+
+## Kleiner Rundweg um den Marktstand, an den die Speichen andocken - wie ein Kreisverkehr.
+func build_shop_roundabout():
+	var segments = 12
+	for i in range(segments):
+		var angle = (float(i) / segments) * TAU
+		var next_angle = (float(i + 1) / segments) * TAU
+		var p1 = shop_position + Vector3(cos(angle), 0, sin(angle)) * SHOP_ROUNDABOUT_RADIUS
+		var p2 = shop_position + Vector3(cos(next_angle), 0, sin(next_angle)) * SHOP_ROUNDABOUT_RADIUS
+		add_path_segment(p1, p2)
+
+## Baut einen Weg aus mehreren leicht seitlich verschobenen Teilstücken - wirkt organischer
+## als eine schnurgerade Linie, endet aber immer exakt am Ziel. Gibt die Wegpunkt-Kette
+## zurück (inklusive Start- und Endpunkt), damit NPCs sie später ablaufen können.
+func add_organic_path(from_pos: Vector3, to_pos: Vector3, legs: int) -> Array:
+	var direction = to_pos - from_pos
+	var side = Vector3(-direction.z, 0, direction.x).normalized()
+	var max_wobble = min(direction.length() / (legs * 2.5), 5.0)
+
+	var waypoints = [from_pos]
+	var previous = from_pos
+	for i in range(1, legs + 1):
+		var t = float(i) / legs
+		var point = from_pos.lerp(to_pos, t)
+		if i < legs:
+			point += side * randf_range(-max_wobble, max_wobble)
+		add_path_segment(previous, point)
+		waypoints.append(point)
+		previous = point
+	return waypoints
+
+func add_path_segment(from_pos: Vector3, to_pos: Vector3):
+	path_segments.append({"from": from_pos, "to": to_pos})
+
+	var length = from_pos.distance_to(to_pos)
+	if length < 0.01:
+		return
+	var direction = (to_pos - from_pos).normalized()
+	# Deutliche Überlappung statt Kante an Kante: das Dirt-Patch-Modell ist unregelmäßig
+	# geformt, bei exaktem Kachelabstand blieben sichtbare Lücken/Risse zwischen den Stücken
+	# (per Video-Feedback bestätigt). Zufällige Rotation zusätzlich, damit sich nicht überall
+	# exakt dieselbe Kontur wiederholt.
+	var step = PATH_TILE_SIZE * 0.55
+	var tile_count = max(1, int(ceil(length / step)))
+
+	for i in range(tile_count):
+		var tile = PATCH_DIRT_MODEL.instantiate()
+		tile.scale = Vector3.ONE * PATH_SCALE
+		# Kacheln liegen fast plan auf dem Boden, damit man nicht gegen die Kante läuft.
+		# Die winzige Höhenstreuung verhindert Z-Fighting an Wegkreuzungen.
+		var height = PATH_SURFACE_HEIGHT + randf_range(0.0, 0.01) - PATH_TILE_THICKNESS * PATH_SCALE
+		tile.position = from_pos + direction * ((i + 0.5) * step) + Vector3(0, height, 0)
+		tile.rotation.y = randf_range(0, TAU)
+		add_child(tile)
+
+## Kürzester Abstand eines Punktes zum gesamten Wegenetz.
+func distance_to_path(pos: Vector3) -> float:
+	var shortest = INF
+	for segment in path_segments:
+		var closest = Geometry3D.get_closest_point_to_segment(pos, segment.from, segment.to)
+		shortest = min(shortest, pos.distance_to(closest))
+	return shortest
+
+## Platziert ein Modell auf dem Boden und erzeugt Kollision aus dem echten Mesh.
+## y_offset_units wird in Modell-Einheiten angegeben (vor Skalierung) - zum Stapeln von Bauteilen
+## oder zum Ausgleichen mittig zentrierter Modelle.
+func spawn_model(model: PackedScene, ground_pos: Vector3, model_scale: float,
+		y_rotation: float = 0.0, with_collision: bool = true, y_offset_units: float = 0.0) -> Node3D:
+	var instance = model.instantiate()
+	instance.scale = Vector3.ONE * model_scale
+	instance.position = ground_pos + Vector3(0, y_offset_units * model_scale, 0)
+	instance.rotation.y = y_rotation
+	add_child(instance)
+
+	if with_collision:
+		for mesh_node in instance.find_children("*", "MeshInstance3D", true, false):
+			mesh_node.create_trimesh_collision()
+
+	return instance
+
+## NPCs und Tiere waren bisher rein optisch - man konnte einfach durchlaufen. Ein Kind-
+## StaticBody3D blockt den Spieler physisch, wandert dabei einfach mit der Eltern-Position mit
+## (die Figuren werden ohnehin nur per position += bewegt, nicht per move_and_slide).
+func add_capsule_collision(target: Node3D, radius: float, height: float):
+	var body = StaticBody3D.new()
+	var shape = CollisionShape3D.new()
+	var capsule = CapsuleShape3D.new()
+	capsule.radius = radius
+	capsule.height = height
+	shape.shape = capsule
+	shape.position.y = height / 2.0
+	body.add_child(shape)
+	target.add_child(body)
+
+func add_box_collision(target: Node3D, size: Vector3):
+	var body = StaticBody3D.new()
+	var shape = CollisionShape3D.new()
+	var box = BoxShape3D.new()
+	box.size = size
+	shape.shape = box
+	shape.position.y = size.y / 2.0
+	body.add_child(shape)
+	target.add_child(body)
+
+func setup_fence():
+	var half = WORLD_SIZE / 2 + 3
+	var fence_body = StaticBody3D.new()
+	add_child(fence_body)
+
+	# Vier gerade Seiten (Quadrat) - eindeutig ausgerichtet, keine Rotations-Verwirrung
+	create_fence_wall(fence_body, Vector3(-half, 0, -half), Vector3(half, 0, -half))
+	create_fence_wall(fence_body, Vector3(half, 0, -half), Vector3(half, 0, half))
+	create_fence_wall(fence_body, Vector3(half, 0, half), Vector3(-half, 0, half))
+	create_fence_wall(fence_body, Vector3(-half, 0, half), Vector3(-half, 0, -half))
+
+## Eigener, einfacher Holzzaun statt des Kenney-Fence-Modells: das Modell hat pro Kachel fest
+## eingebaute Doppel-Pfosten samt Verbindungsbogen, die sich beim Aneinanderreihen trotz
+## mehrerer Anläufe (Rotation, Stauchung, exakte Breite) nie zu einer durchgehenden Linie fügen
+## wollten - der Grund: jede Kachel enthält bereits ZWEI eigene Pfosten (einen an jedem Rand,
+## X ≈ ∓0.31 bis ∓0.54 in Modell-Einheiten, direkt aus der GLB-Vertexgeometrie vermessen) samt
+## einem Seil, das nur die beiden EIGENEN Pfosten verbindet. Bei voller Kachelbreite oder
+## Stauchung/Streckung landen die Pfosten benachbarter Kacheln nebeneinander statt ineinander.
+## FENCE_POST_MERGE_STEP ist genau der Versatz, bei dem sich der rechte Pfosten einer Kachel
+## exakt mit dem linken Pfosten der nächsten deckt - dann ergibt sich die gewünschte Kette aus
+## Pfosten-Seil-Pfosten-Seil, ohne Doppelpfosten oder Lücken.
+## Die Kachelzahl pro Wand wird so gewählt, dass die Gesamtlänge (äußere Pfostenkante zu
+## äußerer Pfostenkante) möglichst genau der Wandlänge entspricht, und der unvermeidliche
+## kleine Rest wird symmetrisch auf beide Ecken verteilt statt einseitig überstehen zu lassen -
+## vorher landete der erste Pfosten je nach Wandlänge mal zu weit vor, mal zu weit hinter der
+## eigentlichen Ecke, weil die Formel die Pfostenbreite an den Enden gar nicht berücksichtigte.
+func create_fence_wall(fence_body: Node3D, from_pos: Vector3, to_pos: Vector3):
+	var wall_length = from_pos.distance_to(to_pos)
+	var direction = (to_pos - from_pos).normalized()
+	# Dreht die X-Achse des Zaunmodells auf die Laufrichtung der Wand
+	var model_angle = atan2(-direction.z, direction.x)
+	var placement_step = FENCE_POST_MERGE_STEP * FENCE_SCALE
+	var post_half_span = FENCE_POST_HALF_WIDTH * FENCE_SCALE
+
+	var raw_count = (wall_length - 2.0 * post_half_span) / placement_step + 1.0
+	var segment_count = max(1, int(round(raw_count)))
+	var total_span = (segment_count - 1) * placement_step + 2.0 * post_half_span
+	var start_offset = (wall_length - total_span) / 2.0
+
+	for i in range(segment_count):
+		var offset_along_wall = start_offset + post_half_span + i * placement_step
+		var segment_pos = from_pos + direction * offset_along_wall
+		spawn_model(FENCE_MODEL, segment_pos, FENCE_SCALE, model_angle, false)
+
+	# Unsichtbare Barriere statt Kollision pro Zaunteil - deutlich performanter
+	var mid_pos = (from_pos + to_pos) / 2
+	var wall_angle = atan2(to_pos.z - from_pos.z, to_pos.x - from_pos.x)
+	var barrier = CollisionShape3D.new()
+	var barrier_box = BoxShape3D.new()
+	barrier_box.size = Vector3(wall_length, 8, 0.6)
+	barrier.shape = barrier_box
+	barrier.position = mid_pos + Vector3(0, 4, 0)
+	barrier.rotation.y = wall_angle
+	fence_body.add_child(barrier)
+
+## Bäume wachsen in Gruppen statt gleichmäßig verteilt. Ein großer, dichter Wald bei
+## FOREST_ZONE_CENTER dient den Rehen als Rückzugsort, kleinere Gruppen lockern den Rest auf.
+## Die Wiese (MEADOW_ZONE) bleibt bewusst baumfrei, damit sie offen für die Hasen ist.
+func setup_trees():
+	# Der Wald - nochmal deutlich dichter als der letzte Anlauf (Feedback: "das ist für mich
+	# kein Wald, das ist sehr wenig"). Mehr Versuche als Zielzahl, weil is_placement_free()
+	# einen Teil wegen Wegabstand ablehnt.
+	for i in range(70):
+		var offset = Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)) * FOREST_ZONE_RADIUS
+		var pos = FOREST_ZONE_CENTER + offset
+		if is_placement_free(pos, PATH_CLEARANCE) and pos.distance_to(FOREST_ZONE_CENTER) < FOREST_ZONE_RADIUS:
+			create_tree(pos)
+
+	# Kleinere Wäldchen zur Auflockerung, fernab von Wiese und Gehege - auch hier mehr Bäume
+	# pro Gruppe und zwei zusätzliche Gruppen
+	var grove_centers = [
+		Vector3(-14, 0, -12), Vector3(-8, 0, 20), Vector3(-30, 0, 4), Vector3(10, 0, 10),
+		Vector3(-46, 0, -6), Vector3(20, 0, 22),
+	]
+	for center in grove_centers:
+		var tree_count = randi_range(9, 15)
+		for i in range(tree_count):
+			var offset = Vector3(randf_range(-9, 9), 0, randf_range(-9, 9))
+			var pos = center + offset
+			if not is_placement_free(pos, PATH_CLEARANCE):
+				continue
+			if pos.distance_to(MEADOW_ZONE_CENTER) < MEADOW_ZONE_RADIUS + 4.0:
+				continue
+			create_tree(pos)
+
+	# Verstreute Einzelbäume als Auflockerung, ebenfalls fern der Wiese
+	for i in range(14):
+		var pos = random_world_position(10.0)
+		if pos.distance_to(MEADOW_ZONE_CENTER) < MEADOW_ZONE_RADIUS + 4.0:
+			continue
+		if is_placement_free(pos, PATH_CLEARANCE + 2.0):
+			create_tree(pos)
+
+## Merkt sich jeden gepflanzten Baum mit ungefährem Kollisionsradius - fliehende Tiere (siehe
+## get_tree_avoidance_push) nutzen diese Liste, um nicht blind hindurchzulaufen, da sie sich
+## per position += bewegen und dabei keine Physik-Kollision auswerten.
+func create_tree(pos: Vector3):
+	# Breitere Streuung als vorher - echte Riesen neben kleineren Bäumen, wirkt natürlicher
+	# als eine gleichmäßige Baumreihe
+	var variance = randf_range(0.7, 1.6)
+	tree_positions.append({"pos": pos, "radius": 1.3 * variance})
+	if randf() > 0.5:
+		spawn_model(TREE_MODEL, pos, TREE_SCALE * variance, randf_range(0, TAU))
+	else:
+		spawn_model(TREE_HIGH_MODEL, pos, TREE_HIGH_SCALE * variance, randf_range(0, TAU))
+
+func setup_bushes():
+	# Grasbüschel dicht an den Wegrändern und verstreut auf der Wiese. Etwas mehr seitlicher
+	# Abstand als früher - seit die Wegkacheln dichter/überlappend gesetzt werden (siehe
+	# add_path_segment), reicht der alte, knappere Abstand nicht mehr sicher aus und Büschel
+	# landeten sichtbar auf den Kacheln statt daneben.
+	for segment in path_segments:
+		var length = segment.from.distance_to(segment.to)
+		var direction = (segment.to - segment.from).normalized()
+		var side = Vector3(-direction.z, 0, direction.x)
+		var count = int(length / 7.0)
+		for i in range(count):
+			var along = randf() * length
+			var lateral = (PATH_TILE_SIZE * 1.1 + randf_range(0.3, 1.6)) * (1.0 if randf() > 0.5 else -1.0)
+			create_bush(segment.from + direction * along + side * lateral)
+
+	for i in range(25):
+		var pos = random_world_position(6.0)
+		if is_placement_free(pos, 3.0):
+			create_bush(pos)
+
+	# Die Wiese ist reine Weidelandschaft ohne Bäume - dafür besonders viele Grasbüschel,
+	# damit sie nicht leer wirkt und sich spürbar von den baumfreien Flächen anderswo abhebt
+	for i in range(30):
+		var pos = random_point_in_circle(MEADOW_ZONE_CENTER, MEADOW_ZONE_RADIUS * 0.95)
+		if is_placement_free(pos, 2.0):
+			create_bush(pos)
+
+func create_bush(pos: Vector3):
+	# Büsche ohne Kollision - man soll durchlaufen können
+	spawn_model(PLANT_MODEL, pos, BUSH_SCALE * randf_range(0.8, 1.2), randf_range(0, TAU), false)
+
+func random_world_position(margin: float) -> Vector3:
+	var limit = WORLD_SIZE / 2 - margin
+	return Vector3(randf_range(-limit, limit), 0, randf_range(-limit, limit))
+
+## Prüft, ob eine Position weit genug von Wegen und bereits belegten Plätzen (Häuser, Teich,
+## Gehege - jeweils mit eigenem Radius) entfernt ist.
+func is_placement_free(pos: Vector3, path_clearance: float) -> bool:
+	if distance_to_path(pos) < path_clearance:
+		return false
+	for occupied in occupied_positions:
+		if pos.distance_to(occupied.pos) < occupied.radius:
+			return false
+	return true
+
+## Drei unterschiedlich aufgebaute Hütten am Kartenrand, jeweils dort wo setup_map_layout()
+## sie festgelegt hat - und wohin auch ein Weg führt.
+func setup_houses():
+	for house in house_data:
+		build_hut(house.pos, house.scale, house.facing, house.platform)
+
+func build_hut(pos: Vector3, hut_scale: float, facing: float, with_platform: bool):
+	spawn_model(BUILDING_STRUCTURE_MODEL, pos, hut_scale, facing, true, 0.0)
+	if with_platform:
+		spawn_model(BUILDING_PLATFORM_MODEL, pos, hut_scale, facing, true, STRUCTURE_HEIGHT)
+		spawn_model(BUILDING_ROOF_MODEL, pos, hut_scale, facing, false,
+				STRUCTURE_HEIGHT + PLATFORM_HEIGHT)
+	else:
+		spawn_model(BUILDING_ROOF_MODEL, pos, hut_scale, facing, false, STRUCTURE_HEIGHT)
+
+func setup_shop():
+	# Position kommt bereits aus setup_map_layout() - der Weg dorthin ist schon gebaut
+	spawn_model(BUILDING_STRUCTURE_MODEL, shop_position, SHOP_SCALE, 0.0, true, 0.0)
+	spawn_model(BUILDING_ROOF_MODEL, shop_position, SHOP_SCALE, 0.0, false, STRUCTURE_HEIGHT)
+
+	var shop_label = Label3D.new()
+	shop_label.text = "SHOP"
+	shop_label.position = shop_position + Vector3(0, (STRUCTURE_HEIGHT + 1.3) * SHOP_SCALE, 0)
+	shop_label.font_size = 96
+	shop_label.outline_size = 12
+	shop_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	add_child(shop_label)
+
+	# Verkäufer hinter dem Tresen, dem Spieler zugewandt
+	spawn_npc(shop_position + Vector3(0, 0, -1.2), EMPLOYEE_MODEL, 0.0)
+
+	var register = CASH_REGISTER_MODEL.instantiate()
+	register.scale = Vector3.ONE * CHARACTER_SCALE
+	register.position = shop_position + Vector3(0, 0, 0.4)
+	add_child(register)
+	# War bisher reine Deko ohne Kollision - dadurch konnte man mitten durch den Tresen laufen.
+	# Größe in Modell-Einheiten angegeben, da register.scale (CHARACTER_SCALE) sie mitskaliert.
+	add_box_collision(register, Vector3(0.9, 1.1, 0.6) / CHARACTER_SCALE)
+
+	build_shop_sign()
+	setup_shop_decor()
+
+## Kleines Hinweisschild DIREKT am Marktstand befestigt statt frei danebenstehend auf eigenen
+## Pfosten (per Video-Feedback: sollte "von der Bude getragen" werden statt separat im Boden
+## zu stecken) - hängt unter der Dachkante an der Vorderseite, zusätzlich zum weithin
+## sichtbaren Text übers Dach.
+func build_shop_sign():
+	var board = MeshInstance3D.new()
+	var board_mesh = BoxMesh.new()
+	board_mesh.size = Vector3(1.5, 0.55, 0.08)
+	board.mesh = board_mesh
+	board.position = shop_position + Vector3(0, 2.2, 1.8)
+	var board_mat = StandardMaterial3D.new()
+	board_mat.albedo_color = Color(0.75, 0.6, 0.4)
+	board_mat.roughness = 0.8
+	board.set_surface_override_material(0, board_mat)
+	add_child(board)
+
+	var label = Label3D.new()
+	label.text = "🏪 Shop"
+	label.position = shop_position + Vector3(0, 2.2, 1.85)
+	label.font_size = 46
+	label.outline_size = 8
+	label.billboard = BaseMaterial3D.BILLBOARD_DISABLED
+	add_child(label)
+
+## Ein paar Waren-Requisiten seitlich vom Marktstand - reine Deko, kein Gameplay.
+## Jedes Objekt hat sein eigenes Größenverhältnis, da die Roh-Modelle stark variieren
+## (Fass 0.68 hoch, Brot nur 0.04 hoch - eine gemeinsame Skalierung sah wie Kraut und Rüben aus).
+func setup_shop_decor():
+	place_food_prop(FOOD_BARREL, shop_position + Vector3(-2.3, 0, 0.9), 1.9)
+	place_food_prop(FOOD_BARREL, shop_position + Vector3(2.3, 0, 0.9), 1.9)
+	place_food_prop(FOOD_BREAD, shop_position + Vector3(-1.1, 0, 1.5), 2.0)
+	place_food_prop(FOOD_APPLE, shop_position + Vector3(-0.35, 0, 1.5), 1.8)
+	place_food_prop(FOOD_BURGER, shop_position + Vector3(0.4, 0, 1.5), 1.25)
+
+func place_food_prop(model: PackedScene, pos: Vector3, item_scale: float):
+	var prop = model.instantiate()
+	prop.scale = Vector3.ONE * item_scale
+	prop.position = pos
+	prop.rotation.y = randf_range(0, TAU)
+	add_child(prop)
+
+func spawn_initial_cigarettes():
+	for i in range(30):
+		spawn_single_cigarette()
+
+## Müll landet meist dort, wo Leute langlaufen - also an den Wegen.
+func random_cigarette_position() -> Vector3:
+	if randf() < 0.8 and path_segments.size() > 0:
+		var segment = path_segments[randi() % path_segments.size()]
+		var direction = (segment.to - segment.from).normalized()
+		var side = Vector3(-direction.z, 0, direction.x)
+		var along = segment.from.lerp(segment.to, randf())
+		return along + side * randf_range(-PATH_TILE_SIZE * 0.8, PATH_TILE_SIZE * 0.8)
+	return random_world_position(6.0)
+
+## Verschiedene Müll-Arten mit unterschiedlichem Wert - Kippen sind am häufigsten und am
+## wenigsten wert, liegengebliebenes Essen ist seltener, dafür mehr wert. "weight" steuert
+## die relative Häufigkeit beim Auswürfeln in pick_litter_type().
+const LITTER_TYPES = [
+	{"kind": "cigarette", "value": 1, "weight": 70},
+	{"kind": "food", "model": FOOD_APPLE, "item_scale": 1.6, "value": 3, "weight": 10},
+	{"kind": "food", "model": FOOD_BANANA, "item_scale": 1.6, "value": 3, "weight": 10},
+	{"kind": "food", "model": FOOD_BURGER, "item_scale": 1.1, "value": 6, "weight": 5},
+]
+
+func pick_litter_type() -> Dictionary:
+	if litter_weight_total <= 0.0:
+		for entry in LITTER_TYPES:
+			litter_weight_total += entry.weight
+	var roll = randf() * litter_weight_total
+	var accumulated = 0.0
+	for entry in LITTER_TYPES:
+		accumulated += entry.weight
+		if roll <= accumulated:
+			return entry
+	return LITTER_TYPES[0]
+
+func spawn_single_cigarette(at_position = null):
+	var litter_type = pick_litter_type()
+	var cigarette = CIGARETTE_SCENE.instantiate()
+	var ground_pos = at_position if at_position != null else random_cigarette_position()
+	cigarette.value = litter_type.value
+
+	if litter_type.kind == "food":
+		build_food_litter_visual(cigarette, ground_pos, litter_type.model, litter_type.item_scale)
+	else:
+		build_cigarette_visual(cigarette, ground_pos)
+
+	cigarette.collected.connect(_on_cigarette_collected)
+	add_child(cigarette)
+	active_cigarettes += 1
+
+## Baut den klassischen Zigarettenstummel aus drei Zylindern (Filter/Papier/Asche) -
+## das Standard-Sammelobjekt, das es am häufigsten gibt.
+func build_cigarette_visual(cigarette: Area3D, ground_pos: Vector3):
+	var radius = 0.028
+	cigarette.position = Vector3(ground_pos.x, radius + PATH_SURFACE_HEIGHT, ground_pos.z)
+	# Liegt flach auf dem Boden, nur zufällige Ausrichtung + leichte Kippe
+	cigarette.rotation = Vector3(0, randf_range(-PI, PI), randf_range(-0.12, 0.12))
+
+	# Kollisionsfläche etwas großzügiger als das Modell, damit das Aufsammeln sich gut anfühlt
+	var cig_shape = cigarette.get_node("CollisionShape3D")
+	var box_shape = BoxShape3D.new()
+	box_shape.size = Vector3(0.34, radius * 3, radius * 3)
+	cig_shape.shape = box_shape
+
+	# Filter (beige, längster Teil - ein Stummel besteht größtenteils aus Filter)
+	var filter_mesh = MeshInstance3D.new()
+	var filter_cyl = CylinderMesh.new()
+	filter_cyl.top_radius = radius
+	filter_cyl.bottom_radius = radius
+	filter_cyl.height = 0.18
+	filter_cyl.radial_segments = 8
+	filter_mesh.mesh = filter_cyl
+	filter_mesh.rotation.z = PI / 2
+	filter_mesh.position.x = -0.05
+	var filter_mat = StandardMaterial3D.new()
+	filter_mat.albedo_color = Color(0.88, 0.76, 0.52)
+	filter_mat.roughness = 0.9
+	filter_mesh.set_surface_override_material(0, filter_mat)
+	cigarette.add_child(filter_mesh)
+
+	# Kurzer Rest Zigarettenpapier, leicht vergilbt
+	var paper_mesh = MeshInstance3D.new()
+	var paper_cyl = CylinderMesh.new()
+	paper_cyl.top_radius = radius * 0.95
+	paper_cyl.bottom_radius = radius * 0.95
+	paper_cyl.height = 0.1
+	paper_cyl.radial_segments = 8
+	paper_mesh.mesh = paper_cyl
+	paper_mesh.rotation.z = PI / 2
+	paper_mesh.position.x = 0.09
+	var paper_mat = StandardMaterial3D.new()
+	paper_mat.albedo_color = Color(0.93, 0.91, 0.84)
+	paper_mat.roughness = 0.75
+	paper_mesh.set_surface_override_material(0, paper_mat)
+	cigarette.add_child(paper_mesh)
+
+	# Verkohltes, zerdrücktes Ende
+	var ash_mesh = MeshInstance3D.new()
+	var ash_cyl = CylinderMesh.new()
+	ash_cyl.top_radius = radius * 0.75
+	ash_cyl.bottom_radius = radius * 0.95
+	ash_cyl.height = 0.03
+	ash_cyl.radial_segments = 8
+	ash_mesh.mesh = ash_cyl
+	ash_mesh.rotation.z = PI / 2
+	ash_mesh.position.x = 0.155
+	var ash_mat = StandardMaterial3D.new()
+	ash_mat.albedo_color = Color(0.16, 0.14, 0.13)
+	ash_mat.roughness = 1.0
+	ash_mesh.set_surface_override_material(0, ash_mat)
+	cigarette.add_child(ash_mesh)
+
+## Liegengelassene Essensreste - seltener als Kippen, dafür mehr wert. Nutzt dieselben
+## Food-Kit-Modelle wie die Marktstand-Deko, nur diesmal als echtes Sammelobjekt.
+func build_food_litter_visual(cigarette: Area3D, ground_pos: Vector3, model: PackedScene, item_scale: float):
+	cigarette.position = Vector3(ground_pos.x, PATH_SURFACE_HEIGHT, ground_pos.z)
+	cigarette.rotation.y = randf_range(-PI, PI)
+
+	var cig_shape = cigarette.get_node("CollisionShape3D")
+	var box_shape = BoxShape3D.new()
+	box_shape.size = Vector3(0.5, 0.4, 0.5) * item_scale
+	cig_shape.shape = box_shape
+	cig_shape.position.y = 0.2 * item_scale
+
+	var visual = model.instantiate()
+	visual.scale = Vector3.ONE * item_scale
+	cigarette.add_child(visual)
+
+func _on_cigarette_collected(pos: Vector3, item_value: int):
+	cigarette_collected += item_value * value_per_cigarette
+	active_cigarettes -= 1
+	spawn_pickup_particles(pos)
+	play_sound(pickup_sound)
+	player.play_pickup_gesture()
+	update_ui()
+	check_level_up()
+	if shop_open:
+		refresh_shop_items()

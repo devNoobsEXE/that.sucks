@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://wr80sgmtyu3h"
+path="res://.godot/imported/pan.obj-61b13cc7b8c98318172c7716039d4677.mesh"
+
+[deps]
+
+files=["res://.godot/imported/pan.obj-61b13cc7b8c98318172c7716039d4677.mesh"]
+
+source_file="res://assets/kenney_food_kit/Models/OBJ format/pan.obj"
+dest_files=["res://.godot/imported/pan.obj-61b13cc7b8c98318172c7716039d4677.mesh", "res://.godot/imported/pan.obj-61b13cc7b8c98318172c7716039d4677.mesh"]
+
+[params]
+
+generate_tangents=true
+generate_lods=true
+generate_shadow_mesh=true
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false

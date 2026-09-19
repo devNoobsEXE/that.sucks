@@ -1,0 +1,43 @@
+# --- Godot 4 ---
+
+# Import-Cache und Editor-Zwischenstand. Wird beim ersten Öffnen neu erzeugt.
+idle-game/.godot/
+
+# Ältere Godot-Versionen legten den Cache hier ab
+idle-game/.import/
+
+# Kompilierte Übersetzungen (entstehen aus den Quelldateien)
+*.translation
+
+# Mono/C#-Reste, falls je gebraucht
+.mono/
+data_*/
+
+# BEWUSST NICHT IGNORIERT:
+#   *.import              -> werden mitcommittet, damit ein frischer Clone die
+#                            Assets ohne kompletten Reimport öffnen kann
+#   export_presets.cfg    -> enthält in diesem Projekt keine Keystore-Passwörter
+
+
+# --- Build-Artefakte ---
+
+# Fertige Exporte (.exe/.pck). Jederzeit aus dem Quellstand neu erzeugbar.
+EXPORT/
+
+
+# --- Claude Code ---
+
+# Persönliche Freigabeliste, enthält rechnerspezifische Pfade.
+# CLAUDE.md und .claude/agents/ werden dagegen mitcommittet - die gelten fürs Team.
+.claude/settings.local.json
+
+
+# --- Betriebssystem / Editor ---
+
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+.DS_Store
+*.swp
+*~

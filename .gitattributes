@@ -1,0 +1,24 @@
+# Godot-Projektdateien werden von Engine und Editor geschrieben - Git soll die
+# Zeilenenden nicht anfassen, sonst weicht der Arbeitsstand ständig vom Index ab.
+* -text
+
+# Binärdateien: kein Diff-Versuch, keine Zeilenend-Behandlung
+*.glb    binary
+*.gltf   binary
+*.png    binary
+*.jpg    binary
+*.jpeg   binary
+*.webp   binary
+*.exr    binary
+*.hdr    binary
+*.ogg    binary
+*.wav    binary
+*.mp3    binary
+*.ttf    binary
+*.otf    binary
+*.dll    binary
+*.so     binary
+*.dylib  binary
+*.res    binary
+*.pck    binary
+*.exe    binary
