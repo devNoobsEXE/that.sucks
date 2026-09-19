@@ -1,4 +1,4 @@
-# Idle Cigarette Game
+# that.sucks
 
 Machbarkeitsstudie in Godot 4. Der Spieler läuft durch eine kleine offene Welt,
 sammelt weggeworfenen Müll ein, steigt im Level auf und kauft im Shop Upgrades.
@@ -16,15 +16,15 @@ Sprache: **Deutsch**, überall — Code-Kommentare, Commits, Dokumentation, Antw
 | Engine | Godot **4.7.2** (`config/features` steht auf 4.7) |
 | Binary | `C:/Tools/Godot/Godot_v4.7.2-stable_win64.exe` |
 | Renderer | `gl_compatibility` (nicht Forward+) |
-| Projektwurzel | `idle-game/` — das `project.godot` liegt dort, nicht im Repo-Wurzelverzeichnis |
-| Spielstand | `user://` → `C:/Users/<user>/AppData/Roaming/Godot/app_userdata/Idle Cigarette Game/` |
+| Projektwurzel | `game/` — das `project.godot` liegt dort, nicht im Repo-Wurzelverzeichnis |
+| Spielstand | `user://` → `C:/Users/<user>/AppData/Roaming/Godot/app_userdata/that.sucks/` |
 
 Syntaxprüfung ohne Spielstart:
 ```bash
 "/c/Tools/Godot/Godot_v4.7.2-stable_win64.exe" --headless --check-only --script scripts/main.gd
 ```
 
-Startet das Spiel überhaupt (aus `idle-game/` heraus):
+Startet das Spiel überhaupt (aus `game/` heraus):
 ```bash
 timeout 25 "/c/Tools/Godot/Godot_v4.7.2-stable_win64.exe" --headless --quit-after 300
 ```
@@ -37,7 +37,7 @@ that.sucks/
 ├── docs/                ← Projektgedächtnis, siehe unten
 ├── .claude/agents/      ← umsetzer, reviewer, playtest, asset
 ├── EXPORT/              ← fertige Builds (nicht versioniert)
-└── idle-game/           ← das eigentliche Godot-Projekt
+└── game/                ← das eigentliche Godot-Projekt
     ├── project.godot
     ├── scripts/         ← main.gd (~2500 Z.), player.gd, cigarette.gd
     ├── scenes/          ← drei absichtlich fast leere Hüllen (s. Konventionen)

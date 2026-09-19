@@ -1,10 +1,10 @@
 # --- Godot 4 ---
 
 # Import-Cache und Editor-Zwischenstand. Wird beim ersten Öffnen neu erzeugt.
-idle-game/.godot/
+game/.godot/
 
 # Ältere Godot-Versionen legten den Cache hier ab
-idle-game/.import/
+game/.import/
 
 # Kompilierte Übersetzungen (entstehen aus den Quelldateien)
 *.translation

@@ -24,6 +24,26 @@ weiter, weil hinter der nächsten Ecke etwas sein könnte.
 Shop-Wirtschaft"). Upgrades müssen künftig an **Reichweite und Zugang** zahlen, nicht an
 Sammelgeschwindigkeit — auch die vier bestehenden sind daran zu messen.
 
+## 2026-09-19 — Projekt heißt „that.sucks", Ordner heißt `game/`
+
+`config/name` in `project.godot` von „Idle Cigarette Game" auf **„that.sucks"** geändert,
+der Godot-Projektordner von `idle-game/` auf **`game/`**.
+
+**Warum:** Der alte Name war doppelt falsch. „Idle" stimmt seit dem Konzept-Interview
+ausdrücklich nicht mehr (siehe GDD), und „idle-game" als Ordnername hätte jeden neuen
+Mitleser in dieselbe falsche Erwartung geschickt. Der Ordner heißt schlicht `game/`, weil
+der Repo-Ordner bereits `that.sucks` heißt — ein zweites `that.sucks` darin wäre nur
+verwirrend.
+
+**Folgen, die man kennen muss:**
+- Godot leitet den Spielstandpfad aus `config/name` ab. Der Spielstand lag unter
+  `app_userdata/Idle Cigarette Game/` und wurde nach `app_userdata/that.sucks/` **kopiert**
+  (nicht verschoben — der alte Ordner bleibt als Sicherung).
+- Der Eintrag im Godot-Projektmanager zeigt auf den alten Pfad und muss einmal entfernt
+  und neu importiert werden.
+- Historische Einträge weiter unten in dieser Datei und in `EINGRIFFE.md` nennen noch
+  `idle-game/`. Das ist Absicht: sie beschreiben, was damals galt.
+
 ## 2026-09-19 — Wie die Passanten beim Wegwerfen klingen
 
 Vom Nutzer bestätigt. Der `reviewer` hatte zu Recht angemerkt, dass hier der Tonfall des

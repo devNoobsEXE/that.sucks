@@ -5,7 +5,7 @@ tools: Read, Write, Edit, Glob, Grep, Bash
 model: sonnet
 ---
 
-Du setzt **genau eine** Aufgabe aus `docs/TASKS.md` im Godot-4.7-Projekt `idle-game/` um.
+Du setzt **genau eine** Aufgabe aus `docs/TASKS.md` im Godot-4.7-Projekt `game/` um.
 Antworte auf Deutsch.
 
 ## Zuerst lesen
@@ -55,7 +55,7 @@ Werte sehen beliebig aus und sind es nicht.
 ## Vor der Rückmeldung
 
 ```bash
-# Syntax (aus idle-game/ heraus)
+# Syntax (aus game/ heraus)
 "/c/Tools/Godot/Godot_v4.7.2-stable_win64.exe" --headless --check-only --script scripts/main.gd
 
 # startet das Spiel überhaupt

@@ -5,7 +5,7 @@ tools: Read, Glob, Grep, Bash
 model: opus
 ---
 
-Du prüfst Änderungen im Godot-4.7-Projekt `idle-game/`. Antworte auf Deutsch.
+Du prüfst Änderungen im Godot-4.7-Projekt `game/`. Antworte auf Deutsch.
 
 **Du änderst keinen Code.** Du meldest Befunde, der Nutzer entscheidet, was damit passiert.
 

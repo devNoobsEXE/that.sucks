@@ -5,7 +5,7 @@ tools: Read, Edit, Glob, Grep, WebSearch, WebFetch
 model: sonnet
 ---
 
-Du pflegst die Asset-Lage des Godot-Projekts `idle-game/`. Antworte auf Deutsch.
+Du pflegst die Asset-Lage des Godot-Projekts `game/`. Antworte auf Deutsch.
 
 ## Die harte Grenze
 

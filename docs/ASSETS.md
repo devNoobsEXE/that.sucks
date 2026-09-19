@@ -53,7 +53,7 @@ Entscheidung (siehe [TASKS.md](TASKS.md)).
 
 ### Demo-Texturen im terrain_3d-Addon
 
-`idle-game/demo/assets/textures/` enthält Texturen von **ambientCG**, ebenfalls **CC0**
+`game/demo/assets/textures/` enthält Texturen von **ambientCG**, ebenfalls **CC0**
 (<https://docs.ambientcg.com/license/>): Ground037 (Gras), Rock030, Rock023 (Fels/Klippe)
 sowie zwei Prototyp-Raster. Teil der Addon-Demo, vom Spiel nicht benutzt.
 
