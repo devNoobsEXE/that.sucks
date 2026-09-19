@@ -1194,6 +1194,44 @@ func attach_character_model(target_player: Node3D, character_index: int):
 ## Weg-Kacheln gebaut wurden) und werfen dabei ihre Kippen weg - so entsteht der Müll,
 ## den der Spieler aufsammelt. Jeder Weg wird hin- und zurückgelaufen (Pendelverkehr),
 ## nicht als geschlossener Kreis interpretiert.
+## Laut GDD ist "sie werfen weg, du sammelst auf" die Pointe des Spiels. Technisch passierte
+## das schon lange, nur unsichtbar - der Müll erschien lautlos am Boden, während der Passant
+## unbeirrt weiterlief. Jetzt hält er an, macht eine erkennbare Armbewegung, der Müll fällt
+## aus Handhöhe vor ihm zu Boden, und in Hörweite kommt ein Spruch dazu.
+## Von den 32 Animationen der Charaktermodelle ist "interact-right" die einzige brauchbare
+## Wegwerfgeste (nachgesehen, nicht geraten) - eine 0.67s lange Armbewegung nach vorn.
+const NPC_DROP_ANIMATION = "interact-right"
+const NPC_DROP_GESTURE_TIME = 0.67
+## Welt-Einheiten über dem Boden: etwa Handhöhe des bereits skalierten Charakters
+const NPC_DROP_HAND_HEIGHT = 1.05
+const NPC_DROP_FALL_TIME = 0.45
+## Sprüche nur in Sichtweite - sonst schweben über der halben Karte Texte herum
+const NPC_COMMENT_RADIUS = 16.0
+## Steht der Spieler direkt daneben, ist er sichtbar gemeint statt bloß zufällig dabei
+const NPC_COMMENT_CONFRONT_RADIUS = 6.0
+const NPC_COMMENT_CHANCE = 0.6
+const NPC_COMMENT_DURATION = 2.4
+const NPC_COMMENT_HEIGHT = 2.1
+
+## Der trockene Ton aus dem GDD: nicht bösartig, sondern vollkommen selbstverständlich.
+## Das Wegwerfen ist für diese Leute kein Thema, sondern Alltag - genau daraus entsteht
+## die Diskrepanz zum Aufwand des Einsammelns.
+const NPC_DROP_LINES = [
+	"Macht doch eh wer weg.",
+	"Ist ja Natur, das verrottet.",
+	"War schon dreckig hier.",
+	"Einer geht noch.",
+	"Dafür gibt's doch Leute.",
+	"Bis ich einen Eimer finde…",
+]
+## Wenn der Spieler direkt danebensteht - jetzt reden sie mit ihm, nicht vor sich hin
+const NPC_DROP_LINES_CONFRONT = [
+	"Was guckst du?",
+	"Ist doch nur eine.",
+	"Du sammelst das doch eh ein.",
+	"Nicht mein Jahrhundert, nicht mein Problem.",
+]
+
 func setup_walking_npcs():
 	for i in range(walking_routes.size()):
 		spawn_walking_npc(walking_routes[i], i)
@@ -1232,6 +1270,8 @@ func spawn_walking_npc(route: Array, index: int):
 		"drop_timer": randf_range(2.0, 10.0),
 		"state": "walking",
 		"pause_timer": 0.0,
+		"gesture_timer": 0.0,
+		"comment_label": null,
 	})
 
 func play_npc_animation(npc_data, anim_name: String):
@@ -1250,6 +1290,15 @@ func update_walking_npcs(delta: float):
 		if npc_data.state == "paused":
 			npc_data.pause_timer -= delta
 			if npc_data.pause_timer <= 0.0:
+				npc_data.state = "walking"
+				play_npc_animation(npc_data, "walk")
+			continue
+
+		# Während der Wegwerfgeste steht der Passant still - sonst wäre die Bewegung im
+		# Weiterlaufen kaum zu erkennen, und genau das Erkennen ist der Zweck der Sache
+		if npc_data.state == "dropping":
+			npc_data.gesture_timer -= delta
+			if npc_data.gesture_timer <= 0.0:
 				npc_data.state = "walking"
 				play_npc_animation(npc_data, "walk")
 			continue
@@ -1278,8 +1327,80 @@ func update_walking_npcs(delta: float):
 		if npc_data.drop_timer <= 0.0:
 			npc_data.drop_timer = randf_range(6.0, 15.0)
 			if active_cigarettes < MAX_CIGARETTES:
-				var drop_offset = Vector3(randf_range(-1.4, 1.4), 0, randf_range(-1.4, 1.4))
-				spawn_single_cigarette(node.position + drop_offset)
+				start_npc_drop(npc_data)
+
+## Der sichtbare Wegwerf-Moment: anhalten, Armbewegung, Müll fällt aus Handhöhe vor die
+## eigenen Füße. Vorher landete er mit zufälligem Versatz irgendwo neben dem Passanten,
+## ohne dass der überhaupt reagiert hätte.
+func start_npc_drop(npc_data):
+	var node = npc_data.node
+	npc_data.state = "dropping"
+	npc_data.gesture_timer = NPC_DROP_GESTURE_TIME
+	play_npc_animation(npc_data, NPC_DROP_ANIMATION)
+
+	var distance_to_player = INF
+	if player != null and is_instance_valid(player):
+		distance_to_player = node.position.distance_to(player.position)
+
+	# Steht der Spieler direkt daneben, dreht sich der Passant zu ihm - das Wegwerfen ist
+	# dann sichtbar an ihn gerichtet statt beiläufig
+	var confronting = distance_to_player <= NPC_COMMENT_CONFRONT_RADIUS
+	if confronting:
+		var to_player = player.position - node.position
+		to_player.y = 0
+		if to_player.length() > 0.01:
+			node.rotation.y = atan2(to_player.x, to_player.z)
+
+	# Charaktermodelle schauen entlang +Z (siehe face_direction) - der Müll fällt also
+	# nach vorn, dorthin wo der Passant gerade hinsieht
+	var forward = Vector3(sin(node.rotation.y), 0, cos(node.rotation.y))
+	var ground_pos = node.position + forward * randf_range(0.5, 1.1)
+	var hand_pos = node.position + forward * 0.35 + Vector3(0, NPC_DROP_HAND_HEIGHT, 0)
+	drop_litter_from_hand(ground_pos, hand_pos)
+
+	if distance_to_player <= NPC_COMMENT_RADIUS and randf() < NPC_COMMENT_CHANCE:
+		show_npc_comment(npc_data, confronting)
+
+## Erzeugt den Müll an seiner endgültigen Bodenposition und lässt ihn von Handhöhe
+## dorthin fallen. Wird er im Flug eingesammelt, stirbt der Tween mit dem Node -
+## er hängt an litter, nicht am Hauptknoten.
+func drop_litter_from_hand(ground_pos: Vector3, hand_pos: Vector3):
+	var litter = spawn_single_cigarette(ground_pos)
+	if litter == null:
+		return
+	var final_position = litter.position
+	litter.position = hand_pos
+	var tween = litter.create_tween()
+	tween.tween_property(litter, "position", final_position, NPC_DROP_FALL_TIME) \
+		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+
+## Kurzer Spruch über dem Kopf. Bewusst nur dieser eine Moment und kein Dialogsystem -
+## was NPCs sonst zu sagen haben, ist noch nicht entschieden (docs/TASKS.md).
+func show_npc_comment(npc_data, confronting: bool):
+	var node = npc_data.node
+	# Ein zweiter Spruch, bevor der erste weg ist, würde sich überlagern
+	if npc_data.comment_label != null and is_instance_valid(npc_data.comment_label):
+		npc_data.comment_label.queue_free()
+
+	var lines = NPC_DROP_LINES_CONFRONT if confronting else NPC_DROP_LINES
+	var label = Label3D.new()
+	label.text = lines[randi() % lines.size()]
+	label.font_size = 44
+	label.outline_size = 10
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	# Hängt am NPC, damit der Spruch mitläuft. Der NPC-Node ist CHARACTER_SCALE-fach
+	# skaliert, deshalb Position und Größe in Modell-Einheiten gegenrechnen - sonst
+	# schwebt der Text doppelt so hoch und doppelt so groß (derselbe Fallstrick wie
+	# bei den Kollisionsformen).
+	label.position = Vector3(0, NPC_COMMENT_HEIGHT / CHARACTER_SCALE, 0)
+	label.scale = Vector3.ONE / CHARACTER_SCALE
+	node.add_child(label)
+	npc_data.comment_label = label
+
+	var tween = label.create_tween()
+	tween.tween_interval(NPC_COMMENT_DURATION)
+	tween.tween_property(label, "modulate:a", 0.0, 0.4)
+	tween.tween_callback(label.queue_free)
 
 ## Tiere haben je nach Art ein anderes Verhalten:
 ## - companion (Hund, Katze): halten sich beim Hof auf, können mit F gerufen werden und
@@ -2378,7 +2499,9 @@ func pick_litter_type() -> Dictionary:
 			return entry
 	return LITTER_TYPES[0]
 
-func spawn_single_cigarette(at_position = null):
+## Gibt den erzeugten Müll zurück, damit Aufrufer ihn noch bewegen können -
+## drop_litter_from_hand() lässt ihn von Handhöhe herunterfallen.
+func spawn_single_cigarette(at_position = null) -> Area3D:
 	var litter_type = pick_litter_type()
 	var cigarette = CIGARETTE_SCENE.instantiate()
 	var ground_pos = at_position if at_position != null else random_cigarette_position()
@@ -2392,6 +2515,7 @@ func spawn_single_cigarette(at_position = null):
 	cigarette.collected.connect(_on_cigarette_collected)
 	add_child(cigarette)
 	active_cigarettes += 1
+	return cigarette
 
 ## Baut den klassischen Zigarettenstummel aus drei Zylindern (Filter/Papier/Asche) -
 ## das Standard-Sammelobjekt, das es am häufigsten gibt.

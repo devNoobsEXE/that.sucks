@@ -28,12 +28,20 @@ Maßstab für alles hier: *Macht das Erkunden dadurch besser?* (GDD, Abschnitt 7
 
 ### 1. Wegwerfen der Passanten sichtbar inszenieren
 
-- [ ] Der Zusammenhang „sie werfen weg, du sammelst auf" ist laut GDD die **Pointe des
-      Spiels** und soll deutlich sichtbar sein. Technisch passiert es bereits
-      (`spawn_single_cigarette()` am NPC), nur merkt es niemand.
-      Kandidaten: erkennbare Wegwerf-Geste, trockener Kommentar, Reaktion wenn der
-      Spieler direkt danebensteht.
-      **Klein und wirkungsvoll** — funktioniert ohne neue Systeme.
+- [x] **Umgesetzt auf Branch `feature/wegwerfen-sichtbar`, noch nicht gemerged.**
+      Alle drei Kandidaten sind drin:
+      - **Geste:** Der Passant hält an und spielt `interact-right` (0,67 s Armbewegung —
+        die einzige brauchbare Wegwerfgeste der 32 Modellanimationen, nachgesehen statt
+        geraten). Während der Geste steht er still, sonst wäre sie im Weiterlaufen kaum
+        zu erkennen.
+      - **Sichtbarer Wurf:** Der Müll fällt aus Handhöhe vor die Füße des Passanten,
+        statt lautlos mit zufälligem Versatz daneben zu erscheinen.
+      - **Kommentar:** Spruch über dem Kopf, nur in 16 m Hörweite und nur in 60 % der
+        Fälle, sonst schweben über der halben Karte Texte.
+      - **Reaktion:** Steht der Spieler näher als 6 m, dreht sich der Passant zu ihm und
+        nimmt einen anderen, direkt an ihn gerichteten Spruch.
+      ⚠️ **Rein rechnerisch geprüft** — Syntax und Headless-Lauf sind sauber, aber
+      niemand hat es gesehen. Siehe Abschnitt *Ungeprüft*.
 
 ### 2. Sprint mit Ausdauer + Ducken
 
@@ -192,6 +200,14 @@ Größere, aber klar umrissene Bausteine.
 
 Gebaut, aber im laufenden Spiel noch nicht angesehen. Beim nächsten Playtest gezielt
 gegenchecken — der `playtest`-Agent arbeitet diese Liste ab.
+
+- [ ] **Wegwerf-Inszenierung** (Branch `feature/wegwerfen-sichtbar`) — gezielt ansehen:
+      Ist die Geste als Wegwerfen **erkennbar**, oder sieht sie nach etwas anderem aus?
+      Fällt der Müll plausibel, oder schwebt er? Steht der Spruch in der richtigen Höhe
+      und ist er lesbar (Label3D hängt am doppelt skalierten NPC-Node und wird
+      gegengerechnet — genau da geht so etwas gern schief)? Kommt der Ton als trocken
+      an oder als aufdringlich? Sind 60 % Sprechwahrscheinlichkeit zu viel oder zu wenig?
+      Und: Bleibt in der Nähe eines Passanten mal ein Spruch hängen?
 
 - [ ] Kartenlayout (Hof, Dorf, Fuchs-Zone, Einsiedlerhütte, Hügel) ist rechnerisch
       überlappungsfrei, aber nicht live angesehen. Falls Häuser/Bäume/Hügel zu nah
