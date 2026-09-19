@@ -1,10 +1,11 @@
 # Game Design Document
 
-> **Status: Einseiter steht** (2026-09-19, aus dem Konzept-Interview). Die Abschnitte 3–7
-> sind noch offen und werden in weiteren Interview-Runden gefüllt.
+> **Status: vollständig** (2026-09-19, aus dem Konzept-Interview in sieben Runden).
+> Offene Punkte stehen gesammelt am Ende.
 >
 > Agenten: **nicht eigenmächtig ausfüllen.** Was hier steht, entscheidet der Nutzer.
 > Was hier *nicht* steht, ist nicht entschieden — im Zweifel nachfragen.
+> Der Maßstab für jede Aufgabe steht in Abschnitt 7: *Macht das Erkunden dadurch besser?*
 
 ---
 
@@ -219,18 +220,132 @@ oder frei wählbar? Wie teuer ist ein Zugang gemessen an einer 20–30-Minuten-S
 
 ## 5. Steuerung & Kamera
 
-Eingaben, Perspektive, was sich gut anfühlen muss.
+**Ego-Perspektive ist Standard.** Man ist näher dran am Boden und am Müll. Third-Person
+bleibt per `V` verfügbar (Umschaltung existiert bereits).
+
+### Bewegung
+
+Laufen und Springen gibt es. Dazu kommen:
+
+- **Sprinten mit Ausdauer.** Dauerhaft schnell laufen kostet etwas. Macht Wege spürbar
+  und Tempo-Upgrades bedeutsam — zahlt direkt auf „Reichweite kaufen" ein (Abschnitt 2).
+- **Ducken / geduckt gehen.**
+
+**Ausdrücklich nicht:** Klettern, Schwimmen. Die Welt wird über Wege und bezahlte Zugänge
+erschlossen, nicht über Bewegungsfähigkeiten.
+
+### ⭐ Ducken trifft auf scheue Tiere
+
+Ducken ist mehr als eine Pose. Rehe und Hasen fliehen bereits vor dem Spieler
+(`shy`- und `skittish`-Verhalten in `main.gd`), und Sauberkeit soll sie zutraulicher
+machen (Abschnitt 3). Geduckt anschleichen wäre die dritte Stellschraube am selben
+System:
+
+```
+Fluchtdistanz  =  f( wie sauber ist die Zone,  duckt sich der Spieler,  Tierart )
+```
+
+Damit hängen drei Dinge zusammen, die sonst nebeneinander her liefen — und Tiere
+beobachten wird zu etwas, das man **kann**, statt zu etwas, das zufällig passiert.
+
+*Offen:* Kostet Ducken Tempo? Gibt es noch andere Gründe, sich zu ducken (irgendwo
+durchpassen)?
+
+### Interaktion
+
+**`F` ist generell „interagieren"** — reden, benutzen, öffnen, aufheben. Eine Taste,
+kontextabhängig.
+
+**Ausnahme:** Was man *wiederholt* drückt, bekommt einen eigenen Slot. Beispiel:
+Begleittier herbeirufen. Das ist keine Interaktion mit etwas Bestimmtem, sondern ein
+Befehl, den man oft gibt — der gehört nicht in dieselbe Taste wie „Tor öffnen".
+
+*Offen:* Zeigt das Spiel an, was `F` gerade tun würde? Bei mehreren möglichen Zielen
+in Reichweite — was gewinnt?
 
 ## 6. Grafikstil
 
-Look, Referenzen, welche Asset-Quellen dazu passen (siehe [ASSETS.md](ASSETS.md)).
+**Der Stil ist bewusst noch nicht gesetzt.** Für die Machbarkeitsstudie wird genommen,
+was da ist — Kenney-Low-Poly, weil es vorhanden und stimmig ist. Der endgültige Look
+wird später entschieden.
+
+**Für Agenten heißt das:** weiter im vorhandenen Stil arbeiten, damit nichts herausfällt.
+Aber **keine Grundsatzentscheidung über den Look treffen** und keine Assets beschaffen,
+die eine Richtung festlegen würden. Wenn eine Stilfrage aufkommt: fragen.
+
+**Beleuchtung: feste Tageszeit.** Kein Tag/Nacht-Zyklus. Damit hat das installierte Addon
+`sky_3d` keinen Zweck mehr — siehe [TASKS.md](TASKS.md).
+
+### Sauberkeit muss man sehen — an so viel wie möglich
+
+Leitlinie: **so nah an der Realität wie möglich.** Wird ein Ort sauberer, verändert sich
+alles, was sich in echt auch verändern würde — nicht ein einzelner Indikator:
+
+| | |
+|---|---|
+| **Der Müll selbst** | wird weniger. Die Grundlage, aus der Nähe lesbar |
+| **Die Vegetation** | wächst besser. Vermatschter Boden wird wieder grün, Gras und Blumen kommen zurück. Von weitem sichtbar — und Grasbüschel gibt es bereits |
+| **Die Tiere** | geht es besser. Mehr zeigen sich, sie lassen einen näher heran (Abschnitt 3, zusammen mit dem Ducken aus Abschnitt 5) |
+
+Der Ort erzählt seinen Zustand also mehrfach — von weitem über das Grün, aus der Nähe
+über den Müll, und über die Zeit über die Tiere. Kein Balken, keine Prozentzahl.
+
+*Offen:* Wie schnell reagiert die Welt — sofort oder über eine Sitzung hinweg? Verdreckt
+ein Ort wieder, wenn Passanten weiterwerfen? (Satirisch stimmig, aber möglicherweise
+frustrierend — dieselbe Frage wie in Abschnitt 3.)
 
 ## 7. Umfang & Abgrenzung
 
-Was gehört zur Machbarkeitsstudie — und vor allem: **was ausdrücklich nicht**.
+### Woran sich Erfolg misst
+
+**Es macht Spaß zu erkunden.** Jemand läuft 20 Minuten herum und will danach
+weiterlaufen. Wenn das trägt, trägt das Konzept — alles andere ist Ausbau.
+
+Das ist der Maßstab, an dem jede Aufgabe zu messen ist: *Macht das Erkunden dadurch
+besser?* Wenn die Antwort „nein, aber es ist mehr Inhalt" lautet, ist es nicht dran.
+
+### Ausdrücklich nicht Teil der Studie
+
+Damit niemand darauf hinarbeitet:
+
+- **Multiplayer.** Ein völlig anderes Projekt. Raus, bis das Grundspiel steht.
+- **Veröffentlichung.** Kein Steam, kein Verkauf, keine Store-Seite. Damit auch keine
+  Rücksicht auf Vertriebslizenzen, Altersfreigaben oder Ports.
+- **Alle vier Gebiete.** Die vier angrenzenden Karten sind die Zielvorstellung, nicht das
+  Studienziel. Eines exemplarisch reicht, um zu zeigen, dass es geht.
+- **Vertonung & Musik.** Keine Sprachaufnahmen, keine komponierte Musik. Die vorhandenen
+  berechneten Effektgeräusche genügen.
+
+### Reihenfolge
+
+Vom Nutzer festgelegt (2026-09-19):
+
+1. **Wegwerfen sichtbar machen** — klein und wirkungsvoll, die Pointe funktioniert sofort
+2. **Sprint, Ausdauer, Ducken** — das Laufgefühl zuerst; es ist das, was man 20 Minuten
+   lang tut, und Ducken bereitet das Anschleichen vor
+3. **Sauberkeit verändert die Welt** — der größte Baustein und der größte Beweis
+4. **Kippen-Händler** — Satire und Wirtschaft in einem Zug
+
+Die Logik dahinter: erst das, was man **fühlt**, dann das, was die Welt **verändert**.
 
 ---
 
 ## Offene Fragen
 
-*(sammeln sich während des Interviews)*
+Aus dem Interview übrig geblieben, nach Dringlichkeit:
+
+**Betrifft die nächsten Aufgaben:**
+- Verdreckt ein Gebiet wieder, weil Passanten weiterwerfen? Satirisch stimmig, aber
+  möglicherweise frustrierend. (Abschnitte 3 und 6)
+- Sauberkeit pro Zone oder global? Wie schnell reagiert die Welt?
+- Kostet Ducken Tempo?
+
+**Betrifft Späteres:**
+- Ist der Kippen-Händler der bestehende Shop-Verkäufer oder eine eigene Figur? Wann merkt
+  der Spieler, was der Mann da tut?
+- Wird die Generationen-Prämisse erzählt (Intro, NPC-Kommentar) oder nur angedeutet?
+- Haben NPCs etwas zu sagen — Sprechblasen im Vorbeigehen, Dialog auf `F`, nur einzelne?
+- Zeigt das Spiel an, was `F` gerade tun würde?
+- Bleibt die Charakterauswahl (12 Modelle) rein kosmetisch?
+- Werden die Gebiete nachgeladen oder ist alles eine große Welt? Reihenfolge fest oder frei?
+- Wie teuer ist ein Zugang, gemessen an einer 20–30-Minuten-Sitzung?

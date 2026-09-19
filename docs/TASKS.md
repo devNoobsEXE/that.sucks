@@ -20,7 +20,59 @@ Status: `[ ]` offen · `[~]` in Arbeit · `[x]` erledigt ·
 
 ## Als Nächstes dran
 
-Vom Nutzer ausdrücklich angefragt und konkret ausformuliert.
+**Reihenfolge vom Nutzer festgelegt (2026-09-19).** Von oben nach unten abarbeiten, eine
+Aufgabe pro Branch. Die Logik dahinter: erst das, was man *fühlt*, dann das, was die Welt
+*verändert*.
+
+Maßstab für alles hier: *Macht das Erkunden dadurch besser?* (GDD, Abschnitt 7)
+
+### 1. Wegwerfen der Passanten sichtbar inszenieren
+
+- [ ] Der Zusammenhang „sie werfen weg, du sammelst auf" ist laut GDD die **Pointe des
+      Spiels** und soll deutlich sichtbar sein. Technisch passiert es bereits
+      (`spawn_single_cigarette()` am NPC), nur merkt es niemand.
+      Kandidaten: erkennbare Wegwerf-Geste, trockener Kommentar, Reaktion wenn der
+      Spieler direkt danebensteht.
+      **Klein und wirkungsvoll** — funktioniert ohne neue Systeme.
+
+### 2. Sprint mit Ausdauer + Ducken
+
+- [ ] Das Laufgefühl zuerst, denn das ist, was man 20–30 Minuten lang tut (GDD, Abschnitt 5).
+      - **Sprint mit Ausdauerkosten.** Macht Wege spürbar und Tempo-Upgrades bedeutsam.
+        Achtung: `speed_multiplier` und die Sprint-Animation in `player.gd` existieren
+        schon (die Laufschuhe nutzen sie) — darauf aufbauen, nicht danebenbauen.
+      - **Ducken / geduckt gehen.** Bereitet das Anschleichen an Tiere vor (siehe 3).
+      *Offen:* Kostet Ducken Tempo?
+
+### 3. Sauberkeit verändert die Welt
+
+- [ ] Der größte Baustein und der größte Beweis: Wird ein Gebiet sauberer, verändert sich
+      **alles, was sich in echt auch verändern würde** (GDD, Abschnitte 3 und 6) —
+      der Müll wird weniger, die Vegetation wächst besser, den Tieren geht es besser
+      (mehr zeigen sich, sie lassen einen näher heran).
+      Zusammen mit dem Ducken aus Aufgabe 2 ergibt das:
+      `Fluchtdistanz = f(Sauberkeit der Zone, duckt sich der Spieler, Tierart)`.
+      Danach fühlt sich Sammeln anders an — es hat eine sichtbare Wirkung statt nur
+      einen Zähler.
+      Technisch: die Zonen (`FOREST_ZONE_CENTER` etc.), die `pets`-Zustandsfelder und die
+      bestehenden Grasbüschel in `main.gd` sind die Ansatzpunkte.
+      **Vorher klären:** Sauberkeit pro Zone oder global? Wie schnell reagiert die Welt?
+      Verdreckt ein Gebiet wieder, weil Passanten weiterwerfen?
+
+### 4. Kippen-Händler als Figur etablieren
+
+- [ ] Die satirische Figur, die Zigarettenstummel als Zahlung annimmt, weil sie aus dem
+      Resttabak neue Kippen dreht (GDD, Abschnitt 4). Etabliert Satire und Wirtschaft in
+      einem Zug und macht den Shop zur Figur statt zum Menü. Erklärt nebenbei, **warum
+      immer wieder Müll herumliegt** — der Nachschub ist damit erzählt statt behauptet.
+      **Vorher klären:** der bestehende Shop-Verkäufer oder eine eigene Figur? Wann merkt
+      der Spieler, was der Mann da tut?
+
+---
+
+## Später, aber schon ausformuliert
+
+Stand vor dem Konzept-Interview. Nicht vergessen, aber auch nicht vorziehen.
 
 - [ ] ⚠️ **Mülleimer-System** — kaufbar im Shop (neues Item), mit `F` platzierbar (begrenzte
       Anzahl gleichzeitig, z. B. 3). Zieht Müll in der Nähe automatisch an (wie der
@@ -67,27 +119,6 @@ Nicht anfangen, bevor der Nutzer entschieden hat. Ergebnis gehört nach
       ist. Vermutlich ist die richtige Frage nicht „automatisch oder nicht", sondern
       wie *wenig* Müll es braucht, damit ein Ort sich „gemacht" anfühlt.
 
-- [ ] **Kippen-Händler als Figur etablieren** — die satirische Figur, die Zigarettenstummel
-      als Zahlung annimmt, weil sie aus dem Resttabak neue Kippen dreht (GDD, Abschnitt 4).
-      Erklärt nebenbei, warum immer wieder Müll herumliegt — der Nachschub ist damit
-      erzählt statt behauptet. Erst klären: der bestehende Shop-Verkäufer oder eine eigene
-      Figur? Und wann merkt der Spieler, was der Mann da tut?
-
-- [ ] **Sauberkeit verändert das Tierverhalten** — aus dem Interview (GDD, Abschnitt 3):
-      Wird ein Gebiet sauberer, werden die Tiere dort zutraulicher / zeigen sich
-      überhaupt erst. Gibt dem Sammeln eine sichtbare Wirkung in der Welt statt nur einen
-      Zähler und beantwortet, wann ein Ort „gemacht" ist. Braucht zuerst eine
-      Grundsatzentscheidung: Sauberkeit pro Zone oder global? Wie stark ändert sich
-      Verhalten? Verdreckt ein Gebiet wieder, weil Passanten weiterwerfen?
-      Technisch: die Zonen (`FOREST_ZONE_CENTER` etc.) und die `pets`-Zustandsfelder
-      in `main.gd` sind der Ansatzpunkt.
-
-- [ ] **Wegwerfen der Passanten sichtbar inszenieren** — der Zusammenhang „sie werfen weg,
-      du sammelst auf" ist laut GDD die Pointe des Spiels und soll **deutlich sichtbar**
-      sein. Technisch passiert es schon (`spawn_single_cigarette()` am NPC), nur merkt es
-      niemand. Kandidaten: erkennbare Wegwerf-Geste, trockener Kommentar, Reaktion wenn
-      der Spieler direkt danebensteht.
-
 - [ ] **Was haben NPCs zu sagen?** Das GDD nennt „Leute und kleine Geschichten" als
       eine der vier Belohnungen fürs Erkunden und will die Satire über Kommentare
       transportieren statt über Textwände. Bisher ist davon **nichts angelegt** — NPCs
@@ -99,9 +130,15 @@ Nicht anfangen, bevor der Nutzer entschieden hat. Ergebnis gehört nach
       Häuser mit Wänden gibt es in den vorhandenen Packs nichts Passendes. Gezielt suchen
       (weitere Kenney-Packs, Poly Pizza, Quaternius)? Siehe [ASSETS.md](ASSETS.md).
 
-- [ ] **Ungenutzte Addons behalten oder entfernen?** — `sky_3d` und `terrain_3d` sind
-      installiert und aktiviert, werden vom Spiel aber nicht verwendet (~65 MB). Behalten,
-      falls später Terrain kommt, oder ausbauen?
+- [ ] **`terrain_3d` behalten oder entfernen?** — installiert und aktiviert, vom Spiel
+      nicht verwendet (Boden ist eine Box, Hügel sind prozedurale Meshes). Eines der vier
+      geplanten Gebiete soll „Höhenunterschiede mit Aussicht" bieten — dafür könnte das
+      Addon nützlich werden. Behalten und später bewerten, oder jetzt ausbauen?
+
+- [ ] **`sky_3d` entfernen** — durch die Entscheidung „feste Tageszeit" (GDD, Abschnitt 6)
+      hat das Addon keinen Zweck mehr. Spart Projektgröße und eine Fehlerquelle.
+      Vorsicht: Es ist in `project.godot` unter `editor_plugins` aktiviert und
+      `scenes/sky3d.tscn` referenziert es — beides muss mit raus.
 
 ---
 

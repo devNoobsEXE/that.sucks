@@ -24,6 +24,48 @@ weiter, weil hinter der nächsten Ecke etwas sein könnte.
 Shop-Wirtschaft"). Upgrades müssen künftig an **Reichweite und Zugang** zahlen, nicht an
 Sammelgeschwindigkeit — auch die vier bestehenden sind daran zu messen.
 
+## 2026-09-19 — Erfolgsmaßstab: „Es macht Spaß zu erkunden"
+
+Die Studie gilt als gelungen, wenn jemand 20 Minuten herumläuft und danach weiterlaufen
+will.
+
+**Warum:** Gibt einen Maßstab, an dem sich jede Aufgabe messen lässt — *macht das
+Erkunden dadurch besser?* Wenn die Antwort „nein, aber es ist mehr Inhalt" lautet, ist
+sie nicht dran.
+
+**Nicht Teil der Studie:** Multiplayer, Veröffentlichung, alle vier Nachbargebiete
+(eines exemplarisch genügt), Vertonung und Musik.
+
+## 2026-09-19 — Reihenfolge der nächsten vier Aufgaben
+
+Wegwerfen sichtbar machen → Sprint/Ausdauer/Ducken → Sauberkeit verändert die Welt →
+Kippen-Händler.
+
+**Warum:** Erst das, was man *fühlt*, dann das, was die Welt *verändert*. Die beiden
+ersten sind klein und wirken sofort; Ducken bereitet außerdem das Anschleichen an Tiere
+vor, das in Aufgabe 3 gebraucht wird.
+
+## 2026-09-19 — Ego-Perspektive bleibt Standard, feste Tageszeit
+
+Third-Person bleibt per `V` verfügbar. Kein Tag/Nacht-Zyklus.
+
+**Warum:** Ego ist näher dran am Boden und am Müll. Die feste Tageszeit spart Aufwand und
+Folgefragen (Sichtbarkeit nachts, schlafende Tiere) — und macht das installierte Addon
+`sky_3d` überflüssig.
+
+**Bewegung:** Sprint mit Ausdauer und Ducken kommen dazu. **Ausdrücklich nicht** Klettern
+und Schwimmen — die Welt wird über Wege und bezahlte Zugänge erschlossen, nicht über
+Bewegungsfähigkeiten.
+
+## 2026-09-19 — Grafikstil bleibt vorerst offen
+
+Für die Studie wird genommen, was da ist (Kenney-Low-Poly). Der endgültige Look wird
+später entschieden.
+
+**How to apply:** Weiter im vorhandenen Stil arbeiten, damit nichts herausfällt — aber
+**keine Grundsatzentscheidung über den Look treffen** und keine Assets beschaffen, die
+eine Richtung festlegen würden.
+
 ## 2026-09-19 — Ton: trocken-satirisch
 
 Das Thema Zigarettenkippen wird augenzwinkernd ernst genommen. Der Witz entsteht aus der
