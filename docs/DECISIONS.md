@@ -9,6 +9,42 @@ Offene, noch nicht entschiedene Fragen stehen dagegen in [TASKS.md](TASKS.md).
 
 ---
 
+## 2026-09-19 — Sauberkeit: pro Zone, langsame Verdreckung, viele kleine Stufen
+
+Die drei Fragen, die Aufgabe 3 („Sauberkeit verändert die Welt") blockiert haben, sind
+entschieden. Sie hängen zusammen und stehen deshalb in einem Eintrag.
+
+**Sauberkeit wird pro Zone gerechnet, nicht global.** Jede Zone (Hof, Dorf, Fuchs-Zone,
+Einsiedlerhütte, Hügel) hat ihren eigenen Wert.
+
+*Warum:* Das GDD will, dass ein Ort sich **„gemacht" anfühlt** (Abschnitt 3). Ein globaler
+Wert lässt den Wald aufblühen, weil man den Hof aufgeräumt hat — dann ist kein Ort
+persönlich verdient, und die Belohnung für Erkunden zerfällt. Verworfen: ein Mischmodell,
+bei dem die Summe aller Zonen zusätzlich Großes freischaltet. Nicht weil es schlecht wäre,
+sondern weil zwei Fortschrittsachsen für eine Machbarkeitsstudie zu viel sind; als
+Erweiterung bleibt es möglich.
+
+**Ein aufgeräumtes Gebiet verdreckt wieder, aber langsam.** Passanten werfen weiter,
+deutlich langsamer als der Spieler aufräumt — über eine Sitzung bleibt sauber sauber.
+
+*Warum:* „Die hören einfach nicht auf" ist der Kern des Witzes, und eine Welt, die sich nie
+zurückverändert, wirkt wie ein abgehakter Fortschrittsbalken. Volles Tempo wäre dagegen
+Sisyphos: man kommt zurück und alles ist wieder zugemüllt. Die Langsamkeit ist der
+Kompromiss, und sie ist eine Zahl — nach dem ersten Spielen nachstellbar.
+
+**Die Welt reagiert in vielen kleinen Stufen**, etwa alle 10 % Sauberkeit rastet sichtbar
+etwas ein: ein Grasbüschel grüner, ein Tier lässt einen spürbar näher.
+
+*Warum:* Die Rückmeldung muss ankommen, **während** der Spieler noch da ist. Wenige große
+Schwellen (33/66/100 %) machen starke Momente, lassen aber das Sammeln dazwischen
+wirkungslos wirken — und genau das Sammeln ist die Tätigkeit. Ein fließender Übergang wäre
+zu leise, um bemerkt zu werden. Ausdrücklich keine Prozentanzeige: die Stufen sollen an der
+Welt ablesbar sein, nicht an einem Balken (GDD, Abschnitt 6).
+
+**Noch offen und bewusst nicht mitentschieden:** wie stark sich Tierverhalten ändern darf —
+nur zutraulicher, oder tauchen wirklich neue Arten auf. Das gehört zur Umsetzung von
+Aufgabe 3 und braucht vorher niemandes Erlaubnis.
+
 ## 2026-09-19 — Ducken kostet Tempo, Sprint kostet Ausdauer
 
 Offene Frage aus dem GDD (Abschnitt 5, „Kostet Ducken Tempo?") entschieden: **ja, deutlich.**

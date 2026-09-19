@@ -83,8 +83,13 @@ Maßstab für alles hier: *Macht das Erkunden dadurch besser?* (GDD, Abschnitt 7
       einen Zähler.
       Technisch: die Zonen (`FOREST_ZONE_CENTER` etc.), die `pets`-Zustandsfelder und die
       bestehenden Grasbüschel in `main.gd` sind die Ansatzpunkte.
-      **Vorher klären:** Sauberkeit pro Zone oder global? Wie schnell reagiert die Welt?
-      Verdreckt ein Gebiet wieder, weil Passanten weiterwerfen?
+      **Entschieden (2026-09-19):** Sauberkeit **pro Zone** (Hof, Dorf, Fuchs-Zone,
+      Einsiedlerhütte, Hügel), nicht global. Die Welt reagiert **in vielen kleinen Stufen**
+      (etwa alle 10 %), nicht fließend und nicht an wenigen großen Schwellen. Ein Gebiet
+      **verdreckt wieder, aber langsam** — deutlich langsamer, als der Spieler aufräumt.
+      Begründungen in [DECISIONS.md](DECISIONS.md).
+      **Noch offen:** Wie stark darf sich Tierverhalten ändern — nur zutraulicher, oder
+      tauchen wirklich neue Arten auf?
 
 ### 4. Kippen-Händler als Figur etablieren
 

@@ -155,9 +155,13 @@ einmal löst:
 Damit hat die Kernschleife eine zweite Belohnungsachse neben der Währung — siehe
 Abschnitt 2.
 
-*Offen:* Sauberkeit pro Zone oder global? Wie stark darf sich Verhalten ändern —
-zutraulicher, oder tauchen wirklich neue Arten auf? Verdreckt ein Gebiet wieder,
-weil Passanten weiterwerfen? (Das wäre satirisch stimmig, aber möglicherweise frustrierend.)
+**Entschieden (2026-09-19):** Sauberkeit wird **pro Zone** gerechnet (Hof, Dorf, Fuchs-Zone,
+Einsiedlerhütte, Hügel), nicht global — ein Ort soll sich *gemacht* anfühlen, und ein
+globaler Wert ließe den Wald aufblühen, weil man den Hof aufgeräumt hat. Ein Gebiet
+**verdreckt langsam wieder**, die Welt reagiert **in kleinen Stufen** (Abschnitt 6).
+
+*Offen:* Wie stark darf sich Tierverhalten ändern — nur zutraulicher, oder tauchen
+wirklich neue Arten auf?
 
 ## 4. Umgebung & Welt
 
@@ -291,9 +295,11 @@ alles, was sich in echt auch verändern würde — nicht ein einzelner Indikator
 Der Ort erzählt seinen Zustand also mehrfach — von weitem über das Grün, aus der Nähe
 über den Müll, und über die Zeit über die Tiere. Kein Balken, keine Prozentzahl.
 
-*Offen:* Wie schnell reagiert die Welt — sofort oder über eine Sitzung hinweg? Verdreckt
-ein Ort wieder, wenn Passanten weiterwerfen? (Satirisch stimmig, aber möglicherweise
-frustrierend — dieselbe Frage wie in Abschnitt 3.)
+**Entschieden (2026-09-19):** Die Welt reagiert **in vielen kleinen Stufen** — etwa alle
+10 % Sauberkeit rastet sichtbar etwas ein, statt fließend zu wandern oder auf wenige große
+Schwellen zu warten. So kommt die Rückmeldung an, während der Spieler noch da ist. Ein
+aufgeräumter Ort **verdreckt wieder, aber langsam**: Passanten werfen weiter, deutlich
+langsamer als der Spieler aufräumt. Begründungen in [DECISIONS.md](DECISIONS.md).
 
 ## 7. Umfang & Abgrenzung
 
@@ -336,13 +342,12 @@ Die Logik dahinter: erst das, was man **fühlt**, dann das, was die Welt **verä
 Aus dem Interview übrig geblieben, nach Dringlichkeit:
 
 **Betrifft die nächsten Aufgaben:**
-- Verdreckt ein Gebiet wieder, weil Passanten weiterwerfen? Satirisch stimmig, aber
-  möglicherweise frustrierend. (Abschnitte 3 und 6)
-- Sauberkeit pro Zone oder global? Wie schnell reagiert die Welt?
+- Ist der Kippen-Händler der bestehende Shop-Verkäufer oder eine eigene Figur? Wann merkt
+  der Spieler, was der Mann da tut? (Aufgabe 4)
+- Wie stark darf sich Tierverhalten mit der Sauberkeit ändern — nur zutraulicher, oder
+  tauchen wirklich neue Arten auf? (Abschnitt 3)
 
 **Betrifft Späteres:**
-- Ist der Kippen-Händler der bestehende Shop-Verkäufer oder eine eigene Figur? Wann merkt
-  der Spieler, was der Mann da tut?
 - Wird die Generationen-Prämisse erzählt (Intro, NPC-Kommentar) oder nur angedeutet?
 - Haben NPCs etwas zu sagen — Sprechblasen im Vorbeigehen, Dialog auf `F`, nur einzelne?
 - Zeigt das Spiel an, was `F` gerade tun würde?
