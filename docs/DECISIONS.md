@@ -24,6 +24,31 @@ weiter, weil hinter der nächsten Ecke etwas sein könnte.
 Shop-Wirtschaft"). Upgrades müssen künftig an **Reichweite und Zugang** zahlen, nicht an
 Sammelgeschwindigkeit — auch die vier bestehenden sind daran zu messen.
 
+## 2026-09-19 — Wie die Passanten beim Wegwerfen klingen
+
+⚠️ **Vorschlag des Agenten, vom Nutzer noch zu bestätigen.** Der `reviewer` hat zu Recht
+angemerkt, dass hier der Tonfall des Spiels festgelegt wird — das ist Nutzer-Terrain.
+
+Zehn Sprüche in zwei Listen (`NPC_DROP_LINES`, `NPC_DROP_LINES_CONFRONT` in `main.gd`).
+Beiläufig, wenn der Spieler nur in der Nähe ist („Macht doch eh wer weg.", „Ist ja Natur,
+das verrottet."), direkt an ihn gerichtet, wenn er danebensteht („Du sammelst das doch eh
+ein.", „Nicht mein Jahrhundert, nicht mein Problem.").
+
+**Warum so:** Der GDD verlangt trocken-satirisch und die Satire über Kommentare statt über
+Textwände. Die Sprüche sind deshalb nicht bösartig, sondern vollkommen selbstverständlich —
+das Wegwerfen ist für diese Leute kein Thema, sondern Alltag. Genau daraus entsteht die
+Diskrepanz zum Aufwand des Einsammelns. Der Konfrontations-Satz greift zusätzlich die
+Generationen-Prämisse aus GDD Abschnitt 3 auf.
+
+**Form:** Label3D über dem Kopf, 16 m Sichtweite, 60 % Wahrscheinlichkeit, 2,4 s sichtbar.
+Die Radien und die Wahrscheinlichkeit sind geschätzt und müssen im Playtest nachjustiert
+werden — sie steuern, ob das Ganze als trocken oder als aufdringlich ankommt.
+
+**Nebenwirkung, die zu beachten ist:** Damit ist die noch offene Aufgabe „Was haben NPCs
+zu sagen?" in ihrer *Darreichungsform* faktisch vorentschieden (Sprechblase im
+Vorbeigehen, alle Passanten). Wer dort später etwas anderes will — Dialog auf `F`, nur
+einzelne Figuren — muss das hier mitdenken.
+
 ## 2026-09-19 — Erfolgsmaßstab: „Es macht Spaß zu erkunden"
 
 Die Studie gilt als gelungen, wenn jemand 20 Minuten herumläuft und danach weiterlaufen

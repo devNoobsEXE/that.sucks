@@ -436,6 +436,9 @@ func apply_magnet_pull(delta: float):
 	for node in get_tree().get_nodes_in_group("cigarette"):
 		if not is_instance_valid(node):
 			continue
+		# Fällt gerade aus der Hand eines Passanten - der Tween führt, nicht der Magnet
+		if node.has_meta("falling"):
+			continue
 		var to_player = player.global_position - node.global_position
 		var dist = to_player.length()
 		if dist < MAGNET_RANGE and dist > 0.1:
@@ -1202,8 +1205,10 @@ func attach_character_model(target_player: Node3D, character_index: int):
 ## Wegwerfgeste (nachgesehen, nicht geraten) - eine 0.67s lange Armbewegung nach vorn.
 const NPC_DROP_ANIMATION = "interact-right"
 const NPC_DROP_GESTURE_TIME = 0.67
-## Welt-Einheiten über dem Boden: etwa Handhöhe des bereits skalierten Charakters
-const NPC_DROP_HAND_HEIGHT = 1.05
+## Aus den GLB-Dateien gemessen (nicht geschätzt): die Charaktermodelle sind je nach
+## Variante 0.67 bis 0.78 Einheiten hoch, mit CHARACTER_SCALE also 1.34 bis 1.55 in der
+## Welt. Handhöhe einer nach vorn ausgestreckten Wurfbewegung liegt bei rund 70% davon.
+const NPC_DROP_HAND_HEIGHT = 0.95
 const NPC_DROP_FALL_TIME = 0.45
 ## Sprüche nur in Sichtweite - sonst schweben über der halben Karte Texte herum
 const NPC_COMMENT_RADIUS = 16.0
@@ -1211,7 +1216,9 @@ const NPC_COMMENT_RADIUS = 16.0
 const NPC_COMMENT_CONFRONT_RADIUS = 6.0
 const NPC_COMMENT_CHANCE = 0.6
 const NPC_COMMENT_DURATION = 2.4
-const NPC_COMMENT_HEIGHT = 2.1
+## Knapp über dem Kopf der größten Variante (1.55 Welt-Einheiten, s.o.) - hing vorher
+## auf 2.1 und damit einen halben Körper zu hoch über den kleineren Figuren
+const NPC_COMMENT_HEIGHT = 1.85
 
 ## Der trockene Ton aus dem GDD: nicht bösartig, sondern vollkommen selbstverständlich.
 ## Das Wegwerfen ist für diese Leute kein Thema, sondern Alltag - genau daraus entsteht
@@ -1272,6 +1279,7 @@ func spawn_walking_npc(route: Array, index: int):
 		"pause_timer": 0.0,
 		"gesture_timer": 0.0,
 		"comment_label": null,
+		"face_target": Vector3.ZERO,
 	})
 
 func play_npc_animation(npc_data, anim_name: String):
@@ -1297,9 +1305,15 @@ func update_walking_npcs(delta: float):
 		# Während der Wegwerfgeste steht der Passant still - sonst wäre die Bewegung im
 		# Weiterlaufen kaum zu erkennen, und genau das Erkennen ist der Zweck der Sache
 		if npc_data.state == "dropping":
+			# Zum Spieler drehen, falls er danebensteht - über face_direction() und damit
+			# sanft. Ein hartes rotation.y = atan2(...) war schon einmal ein gemeldeter
+			# Fehler ("als hätten die an beiden Seiten quasi den Kopf").
+			if npc_data.face_target != Vector3.ZERO:
+				face_direction(node, npc_data.face_target, delta)
 			npc_data.gesture_timer -= delta
 			if npc_data.gesture_timer <= 0.0:
 				npc_data.state = "walking"
+				npc_data.face_target = Vector3.ZERO
 				play_npc_animation(npc_data, "walk")
 			continue
 
@@ -1342,18 +1356,22 @@ func start_npc_drop(npc_data):
 	if player != null and is_instance_valid(player):
 		distance_to_player = node.position.distance_to(player.position)
 
-	# Steht der Spieler direkt daneben, dreht sich der Passant zu ihm - das Wegwerfen ist
-	# dann sichtbar an ihn gerichtet statt beiläufig
+	# Charaktermodelle schauen entlang +Z (siehe face_direction)
+	var forward = Vector3(sin(node.rotation.y), 0, cos(node.rotation.y))
+
+	# Steht der Spieler direkt daneben, wendet sich der Passant ihm zu - das Wegwerfen ist
+	# dann sichtbar an ihn gerichtet statt beiläufig. Die Drehung selbst läuft über die
+	# Dauer der Geste in update_walking_npcs(), nicht als harter Sprung in einem Frame.
 	var confronting = distance_to_player <= NPC_COMMENT_CONFRONT_RADIUS
 	if confronting:
 		var to_player = player.position - node.position
 		to_player.y = 0
 		if to_player.length() > 0.01:
-			node.rotation.y = atan2(to_player.x, to_player.z)
+			npc_data.face_target = to_player.normalized()
+			# Der Müll landet dort, wohin sich der Passant dreht - nicht dorthin,
+			# wo er im Moment des Auslösens zufällig noch hinsah
+			forward = npc_data.face_target
 
-	# Charaktermodelle schauen entlang +Z (siehe face_direction) - der Müll fällt also
-	# nach vorn, dorthin wo der Passant gerade hinsieht
-	var forward = Vector3(sin(node.rotation.y), 0, cos(node.rotation.y))
 	var ground_pos = node.position + forward * randf_range(0.5, 1.1)
 	var hand_pos = node.position + forward * 0.35 + Vector3(0, NPC_DROP_HAND_HEIGHT, 0)
 	drop_litter_from_hand(ground_pos, hand_pos)
@@ -1370,9 +1388,14 @@ func drop_litter_from_hand(ground_pos: Vector3, hand_pos: Vector3):
 		return
 	var final_position = litter.position
 	litter.position = hand_pos
+	# Solange der Müll fällt, lässt ihn der Magnet in Ruhe. Sonst schreiben beide im
+	# selben Frame die Position - apply_magnet_pull() addiert, der Tween überschreibt,
+	# und der Müll zappelt sichtbar zwischen beiden hin und her.
+	litter.set_meta("falling", true)
 	var tween = litter.create_tween()
 	tween.tween_property(litter, "position", final_position, NPC_DROP_FALL_TIME) \
 		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tween.tween_callback(litter.remove_meta.bind("falling"))
 
 ## Kurzer Spruch über dem Kopf. Bewusst nur dieser eine Moment und kein Dialogsystem -
 ## was NPCs sonst zu sagen haben, ist noch nicht entschieden (docs/TASKS.md).
@@ -1390,8 +1413,11 @@ func show_npc_comment(npc_data, confronting: bool):
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	# Hängt am NPC, damit der Spruch mitläuft. Der NPC-Node ist CHARACTER_SCALE-fach
 	# skaliert, deshalb Position und Größe in Modell-Einheiten gegenrechnen - sonst
-	# schwebt der Text doppelt so hoch und doppelt so groß (derselbe Fallstrick wie
-	# bei den Kollisionsformen).
+	# schwebt der Text doppelt so hoch (derselbe Fallstrick wie bei den Kollisionsformen).
+	# Die Höhe geht immer durch die Eltern-Transformation, die Gegenrechnung ist dort
+	# also zwingend. Bei der Größe ist sie in beiden Fällen richtig: verwirft der
+	# Billboard-Modus die Node-Skalierung, greift weder die x2 des Elters noch unsere
+	# Hälfte; verwirft er sie nicht, heben sich beide auf.
 	label.position = Vector3(0, NPC_COMMENT_HEIGHT / CHARACTER_SCALE, 0)
 	label.scale = Vector3.ONE / CHARACTER_SCALE
 	node.add_child(label)
