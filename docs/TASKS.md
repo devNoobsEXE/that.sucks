@@ -7,7 +7,14 @@ aufgegangen und wurde entfernt (Inhalt bleibt in der Git-Historie bis `prototyp-
 eigenen Branch ab, aktualisiert danach diese Datei und committet. Aufgaben unter
 *Wartet auf Entscheidung* werden **nicht** angefasst, bevor der Nutzer entschieden hat.
 
-Status: `[ ]` offen · `[~]` in Arbeit · `[x]` erledigt
+Status: `[ ]` offen · `[~]` in Arbeit · `[x]` erledigt ·
+⚠️ = steht im Verdacht, gegen das Konzept zu arbeiten
+
+> **⚠️ Seit dem Konzept-Interview am 2026-09-19 gilt: Das hier ist kein Idle-Game.**
+> Kern ist Erkunden; Sammeln ist Währung für Zugang zur Welt, kein Selbstzweck
+> (siehe [GDD.md](GDD.md)). Mehrere Aufgaben unten stammen aus der Zeit davor und zahlen
+> auf eine Idle-Wirtschaft ein, die es nicht geben soll. Sie sind mit ⚠️ markiert und
+> **vor der Umsetzung mit dem Nutzer zu klären** — nicht einfach abarbeiten.
 
 ---
 
@@ -15,11 +22,14 @@ Status: `[ ]` offen · `[~]` in Arbeit · `[x]` erledigt
 
 Vom Nutzer ausdrücklich angefragt und konkret ausformuliert.
 
-- [ ] **Mülleimer-System** — kaufbar im Shop (neues Item), mit `F` platzierbar (begrenzte
+- [ ] ⚠️ **Mülleimer-System** — kaufbar im Shop (neues Item), mit `F` platzierbar (begrenzte
       Anzahl gleichzeitig, z. B. 3). Zieht Müll in der Nähe automatisch an (wie der
       Magnet-Radius, aber stationär) und sammelt in einem eigenen Zwischenzähler. Läuft
       man mit `F` wieder heran, wird er geleert — Inhalt wandert in `cigarette_collected`.
       Eine kleine eigene Wirtschaft zusätzlich zum reinen Einsammeln.
+      **⚠️ Konflikt:** stationäres Automatisch-Einsammeln ist genau der Idle-Mechanismus,
+      den das GDD ausschließt. Erst klären, ob der Mülleimer anders gedacht werden kann
+      (z. B. als Grund, an einen Ort zurückzukehren) oder ganz entfällt.
 
 - [ ] **Organischere, verschlungenere Wege** — Wege bestehen aktuell aus quadratischen
       Einzelkacheln (`PATCH_DIRT_MODEL`) und wirken dadurch wie ein Blocksystem. Für
@@ -51,8 +61,17 @@ Nicht anfangen, bevor der Nutzer entschieden hat. Ergebnis gehört nach
       interagieren/klicken, und erst ab einer gewissen Menge (z. B. 20 Stück) kann man
       sich einen Magneten / „Ballon mit statischer Ladung" kaufen, der danach automatisch
       einsammelt. Das ist ein spürbarer Eingriff ins Grundgefühl.
-      *Vorschlag:* erst einmal so lassen und die Idee als optionalen „Hardcore-Start"
-      oder späteres Upgrade-Gegenstück behandeln.
+      *Neu bewertet nach dem GDD:* Automatisches Einsammeln nimmt dem Laufen die Aufgabe
+      und schiebt das Spiel Richtung Idle — genau die Richtung, die ausgeschlossen wurde.
+      Umgekehrt ist manuelles Klicken auf jede Kippe Fleißarbeit, wenn Erkunden der Kern
+      ist. Vermutlich ist die richtige Frage nicht „automatisch oder nicht", sondern
+      wie *wenig* Müll es braucht, damit ein Ort sich „gemacht" anfühlt.
+
+- [ ] **Was haben NPCs zu sagen?** Das GDD nennt „Leute und kleine Geschichten" als
+      eine der vier Belohnungen fürs Erkunden und will die Satire über Kommentare
+      transportieren statt über Textwände. Bisher ist davon **nichts angelegt** — NPCs
+      laufen nur Wege ab. Braucht eine Grundsatzentscheidung: Sprechblasen im
+      Vorbeigehen? Dialog auf `F`? Nur der Einsiedler und der Verkäufer, oder alle?
 
 - [ ] **Asset-Quellen jenseits Kenney.nl** — für Trage-Gegenstände (Mülleimer, Werkzeug),
       ein detaillierteres Zigarettenstummel-Modell, ein richtiges Schild/Ladentisch und
@@ -78,13 +97,18 @@ Größere, aber klar umrissene Bausteine.
 - [ ] Hintergrundmusik / Ambiente-Sound (Wind, Atmosphäre) — aktuell nur Pickup- und
       Level-up-Effekte.
 - [ ] Tastenbelegung im Einstellungsmenü änderbar machen.
-- [ ] Tiere helfen beim Sammeln: Hund/Katze laufen in einem Radius mit statt stur
+- [ ] ⚠️ Tiere helfen beim Sammeln: Hund/Katze laufen in einem Radius mit statt stur
       hinterher, sammeln selbst Müll (sichtbar am Tier, bis zu einer Kapazitätsgrenze),
-      der Spieler kann es ihnen abnehmen.
+      der Spieler kann es ihnen abnehmen. **Konflikt:** Helfer, die für dich sammeln,
+      sind Idle-Mechanik. Als *Begegnung* („der Hund bringt dir was") dagegen passend —
+      das ist ein Unterschied im Gefühl, nicht in der Technik. Erst klären.
 - [ ] Achievements / Statistikbildschirm — braucht zuerst simples Stat-Tracking.
 - [ ] Wetter-Effekte (Regen, fallende Blätter) — rein optisch.
 - [ ] Tag/Nacht-Zyklus (aktuell feste `ProceduralSkyMaterial`-Beleuchtung).
-- [ ] Mehr Shop-Items / richtige kleine Wirtschaft (Kosten steigen mit Level).
+- [ ] ⚠️ Mehr Shop-Items / richtige kleine Wirtschaft (Kosten steigen mit Level).
+      **Konflikt:** Laut GDD zahlen Upgrades auf **Reichweite und Zugang** ein, nicht auf
+      Sammelgeschwindigkeit. „Mehr Wirtschaft" ist damit kein Ziel für sich — erst klären,
+      welche Upgrades dich weiter in die Welt bringen.
 - [ ] Eigene Outfits/Farben für den gewählten Charakter statt nur Modellauswahl.
 - [ ] Minimap oder Kompasspfeil zum Shop.
 - [ ] Partikel-/Sound-Feedback, wenn ein Tier zum ersten Mal gerufen wird.

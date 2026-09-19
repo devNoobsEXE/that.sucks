@@ -9,6 +9,39 @@ Offene, noch nicht entschiedene Fragen stehen dagegen in [TASKS.md](TASKS.md).
 
 ---
 
+## 2026-09-19 — Das Spiel ist ein Erkundungsspiel, **kein Idle-Game**
+
+Aus dem Konzept-Interview. Kern ist Erkunden und Entdecken; Müllsammeln ist **Währung
+für Zugang** zur Welt, kein Selbstzweck. Kein Fortschritt ohne Anwesenheit, keine
+Automatisierung, keine exponentielle Kurve. Der Projektname „Idle Cigarette Game" ist
+ein Überbleibsel und darf fallen.
+
+**Warum:** Der Reiz soll aus Neugier entstehen, nicht aus steigenden Zahlen. Man läuft
+weiter, weil hinter der nächsten Ecke etwas sein könnte.
+
+**Folgen:** Mehrere Backlog-Punkte zahlten auf eine Idle-Wirtschaft ein und sind in
+[TASKS.md](TASKS.md) mit ⚠️ markiert (Mülleimer-System, sammelnde Tiere, „mehr
+Shop-Wirtschaft"). Upgrades müssen künftig an **Reichweite und Zugang** zahlen, nicht an
+Sammelgeschwindigkeit — auch die vier bestehenden sind daran zu messen.
+
+## 2026-09-19 — Ton: trocken-satirisch
+
+Das Thema Zigarettenkippen wird augenzwinkernd ernst genommen. Der Witz entsteht aus der
+Diskrepanz zwischen der Beiläufigkeit des Wegwerfens und dem Aufwand des Einsammelns.
+
+**Warum:** Gibt dem Sammeln eine Haltung, ohne belehrend zu werden. **Verworfen:** rein
+gemütlich-freundlich (zu beliebig) und neutral-mechanisch (passt nicht zum Erkundungskern).
+
+**Folge:** Humor ist eine **eigenständige Belohnung** fürs Erkunden, kein Beiwerk — und
+er soll über NPC-Kommentare laufen, nicht über Textwände. Dafür gibt es bisher nichts.
+
+## 2026-09-19 — Sitzungslänge 20–30 Minuten, offenes Ende
+
+Kein Abschluss, kein „durchgespielt". Man hört auf, wenn man genug gesehen hat.
+
+**Warum:** Passt zum Erkundungskern. **Verworfen:** „bis alles gefunden ist" — eine
+endliche Welt, die irgendwann durch ist, hätte Druck erzeugt, den das Spiel nicht will.
+
 ## 2026-09-19 — Arbeitsweise: Nutzer entscheidet, Agenten setzen um
 
 Der Nutzer liefert Ideen und Entscheidungen, Agenten implementieren. Dazu vier
