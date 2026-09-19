@@ -45,12 +45,22 @@ Maßstab für alles hier: *Macht das Erkunden dadurch besser?* (GDD, Abschnitt 7
 
 ### 2. Sprint mit Ausdauer + Ducken
 
-- [ ] Das Laufgefühl zuerst, denn das ist, was man 20–30 Minuten lang tut (GDD, Abschnitt 5).
-      - **Sprint mit Ausdauerkosten.** Macht Wege spürbar und Tempo-Upgrades bedeutsam.
-        Achtung: `speed_multiplier` und die Sprint-Animation in `player.gd` existieren
-        schon (die Laufschuhe nutzen sie) — darauf aufbauen, nicht danebenbauen.
-      - **Ducken / geduckt gehen.** Bereitet das Anschleichen an Tiere vor (siehe 3).
-      *Offen:* Kostet Ducken Tempo?
+- [x] **Umgesetzt** (auf `feature/sprint-ausdauer-ducken`). Sprint (`Shift`, Faktor 1,4 —
+      eigene Konstante `SPRINT_MULTIPLIER`, stapelt mit den Laufschuhen statt
+      `speed_multiplier` zu überschreiben) kostet Ausdauer: 8 s Vorrat, Verbrauch 1,0/s nur
+      beim tatsächlichen Sprinten, Regeneration 0,6/s, erst 0,8 s nach dem Loslassen der
+      Taste, bei leerem Vorrat Zwangs-Gehen bis wieder 25 % da sind. Ducken (`Strg`, Faktor
+      0,45) bremst deutlich, Begründung und alle Werte im entsprechenden Eintrag in
+      [DECISIONS.md](DECISIONS.md). Beide Tasten werden **gehalten**, nicht
+      umgeschaltet. Kapsel schrumpft beim Ducken samt Y-Versatz, Kamera senkt sich gelerpt
+      (~0,15 s) in Ego- **und** `V`-Sicht, Kopfwackeln wird dabei schwächer/langsamer.
+      HUD-Ausdauerbalken nur sichtbar, wenn der Vorrat nicht voll ist; F3-Overlay zeigt
+      Ausdauer und Duck-Zustand. Ausdauer wird **nicht** gespeichert (flüchtig).
+      Nebenbei behoben: Die Sprint-Animation lief mit gekauften Laufschuhen bisher
+      dauerhaft, auch im Schritttempo (`speed_multiplier > 1.2`-Check) — ersetzt durch den
+      echten Sprint-Zustand.
+      ⚠️ **Rein rechnerisch geprüft** — Syntax und Headless-Lauf sind sauber, aber niemand
+      hat es gespielt. Siehe Abschnitt *Ungeprüft*.
 
 ### 3. Sauberkeit verändert die Welt
 
@@ -206,6 +216,15 @@ Größere, aber klar umrissene Bausteine.
 
 Gebaut, aber im laufenden Spiel noch nicht angesehen. Beim nächsten Playtest gezielt
 gegenchecken — der `playtest`-Agent arbeitet diese Liste ab.
+
+- [ ] **Sprint/Ausdauer/Ducken** (Branch `feature/sprint-ausdauer-ducken`) — gezielt
+      ansehen: Fühlen sich Sprint (1,4×) und Ducken (0,45×) richtig an, oder sind die
+      Faktoren zu stark/schwach? Reicht der 8s-Ausdauer-Vorrat für einen 20–30-Minuten-Lauf,
+      oder nervt das Zwangs-Gehen zu oft? Wirkt der gelerpte Kamera-Übergang beim Ducken
+      (~0,15 s) sauber oder ruckelt er? Rutscht der Charakter in `V`-Sicht beim
+      Ducken-in-Bewegung störend sichtbar über den Boden (keine eigene Duck-Lauf-Animation
+      vorhanden)? Steckt die geschrumpfte Kapsel irgendwo fest oder ragt sie durch den
+      Boden?
 
 - [ ] **Wegwerf-Inszenierung** (Branch `feature/wegwerfen-sichtbar`) — gezielt ansehen:
       Ist die Geste als Wegwerfen **erkennbar**, oder sieht sie nach etwas anderem aus?

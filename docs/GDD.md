@@ -227,9 +227,11 @@ bleibt per `V` verfügbar (Umschaltung existiert bereits).
 
 Laufen und Springen gibt es. Dazu kommen:
 
-- **Sprinten mit Ausdauer.** Dauerhaft schnell laufen kostet etwas. Macht Wege spürbar
-  und Tempo-Upgrades bedeutsam — zahlt direkt auf „Reichweite kaufen" ein (Abschnitt 2).
-- **Ducken / geduckt gehen.**
+- **Sprinten mit Ausdauer** (`Shift` halten). Dauerhaft schnell laufen kostet etwas. Macht
+  Wege spürbar und Tempo-Upgrades bedeutsam — zahlt direkt auf „Reichweite kaufen" ein
+  (Abschnitt 2).
+- **Ducken / geduckt gehen** (`Strg` halten). Kostet deutlich Tempo — sonst wird die Hocke
+  der neue Normalzustand, sobald Tiere nur geduckt näher heranlassen (siehe unten).
 
 **Ausdrücklich nicht:** Klettern, Schwimmen. Die Welt wird über Wege und bezahlte Zugänge
 erschlossen, nicht über Bewegungsfähigkeiten.
@@ -248,8 +250,7 @@ Fluchtdistanz  =  f( wie sauber ist die Zone,  duckt sich der Spieler,  Tierart 
 Damit hängen drei Dinge zusammen, die sonst nebeneinander her liefen — und Tiere
 beobachten wird zu etwas, das man **kann**, statt zu etwas, das zufällig passiert.
 
-*Offen:* Kostet Ducken Tempo? Gibt es noch andere Gründe, sich zu ducken (irgendwo
-durchpassen)?
+*Offen:* Gibt es noch andere Gründe, sich zu ducken (irgendwo durchpassen)?
 
 ### Interaktion
 
@@ -338,7 +339,6 @@ Aus dem Interview übrig geblieben, nach Dringlichkeit:
 - Verdreckt ein Gebiet wieder, weil Passanten weiterwerfen? Satirisch stimmig, aber
   möglicherweise frustrierend. (Abschnitte 3 und 6)
 - Sauberkeit pro Zone oder global? Wie schnell reagiert die Welt?
-- Kostet Ducken Tempo?
 
 **Betrifft Späteres:**
 - Ist der Kippen-Händler der bestehende Shop-Verkäufer oder eine eigene Figur? Wann merkt

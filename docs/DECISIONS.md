@@ -9,6 +9,50 @@ Offene, noch nicht entschiedene Fragen stehen dagegen in [TASKS.md](TASKS.md).
 
 ---
 
+## 2026-09-19 — Ducken kostet Tempo, Sprint kostet Ausdauer
+
+Offene Frage aus dem GDD (Abschnitt 5, „Kostet Ducken Tempo?") entschieden: **ja, deutlich.**
+
+**Werte (`player.gd`):**
+- Sprint: Faktor **1,4** (`SPRINT_MULTIPLIER`), **eigene** Konstante statt `speed_multiplier`
+  zu überschreiben — der gehört den Laufschuhen (`main.gd` setzt dort 1,5). Beide stapeln
+  sich multiplikativ: Endtempo = `SPEED * speed_multiplier * sprint * duck`.
+- Ducken: Faktor **0,45** (`CROUCH_MULTIPLIER`).
+- Ausdauer: Vorrat **8 s** Sprint, Verbrauch 1,0/s nur beim tatsächlichen Sprinten
+  (Taste gehalten, Spieler bewegt sich wirklich, steht am Boden), Regeneration 0,6/s,
+  erst 0,8 s nach dem Loslassen der Taste. Bei leerem Vorrat Zwangs-Gehen, Sprint erst
+  wieder ab 25 % Ausdauer.
+- Kapsel geduckt: Höhe 1,4 → 0,9, mit `shape.position.y`-Versatz −0,25 (sonst hebt sich
+  die Unterkante an und der Spieler schwebt kurz).
+- Kamera geduckt: 0,85 → 0,5, über ~0,15 s gelerpt, in Ego- **und** `V`-Sicht identisch
+  umgesetzt (derselbe Höhenunterschied wird von der Third-Person-Kamera abgezogen).
+- Ausdauer wird **nicht** gespeichert — sie ist flüchtig und beim Spielstart immer voll.
+
+**Warum Ducken deutlich langsamer statt nur „etwas leiser":** Sobald Tiere ab Aufgabe 3 nur
+geduckt näher erreichbar sind (GDD Abschnitt 5, „Ducken trifft auf scheue Tiere"), würde
+kostenloses oder kaum spürbares Ducken zum neuen Normalzustand — man würde die Hocke einfach
+dauerhaft halten. Erst die spürbare Langsamkeit macht Anschleichen zu einer echten
+Entscheidung zwischen schneller und näher heran.
+
+**Warum Shift/Strg gehalten statt umgeschaltet:** Ein Umschalt-Zustand kann einen unter
+einem Vorsprung oder in einer Engstelle geduckt festsetzen, wenn man vergisst, die Taste
+erneut zu drücken. Gehaltene Tasten geben die Kontrolle sofort zurück, sobald man loslässt.
+
+**Nebenbefund beim Umsetzen:** Unter den 32 Animationen der Charaktermodelle gibt es
+`crouch` als Dauerpose, aber **keine eigene Duck-Lauf-Animation** (nachgesehen per
+`AnimationPlayer.get_animation_list()`, nicht geraten). `crouch` läuft deshalb auch beim
+Vorwärtsducken unverändert weiter — in Third-Person (`V`-Sicht) rutscht der Charakter dabei
+sichtbar über den Boden. Laut Auftrag bewusst in Kauf genommen statt eine Animation zu
+erfinden, die es nicht gibt.
+
+**Ebenfalls dabei behoben:** Die Sprint-Animation in `player.gd` wählte bisher
+`speed_multiplier > 1.2` als Bedingung — mit gekauften Laufschuhen lief sie dadurch
+dauerhaft, auch im reinen Schritttempo. Ersetzt durch den tatsächlichen Sprint-Zustand
+(Taste + Bewegung + Ausdauer vorhanden).
+
+**Nicht angefasst:** `SPEED = 8.0` bleibt unverändert — der Nutzer will das Grundtempo
+erst im Spiel beurteilen, bevor daran gedreht wird.
+
 ## 2026-09-19 — Code liegt in einem privaten GitHub-Repo, alte Branches bleiben
 
 Remote `origin` = **https://github.com/devNoobsEXE/that.sucks**, privat, Default-Branch
