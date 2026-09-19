@@ -67,6 +67,21 @@ Nicht anfangen, bevor der Nutzer entschieden hat. Ergebnis gehört nach
       ist. Vermutlich ist die richtige Frage nicht „automatisch oder nicht", sondern
       wie *wenig* Müll es braucht, damit ein Ort sich „gemacht" anfühlt.
 
+- [ ] **Sauberkeit verändert das Tierverhalten** — aus dem Interview (GDD, Abschnitt 3):
+      Wird ein Gebiet sauberer, werden die Tiere dort zutraulicher / zeigen sich
+      überhaupt erst. Gibt dem Sammeln eine sichtbare Wirkung in der Welt statt nur einen
+      Zähler und beantwortet, wann ein Ort „gemacht" ist. Braucht zuerst eine
+      Grundsatzentscheidung: Sauberkeit pro Zone oder global? Wie stark ändert sich
+      Verhalten? Verdreckt ein Gebiet wieder, weil Passanten weiterwerfen?
+      Technisch: die Zonen (`FOREST_ZONE_CENTER` etc.) und die `pets`-Zustandsfelder
+      in `main.gd` sind der Ansatzpunkt.
+
+- [ ] **Wegwerfen der Passanten sichtbar inszenieren** — der Zusammenhang „sie werfen weg,
+      du sammelst auf" ist laut GDD die Pointe des Spiels und soll **deutlich sichtbar**
+      sein. Technisch passiert es schon (`spawn_single_cigarette()` am NPC), nur merkt es
+      niemand. Kandidaten: erkennbare Wegwerf-Geste, trockener Kommentar, Reaktion wenn
+      der Spieler direkt danebensteht.
+
 - [ ] **Was haben NPCs zu sagen?** Das GDD nennt „Leute und kleine Geschichten" als
       eine der vier Belohnungen fürs Erkunden und will die Satire über Kommentare
       transportieren statt über Textwände. Bisher ist davon **nichts angelegt** — NPCs

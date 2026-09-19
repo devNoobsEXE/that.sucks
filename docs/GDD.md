@@ -10,9 +10,11 @@
 
 ## Einseiter
 
-**Pitch** — Ein Erkundungsspiel in einer kleinen, verlebten Welt. Du sammelst den Müll
-ein, den andere liegengelassen haben, und finanzierst damit deinen Weg tiefer hinein:
-zu Orten, Tieren und Leuten, die es zu finden gibt.
+**Pitch** — Die Generationen vor dir haben es verkackt und werden sich nicht mehr ändern.
+Jetzt läufst du durch ihre kleine, vermüllte Welt und räumst hinterher — während sie
+direkt vor deinen Augen weiterwerfen. Was du einsammelst, finanziert deinen Weg tiefer
+hinein: zu Orten, Tieren und Leuten, die es zu finden gibt. Und wo es sauberer wird,
+zeigt sich die Welt von einer anderen Seite.
 
 **Genre** — Erkundungsspiel in 3D, First/Third-Person. **Ausdrücklich kein Idle-Game**
 (siehe unten).
@@ -70,17 +72,91 @@ loslaufen → unterwegs sammeln → beim Shop eintauschen
 
 **Bewusst nicht belohnt:** steigende Zahlen um ihrer selbst willen.
 
+### Zweite Belohnungsachse: die Welt reagiert
+
+Neben der Währung gibt es eine Wirkung, die **nichts kostet und nichts freischaltet**:
+Wird ein Gebiet sauberer, ändern die Tiere dort ihr Verhalten (Abschnitt 3). Aufräumen
+zahlt sich damit doppelt aus — einmal im Shop, einmal im Ort selbst.
+
+```
+Ort aufräumen → Tiere dort werden zutraulicher → der Ort fühlt sich "gemacht" an
+```
+
+Das ist die Antwort auf die offene Frage, wann ein Ort fertig ist: nicht bei einer Zahl,
+sondern wenn man es **sieht**.
+
 ### Was daraus folgt (Konsequenzen, noch nicht entschieden)
 
 - Upgrades müssen an **Reichweite und Zugang** zahlen, nicht an Sammelgeschwindigkeit.
   Die bestehenden vier (Köcher, Laufschuhe, Magnet, Greifzange) sind daran zu messen.
 - Müllmenge muss **endlich genug** wirken, damit ein Ort „gemacht" ist — sonst wird
-  Sammeln zur Tretmühle statt zum Wegweiser.
+  Sammeln zur Tretmühle statt zum Wegweiser. Die Sauberkeits-Reaktion der Tiere ist
+  vermutlich die bessere Antwort darauf als eine Zahl.
 - NPCs brauchen etwas zu sagen. Das ist bisher gar nicht angelegt.
+- Das Wegwerfen der Passanten muss **inszeniert** werden, nicht nur stattfinden.
 
 ## 3. Charaktere
 
-Spielfigur, NPCs, Tiere — Rolle, Verhalten, Bedeutung für die Schleife.
+### Die Spielfigur — der Generationen-Witz
+
+Die Prämisse trägt die Satire: **Die Generationen davor haben die Nachhaltigkeit
+verkackt und werden sich nicht mehr ändern.** Die Haltung, mit der die Figur losgeschickt
+wird, ist sinngemäß: *„Löst ihr das Problem. Ist schließlich auch eure Erde, ihr müsst
+damit zurechtkommen. Uns gibt es bald nicht mehr."*
+
+Der Spieler ist also nicht aus Idealismus unterwegs, sondern weil ihm der Dreck
+überlassen wurde. Das ist der Witz **und** der reale Kern zugleich — genau die
+Diskrepanz, aus der der trockene Ton entsteht.
+
+Wichtig für den Ton: Das darf pointiert sein, aber nicht verbittert. Die Figur macht es
+ja trotzdem.
+
+*Offen:* Wird das erzählt (Intro, NPC-Kommentar) oder nur angedeutet? Bleibt die
+Modellauswahl (12 Varianten) rein kosmetisch?
+
+### Passanten — die Pointe
+
+Die Passanten **erzeugen** den Müll, den der Spieler einsammelt: sie laufen ihre Wege ab
+und werfen im Vorbeigehen weg. Dieser Zusammenhang soll **deutlich sichtbar** sein —
+jemand geht vorbei, wirft etwas weg, du hebst es auf.
+
+Das ist die Pointe des Spiels und muss als solche inszeniert werden, nicht nur technisch
+funktionieren. Kandidaten: sichtbare Wegwerf-Geste, ein trockener Kommentar dazu,
+Reaktion wenn man direkt daneben steht.
+
+*Offen:* Reagieren Passanten darauf, dass du hinter ihnen aufräumst? Wer wirft weg —
+alle, oder gibt es erkennbare Typen?
+
+### Tiere — Kulisse, Belohnung und Anzeige zugleich
+
+Tiere erfüllen mehrere Rollen gleichzeitig:
+
+- **Lebendige Kulisse.** Sie machen ihr eigenes Ding, ob jemand zusieht oder nicht.
+  Der Fuchs jagt den Hasen auch ohne Publikum.
+- **Begleiter.** Hund und Katze folgen auf Ruf. Gesellschaft, **kein Werkzeug** — sie
+  sammeln nichts für dich (siehe Idle-Abgrenzung).
+- **Etwas zu entdecken.** Arten in bestimmten Ecken, manche selten. Sie zu finden ist
+  ein Grund, irgendwo hinzulaufen, und **Teil des Fortschritts**.
+
+### ⭐ Sauberkeit verändert das Verhalten der Tiere
+
+**Wird ein Gebiet sauberer, ändern die Tiere dort ihr Verhalten.** Scheue Tiere fassen
+Zutrauen, manche zeigen sich überhaupt erst, das Gebiet wirkt lebendiger.
+
+Das ist gestalterisch der wichtigste Einfall aus dem Interview, weil es drei Probleme auf
+einmal löst:
+
+1. **Sammeln bekommt eine sichtbare Wirkung in der Welt** — nicht nur einen Zähler.
+2. **Ein Ort kann sich „gemacht" anfühlen**, ohne dass man Müll zählen muss.
+3. Es belohnt Aufräumen, **ohne Idle-Mechanik** zu sein: die Welt verändert sich, nicht
+   die Einkommensrate.
+
+Damit hat die Kernschleife eine zweite Belohnungsachse neben der Währung — siehe
+Abschnitt 2.
+
+*Offen:* Sauberkeit pro Zone oder global? Wie stark darf sich Verhalten ändern —
+zutraulicher, oder tauchen wirklich neue Arten auf? Verdreckt ein Gebiet wieder,
+weil Passanten weiterwerfen? (Das wäre satirisch stimmig, aber möglicherweise frustrierend.)
 
 ## 4. Umgebung & Welt
 
