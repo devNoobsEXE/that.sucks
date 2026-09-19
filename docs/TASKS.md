@@ -59,6 +59,15 @@ Maßstab für alles hier: *Macht das Erkunden dadurch besser?* (GDD, Abschnitt 7
       Nebenbei behoben: Die Sprint-Animation lief mit gekauften Laufschuhen bisher
       dauerhaft, auch im Schritttempo (`speed_multiplier > 1.2`-Check) — ersetzt durch den
       echten Sprint-Zustand.
+      **Review-Runde (2026-09-19):** `is_on_floor()` als Bedingung für Tempo *und* Verbrauch
+      komplett entfernt (Hüpf-Exploit + Tempo-Einbruch im Sprintsprung), Kosten hängen jetzt
+      an der tatsächlichen Bewegung nach `move_and_slide()` statt am Eingabewunsch (Shift+W
+      gegen eine Wand kostete sonst umsonst), Regenerations-Timer wird nur bei echtem
+      Verbrauch aufgefrischt (sonst Dauer-Zwangsgehen bei gehaltener Taste), Duck-Versatz
+      wird jetzt aus Steh-/Duckhöhe hergeleitet statt als eigene Konstante verdrahtet,
+      Kapselhöhe-0-Absicherung ergänzt, `reset_progress()` setzt Ausdauer/Sperre jetzt
+      zurück, HUD-Balken farblich unterscheidbar (XP gold, Ausdauer blau/rötlich im
+      Zwangs-Gehen). Details siehe [DECISIONS.md](DECISIONS.md).
       ⚠️ **Rein rechnerisch geprüft** — Syntax und Headless-Lauf sind sauber, aber niemand
       hat es gespielt. Siehe Abschnitt *Ungeprüft*.
 
@@ -197,6 +206,23 @@ Größere, aber klar umrissene Bausteine.
 - [ ] Schwimmen/Eintauchen am See (aktuell rein dekorativ, man geht nicht unter).
 - [ ] Aufräumen: übrig gebliebene `pack.zip` in den Kenney-Asset-Ordnern entfernen
       (~10 MB, Inhalt ist entpackt daneben).
+- [ ] **Ego-Kamera sitzt geduckt 0,30 über der Kapsel-Oberkante** (`player.gd`) — Kapsel-
+      Oberkante geduckt 0,90 m über dem Boden, Kamera bei `CROUCH_CAMERA_HEIGHT` liegt bei
+      1,20 m; stehend sind es nur 0,15 m Abstand. Heute folgenlos, weil es keine niedrigen
+      Durchgänge gibt, unter die man sich ducken müsste. Wird scharf, sobald es welche gibt —
+      und genau darauf zahlt das Ducken laut GDD (Abschnitt 5) ein. **Auflage:** Wer
+      Durchgänge baut, unter die man sich duckt, muss Kamerahöhe und Kapsel-Oberkante
+      zusammenbringen, sonst schaut man durch die Decke des Durchgangs.
+      Aus dem Review von Aufgabe 2 (2026-09-19).
+- [ ] **`V`-Sicht taucht beim Aufwärtsblick unter den Boden** (`player.gd`, Third-Person-
+      Kamera) — vorbestehender Fehler, unabhängig vom Ducken: Die Third-Person-Kamera hat
+      weder Feder noch Raycast gegen den Boden. Schwelle für den Durchbruch liegt stehend
+      bei ca. 39° Blickwinkel nach oben, geduckt bei ca. 31°; bei voller Clamp-Grenze liegt
+      die Kamera geduckt 1,55 m unter der Bodenoberfläche, also **innerhalb** der 1,0 Einheiten
+      dicken Bodenbox (siehe Fallstrick „Spieler fällt durch den Boden" in der
+      [CLAUDE.md](../CLAUDE.md)). Das Ducken verschärft den Fehler nur (niedrigere Schwelle),
+      es verursacht ihn nicht. Eigener Fehler, unabhängig von Aufgabe 2 zu beheben.
+      Aus dem Review von Aufgabe 2 (2026-09-19).
 
 ---
 
@@ -225,6 +251,13 @@ gegenchecken — der `playtest`-Agent arbeitet diese Liste ab.
       Ducken-in-Bewegung störend sichtbar über den Boden (keine eigene Duck-Lauf-Animation
       vorhanden)? Steckt die geschrumpfte Kapsel irgendwo fest oder ragt sie durch den
       Boden?
+      Nach dem Review-Durchgang zusätzlich gezielt prüfen: Hält das Tempo beim
+      **Sprintsprung** jetzt durch (Tempo/Verbrauch hängen nicht mehr an `is_on_floor()`),
+      statt in der Luft einzubrechen und beim Aufsetzen zurückzuschnappen? Ergibt eine
+      **dauerhaft gehaltene Shift-Taste** bei leerem Vorrat jetzt einen Zyklus
+      (regenerieren bis 25 %, kurz sprinten, wieder gesperrt) statt eines Dauer-Zwangsgehens?
+      Und: Sind die beiden HUD-Balken (Gold für XP, Blau/Rötlich für Ausdauer) im Spiel
+      tatsächlich klar unterscheidbar, oder wirkt die Färbung zu ähnlich/zu grell?
 
 - [ ] **Wegwerf-Inszenierung** (Branch `feature/wegwerfen-sichtbar`) — gezielt ansehen:
       Ist die Geste als Wegwerfen **erkennbar**, oder sieht sie nach etwas anderem aus?

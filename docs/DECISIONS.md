@@ -19,9 +19,32 @@ Offene Frage aus dem GDD (Abschnitt 5, „Kostet Ducken Tempo?") entschieden: **
   sich multiplikativ: Endtempo = `SPEED * speed_multiplier * sprint * duck`.
 - Ducken: Faktor **0,45** (`CROUCH_MULTIPLIER`).
 - Ausdauer: Vorrat **8 s** Sprint, Verbrauch 1,0/s nur beim tatsächlichen Sprinten
-  (Taste gehalten, Spieler bewegt sich wirklich, steht am Boden), Regeneration 0,6/s,
-  erst 0,8 s nach dem Loslassen der Taste. Bei leerem Vorrat Zwangs-Gehen, Sprint erst
-  wieder ab 25 % Ausdauer.
+  (Taste gehalten, Spieler bewegt sich tatsächlich vorwärts), Regeneration 0,6/s, erst
+  0,8 s nach dem Ende des Verbrauchs. Bei leerem Vorrat Zwangs-Gehen, Sprint erst wieder
+  ab 25 % Ausdauer.
+  **Korrektur (Review 2026-09-19):** Ursprünglich stand hier zusätzlich „steht am Boden"
+  als Bedingung für den Verbrauch — das war falsch gedacht und ist aufgehoben. Tempo *und*
+  Kosten hängen jetzt an genau demselben Zustand, ohne `is_on_floor()`. Ein Sprint, der in
+  der Luft gratis ist, macht Springen zum Kosten-Halbierer (Hüpf-Exploit); ein Sprint, der
+  in der Luft das Tempo verliert, ließ es beim Sprintsprung mitten in der Flugbahn
+  einbrechen und beim Aufsetzen zurückschnappen (dazu flackerte `is_on_floor()` an
+  Hügelkanten bei Sprinttempo). Wer im Sprung sprintet, behält jetzt das Tempo und zahlt
+  weiter dafür. Außerdem war der Verbrauch bis dahin an den **Eingabewunsch** gekoppelt
+  (Taste + Richtungstasten), nicht an echte Bewegung — Shift+W gegen eine Wand oder den
+  Zaun kostete Ausdauer für 0 m/s Fortschritt. Die Kosten hängen jetzt an der tatsächlichen
+  waagerechten Bewegung *nach* `move_and_slide()`; die Tempoberechnung braucht den
+  Eingabewunsch weiterhin *davor* (zwei getrennte Signale für denselben Tastendruck, siehe
+  Kommentare in `player.gd`).
+  **Ebenfalls behoben:** Der Regenerations-Timer (`stamina_regen_delay_timer`) wurde bisher
+  aufgefrischt, solange die Taste **gehalten** wurde — bei leerem Vorrat blieb die Taste
+  aber gedrückt, der Timer erreichte nie 0, die Regeneration griff nie, das Zwangs-Gehen war
+  dauerhaft statt nur bis 25 % Ausdauer wieder da sind. Er wird jetzt nur noch aufgefrischt,
+  solange auch tatsächlich verbraucht wird. Bei dauerhaft gehaltener Taste ergibt sich damit
+  ein Zyklus (regenerieren bis 25 %, kurz sprinten, wieder gesperrt) statt des Dauerzustands
+  0 — sichtbar am HUD-Balken, der dafür jetzt im Zwangs-Gehen rötlich statt blau eingefärbt
+  ist (`main.gd`, `STAMINA_BAR_COLOR_*`). Das Stotter-Sprinten, gegen das
+  `STAMINA_SPRINT_UNLOCK_RATIO` ursprünglich gebaut ist, flackert **pro Frame**; dieser
+  Zyklus läuft über **Sekunden** — zwei unterschiedliche Probleme, beide bewusst gelöst.
 - Kapsel geduckt: Höhe 1,4 → 0,9, mit `shape.position.y`-Versatz −0,25 (sonst hebt sich
   die Unterkante an und der Spieler schwebt kurz).
 - Kamera geduckt: 0,85 → 0,5, über ~0,15 s gelerpt, in Ego- **und** `V`-Sicht identisch
