@@ -28,7 +28,7 @@ Maßstab für alles hier: *Macht das Erkunden dadurch besser?* (GDD, Abschnitt 7
 
 ### 1. Wegwerfen der Passanten sichtbar inszenieren
 
-- [x] **Umgesetzt auf Branch `feature/wegwerfen-sichtbar`, noch nicht gemerged.**
+- [x] **Umgesetzt und in `main` enthalten** (entstanden auf `feature/wegwerfen-sichtbar`).
       Alle drei Kandidaten sind drin:
       - **Geste:** Der Passant hält an und spielt `interact-right` (0,67 s Armbewegung —
         die einzige brauchbare Wegwerfgeste der 32 Modellanimationen, nachgesehen statt

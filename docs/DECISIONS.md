@@ -9,6 +9,28 @@ Offene, noch nicht entschiedene Fragen stehen dagegen in [TASKS.md](TASKS.md).
 
 ---
 
+## 2026-09-19 — Code liegt in einem privaten GitHub-Repo, alte Branches bleiben
+
+Remote `origin` = **https://github.com/devNoobsEXE/that.sucks**, privat, Default-Branch
+`main`. Alle fünf damals vorhandenen Branches sind gepusht, nicht nur `main`.
+
+**Warum privat:** Die Machbarkeitsstudie soll nicht öffentlich bewertet werden, solange
+das Konzept noch wackelt. Aufdrehen lässt sich später jederzeit, zurücknehmen nicht.
+
+**Warum alle Branches:** Sie sind die einzige Sicherung der Historie. Inhaltlich sind
+`feature/wegwerfen-sichtbar`, `konzept/gdd-einseiter`, `refactor/ordner-umbenennen` und
+`setup/arbeitsweise` bereits in `main` aufgegangen — gelöscht werden sie trotzdem nicht,
+weil sie nichts kosten und der Blick auf einen einzelnen Arbeitsschritt sonst verloren
+geht.
+
+**Unverändert:** Push auf Feature-Branches macht jeder Agent selbst, **Merges nach `main`
+gibt weiterhin ausschließlich der Nutzer frei** (Arbeitsregel 2). Ein Remote ändert daran
+nichts; er macht nur sichtbar, was schon da ist.
+
+**Nebenbefund:** `gh` liegt unter `C:\Program Files\GitHub CLI\gh.exe` und stand beim
+Anlegen nicht im PATH der Session. Wer `gh: command not found` sieht, ruft es mit vollem
+Pfad auf oder startet die Claude-App neu.
+
 ## 2026-09-19 — Das Spiel ist ein Erkundungsspiel, **kein Idle-Game**
 
 Aus dem Konzept-Interview. Kern ist Erkunden und Entdecken; Müllsammeln ist **Währung
