@@ -151,12 +151,6 @@ Nicht anfangen, bevor der Nutzer entschieden hat. Ergebnis gehört nach
       ist. Vermutlich ist die richtige Frage nicht „automatisch oder nicht", sondern
       wie *wenig* Müll es braucht, damit ein Ort sich „gemacht" anfühlt.
 
-- [ ] **Mehr Wegwerf-Sprüche, und fiesere** — aktuell zehn (`NPC_DROP_LINES` und
-      `NPC_DROP_LINES_CONFRONT` in `main.gd`). Bei einem Wurf alle 6–15 s wiederholen die
-      sich schnell. Der Nutzer hat den Ton bestätigt und die Richtung vorgegeben:
-      **„kann fieser sein"** — besonders die Sätze, die den Spieler direkt ansprechen.
-      Die bestehenden zehn bleiben. Kleine Aufgabe, gut nebenbei zu erledigen.
-
 - [ ] **Was haben NPCs zu sagen?** Das GDD nennt „Leute und kleine Geschichten" als
       eine der vier Belohnungen fürs Erkunden und will die Satire über Kommentare
       transportieren statt über Textwände. Bisher ist davon **nichts angelegt** — NPCs
@@ -239,6 +233,15 @@ Größere, aber klar umrissene Bausteine.
 
 Gebaut, aber im laufenden Spiel noch nicht angesehen. Beim nächsten Playtest gezielt
 gegenchecken — der `playtest`-Agent arbeitet diese Liste ab.
+
+- [ ] **Die 16 neuen Wegwerf-Sprüche** (Branch `feature/wegwerf-spruche-fieser`) — gezielt
+      hinhören: Sitzt der Ton, oder kippt einer der spitzeren Sätze ins Gehässige statt ins
+      Beiläufige? Besonders die konfrontativen, die den Spieler direkt ansprechen
+      („Bück dich, ist gut für den Rücken.", „Machst du das ehrenamtlich? Traurig.").
+      Passen sie noch zur Figur, die das Wegwerfen *nicht als Thema* empfindet?
+      Nebenbei: Die Auswahl ist reines `randi()` ohne Wiederholungsschutz — bei 14 bzw. 12
+      Sprüchen fällt ein doppelter direkt hintereinander seltener auf als bei zehn, ganz
+      ausgeschlossen ist er nicht.
 
 - [ ] **Sprint/Ausdauer/Ducken** (Branch `feature/sprint-ausdauer-ducken`) — gezielt
       ansehen: Fühlen sich Sprint (1,4×) und Ducken (0,45×) richtig an, oder sind die

@@ -219,7 +219,8 @@ Spiels festgelegt wird — das ist Nutzer-Terrain, nicht Agenten-Terrain.
 nach oben. Neue Sprüche dürfen also deutlich spitzer ausfallen als die ersten zehn —
 die bleiben trotzdem drin.
 
-Zehn Sprüche in zwei Listen (`NPC_DROP_LINES`, `NPC_DROP_LINES_CONFRONT` in `main.gd`).
+**26 Sprüche in zwei Listen** (`NPC_DROP_LINES`, `NPC_DROP_LINES_CONFRONT` in `main.gd`):
+die ersten zehn aus der ersten Runde, 16 spitzere in der zweiten nachgelegt.
 Beiläufig, wenn der Spieler nur in der Nähe ist („Macht doch eh wer weg.", „Ist ja Natur,
 das verrottet."), direkt an ihn gerichtet, wenn er danebensteht („Du sammelst das doch eh
 ein.", „Nicht mein Jahrhundert, nicht mein Problem.").

@@ -1272,6 +1272,14 @@ const NPC_DROP_LINES = [
 	"Einer geht noch.",
 	"Dafür gibt's doch Leute.",
 	"Bis ich einen Eimer finde…",
+	"Regnet ja bald.",
+	"Ist ja draußen.",
+	"Die Vögel machen das auch.",
+	"Kippen sind biologisch. Fast.",
+	"Interessiert in zehn Jahren keinen.",
+	"Hab ich nicht hingelegt, nur fallen gelassen.",
+	"Dafür zahl ich Steuern.",
+	"Einmal ist keinmal. Und zweimal auch nicht.",
 ]
 ## Wenn der Spieler direkt danebensteht - jetzt reden sie mit ihm, nicht vor sich hin
 const NPC_DROP_LINES_CONFRONT = [
@@ -1279,6 +1287,14 @@ const NPC_DROP_LINES_CONFRONT = [
 	"Ist doch nur eine.",
 	"Du sammelst das doch eh ein.",
 	"Nicht mein Jahrhundert, nicht mein Problem.",
+	"Extra für dich hingelegt.",
+	"Nicht dafür.",
+	"Bück dich, ist gut für den Rücken.",
+	"Soll ich langsamer werfen, damit du nachkommst?",
+	"Ohne mich hättest du ja nichts zu tun.",
+	"Machst du das ehrenamtlich? Traurig.",
+	"Such dir ein Hobby.",
+	"Süß, wie du das sammelst.",
 ]
 
 func setup_walking_npcs():
