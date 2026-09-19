@@ -26,8 +26,12 @@ Sammelgeschwindigkeit — auch die vier bestehenden sind daran zu messen.
 
 ## 2026-09-19 — Wie die Passanten beim Wegwerfen klingen
 
-⚠️ **Vorschlag des Agenten, vom Nutzer noch zu bestätigen.** Der `reviewer` hat zu Recht
-angemerkt, dass hier der Tonfall des Spiels festgelegt wird — das ist Nutzer-Terrain.
+Vom Nutzer bestätigt. Der `reviewer` hatte zu Recht angemerkt, dass hier der Tonfall des
+Spiels festgelegt wird — das ist Nutzer-Terrain, nicht Agenten-Terrain.
+
+**Richtungsvorgabe des Nutzers: „kann fieser sein."** Der Ton stimmt, die Schärfe darf
+nach oben. Neue Sprüche dürfen also deutlich spitzer ausfallen als die ersten zehn —
+die bleiben trotzdem drin.
 
 Zehn Sprüche in zwei Listen (`NPC_DROP_LINES`, `NPC_DROP_LINES_CONFRONT` in `main.gd`).
 Beiläufig, wenn der Spieler nur in der Nähe ist („Macht doch eh wer weg.", „Ist ja Natur,

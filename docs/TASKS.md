@@ -127,6 +127,12 @@ Nicht anfangen, bevor der Nutzer entschieden hat. Ergebnis gehört nach
       ist. Vermutlich ist die richtige Frage nicht „automatisch oder nicht", sondern
       wie *wenig* Müll es braucht, damit ein Ort sich „gemacht" anfühlt.
 
+- [ ] **Mehr Wegwerf-Sprüche, und fiesere** — aktuell zehn (`NPC_DROP_LINES` und
+      `NPC_DROP_LINES_CONFRONT` in `main.gd`). Bei einem Wurf alle 6–15 s wiederholen die
+      sich schnell. Der Nutzer hat den Ton bestätigt und die Richtung vorgegeben:
+      **„kann fieser sein"** — besonders die Sätze, die den Spieler direkt ansprechen.
+      Die bestehenden zehn bleiben. Kleine Aufgabe, gut nebenbei zu erledigen.
+
 - [ ] **Was haben NPCs zu sagen?** Das GDD nennt „Leute und kleine Geschichten" als
       eine der vier Belohnungen fürs Erkunden und will die Satire über Kommentare
       transportieren statt über Textwände. Bisher ist davon **nichts angelegt** — NPCs
