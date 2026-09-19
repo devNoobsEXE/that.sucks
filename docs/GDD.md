@@ -160,7 +160,62 @@ weil Passanten weiterwerfen? (Das wäre satirisch stimmig, aber möglicherweise 
 
 ## 4. Umgebung & Welt
 
-Aufbau der Karte, Orte und ihre Funktion, wie viel Welt es überhaupt braucht.
+### ⭐ Der Kippen-Händler — die Schleife schließt sich
+
+Es gibt eine satirische Figur, die **Zigarettenstummel als Zahlungsmittel annimmt** —
+weil sie aus dem Resttabak neue Kippen dreht. Dafür bekommt man Items und Zugänge.
+
+Das ist nicht nur ein Gag. Es schließt die Schleife und beantwortet eine Frage, die sonst
+später schmerzhaft aufgeschlagen wäre — **warum liegt eigentlich immer wieder Müll herum?**
+
+```
+du sammelst Kippen  →  bezahlst den Händler damit
+        ↑                        ↓
+Passanten werfen weg  ←  er dreht daraus neue Kippen
+```
+
+Der Nachschub ist damit **erzählt statt behauptet**. Ohne diese Figur wäre ständig
+nachwachsender Müll eine Tretmühle; mit ihr ist er die Pointe: Du finanzierst genau das
+Problem, das du aufräumst. Niemand wird besser, das System läuft weiter — und du machst
+trotzdem weiter. Das ist exakt der Ton aus Abschnitt 3.
+
+*Offen:* Ist er der bestehende Shop-Verkäufer oder eine eigene Figur? Merkt der Spieler,
+was der Mann da tut — und wann?
+
+### Aufbau: eine zentrale Karte, vier angrenzende Gebiete
+
+Die bestehende Karte ist die **Mitte**. An jeder ihrer vier Kanten schließt ein weiteres
+Gebiet an, das **anfangs nicht freigeschaltet** ist. Zugänge werden beim Kippen-Händler
+bezahlt.
+
+```
+        ┌─────────┐
+        │  Nord   │
+┌───────┼─────────┼───────┐
+│ West  │  MITTE  │  Ost  │
+└───────┼─────────┼───────┘
+        │   Süd   │
+        └─────────┘
+```
+
+Jedes der vier Gebiete bekommt einen eigenen Charakter. Kandidaten aus dem Interview,
+Zuordnung noch offen:
+
+- **Ein Ort mit einem Geheimnis** — eine Ecke, die eine Frage aufwirft, wie die
+  Einsiedlerhütte ohne Weganschluss. Davon gibt es bisher genau eine.
+- **Ein richtig vermatschter Ort** — wo der Müll sich türmt. Macht das Thema greifbar
+  und lohnt sich richtig zum Aufräumen.
+- **Höhenunterschiede mit Aussicht** — etwas zum Hoch- und Runtersteigen. Die Hügel sind
+  ein Anfang, aber flach; eine Anhöhe mit Überblick über die Karte fehlt.
+- **Ein Ort nur für Tiere** — ohne Menschen, ohne Weg, in den man nur hineingerät.
+  Kontrast zu allem Vermüllten, zahlt direkt auf die Sauberkeits-Idee aus Abschnitt 3 ein.
+
+**Technischer Anknüpfungspunkt:** Der Zaun ist bereits die Weltgrenze. Tore darin sind
+der naheliegende Ort für die bezahlten Zugänge — sichtbar, aber verschlossen. Man sieht
+von Anfang an, dass es weitergeht.
+
+*Offen:* Werden Gebiete nachgeladen oder ist alles eine große Welt? Reihenfolge fest
+oder frei wählbar? Wie teuer ist ein Zugang gemessen an einer 20–30-Minuten-Sitzung?
 
 ## 5. Steuerung & Kamera
 

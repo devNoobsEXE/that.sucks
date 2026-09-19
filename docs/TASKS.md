@@ -67,6 +67,12 @@ Nicht anfangen, bevor der Nutzer entschieden hat. Ergebnis gehört nach
       ist. Vermutlich ist die richtige Frage nicht „automatisch oder nicht", sondern
       wie *wenig* Müll es braucht, damit ein Ort sich „gemacht" anfühlt.
 
+- [ ] **Kippen-Händler als Figur etablieren** — die satirische Figur, die Zigarettenstummel
+      als Zahlung annimmt, weil sie aus dem Resttabak neue Kippen dreht (GDD, Abschnitt 4).
+      Erklärt nebenbei, warum immer wieder Müll herumliegt — der Nachschub ist damit
+      erzählt statt behauptet. Erst klären: der bestehende Shop-Verkäufer oder eine eigene
+      Figur? Und wann merkt der Spieler, was der Mann da tut?
+
 - [ ] **Sauberkeit verändert das Tierverhalten** — aus dem Interview (GDD, Abschnitt 3):
       Wird ein Gebiet sauberer, werden die Tiere dort zutraulicher / zeigen sich
       überhaupt erst. Gibt dem Sammeln eine sichtbare Wirkung in der Welt statt nur einen
@@ -135,8 +141,12 @@ Größere, aber klar umrissene Bausteine.
 
 ## Langfristig
 
-- [ ] Zweite Karte/Gebiet nach demselben Grundmuster (Shop in der Mitte), über Eingänge
-      mit der bestehenden Karte verbunden — macht auch eine Minimap relevanter.
+- [ ] **Vier angrenzende Gebiete** — an jeder Kante der bestehenden Karte schließt ein
+      weiteres Gebiet an, anfangs verschlossen, Zugang wird beim Kippen-Händler bezahlt
+      (GDD, Abschnitt 4). Jedes bekommt einen eigenen Charakter: Geheimnis-Ort,
+      vermatschter Ort, Höhenunterschiede mit Aussicht, Ort nur für Tiere.
+      Der Zaun ist schon die Weltgrenze — Tore darin sind der naheliegende Ansatzpunkt.
+      **Der größte Brocken im Projekt.** Vorher sollte die Mitte stehen.
 - [ ] Multiplayer.
 
 ---
