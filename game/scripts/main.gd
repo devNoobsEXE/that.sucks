@@ -678,6 +678,12 @@ func reset_progress():
 		pickup_shape.shape.radius = PICKUP_RADIUS_BASE
 	if player != null:
 		player.speed_multiplier = 1.0
+		# Ausdauer ist flüchtig (nicht Teil des Spielstands) - ohne Reset hier würde "Neues
+		# Spiel" mit dem Vorrat und ggf. der Sperre aus der vorigen Sitzung starten, im
+		# schlimmsten Fall leer und im Zwangs-Gehen.
+		player.stamina = player.STAMINA_MAX
+		player.stamina_locked = false
+		player.stamina_regen_delay_timer = 0.0
 	update_ui()
 
 func update_ui():
@@ -693,6 +699,11 @@ func update_ui():
 		ui_level_label.text = "Level %d: %s (MAX LEVEL)" % [current_level, title]
 		ui_progress.value = 100
 
+# Beide HUD-Balken sind ProgressBar im Default-Theme, gleiche Größe, 54px übereinander -
+# ohne Farbunterschied kaum zu unterscheiden. modulate reicht, kein eigenes Theme nötig.
+const STAMINA_BAR_COLOR_NORMAL = Color(0.35, 0.75, 1.0) # kühles Blau, deutlich von Gold/Rot getrennt
+const STAMINA_BAR_COLOR_LOCKED = Color(0.9, 0.25, 0.2) # rötlich: Zwangs-Gehen, sichtbar statt nur im F3-Overlay
+
 ## Nur sichtbar, solange der Vorrat nicht voll ist - ein Balken, der die meiste Zeit
 ## angezeigt würde, obwohl er nichts zu sagen hat, widerspricht GDD Abschnitt 7.
 func update_stamina_bar():
@@ -701,6 +712,9 @@ func update_stamina_bar():
 	var ratio = player.stamina / player.STAMINA_MAX
 	ui_stamina_bar.visible = ratio < 1.0
 	ui_stamina_bar.value = ratio * 100.0
+	# Rötlich im Zwangs-Gehen, sonst Blau - sonst erfährt man von der Sperre nur im
+	# F3-Debug-Overlay, das im normalen Spiel aus ist.
+	ui_stamina_bar.modulate = STAMINA_BAR_COLOR_LOCKED if player.stamina_locked else STAMINA_BAR_COLOR_NORMAL
 
 func setup_ui():
 	ui_canvas = CanvasLayer.new()
@@ -724,6 +738,9 @@ func setup_ui():
 	ui_progress.size = Vector2(320, 18)
 	ui_progress.show_percentage = false
 	ui_progress.value = 0
+	# Gold wie ui_level_label, damit der XP-Balken auf den ersten Blick vom Ausdauerbalken
+	# darunter unterscheidbar ist (siehe STAMINA_BAR_COLOR_* an update_stamina_bar()).
+	ui_progress.modulate = Color(1.0, 0.85, 0.3)
 	ui_canvas.add_child(ui_progress)
 
 	ui_tips = Label.new()
@@ -743,6 +760,7 @@ func setup_ui():
 	ui_stamina_bar.show_percentage = false
 	ui_stamina_bar.value = 100
 	ui_stamina_bar.visible = false
+	ui_stamina_bar.modulate = STAMINA_BAR_COLOR_NORMAL
 	ui_canvas.add_child(ui_stamina_bar)
 
 	ui_shop_prompt = Label.new()
