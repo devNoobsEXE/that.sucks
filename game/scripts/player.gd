@@ -41,12 +41,14 @@ const CROUCH_CAMERA_LERP_SPEED = 20.0
 const CROUCH_BOB_FREQUENCY_FACTOR = 0.5
 const CROUCH_BOB_AMPLITUDE_FACTOR = 0.5
 
-# Höhe, auf die die Kapsel beim Ducken schrumpft, plus der Versatz nach unten, der die
-# Unterkante am Boden hält (siehe update_crouch_collision()). Ohne den Versatz schrumpft die
-# Kapsel symmetrisch um ihre Mitte, die Unterkante hebt sich um die halbe Höhendifferenz an -
-# der Spieler würde beim Ducken kurz über dem Boden schweben.
+# Höhe, auf die die Kapsel beim Ducken schrumpft. Der Versatz nach unten, der die Unterkante
+# am Boden hält, wird in update_crouch_collision() aus dieser Höhe und der Stehhöhe
+# hergeleitet statt als eigene Konstante hingeschrieben - er ist exakt die halbe
+# Höhendifferenz (Godot schrumpft die Kapsel sonst symmetrisch um ihre Mitte, die Unterkante
+# hebt sich um die halbe Differenz an, der Spieler würde beim Ducken kurz über dem Boden
+# schweben). Eine separate Konstante hätte diese Abhängigkeit verdeckt und wäre bei einer
+# Änderung von CROUCH_CAPSULE_HEIGHT stillschweigend falsch geworden.
 const CROUCH_CAPSULE_HEIGHT = 0.9
-const CROUCH_SHAPE_OFFSET_Y = -0.25
 
 @onready var camera = $Camera3D
 @onready var pickup_area = $PickupArea
@@ -183,7 +185,17 @@ func _physics_process(delta):
 		crouch_key_held = Input.is_key_pressed(KEY_CTRL)
 
 	is_crouching = crouch_key_held
-	update_stamina(delta, sprint_key_held, direction.length() > 0, was_on_floor)
+
+	# Sprint-Zustand für Tempo (und Animation): Taste gehalten + Bewegungswunsch + nicht
+	# gesperrt - bewusst OHNE on_floor. Ein Sprint, der in der Luft gratis ist, macht
+	# Springen zum Kosten-Halbierer (Hüpf-Exploit); ein Sprint, der in der Luft das Tempo
+	# verliert, lässt es beim Sprintsprung mitten in der Flugbahn einbrechen und beim
+	# Aufsetzen zurückschnappen (is_on_floor() flackert an Hügelkanten zusätzlich bei
+	# Sprinttempo). Muss VOR move_and_slide() stehen, weil current_speed daraus die
+	# velocity setzt, die move_and_slide() erst verarbeitet - die Ausdauerkosten dagegen
+	# brauchen das Ergebnis von move_and_slide() und werden deshalb weiter unten,
+	# nach dem Aufruf, verbucht (siehe update_stamina()).
+	is_sprinting = sprint_key_held and direction.length() > 0 and not stamina_locked
 
 	var current_speed = SPEED * speed_multiplier
 	if is_sprinting:
@@ -200,6 +212,12 @@ func _physics_process(delta):
 
 	move_and_slide()
 
+	# Erst jetzt steht fest, ob der Sprintwunsch von oben auch zu echtem Vorankommen
+	# geführt hat - Shift+W gegen eine Hauswand oder die Zaunbarriere kostet damit nichts
+	# mehr, obwohl 0 m/s Fortschritt herauskommen.
+	var actually_moving = Vector2(velocity.x, velocity.z).length() > 0.01
+	update_stamina(delta, sprint_key_held, actually_moving)
+
 	var is_moving = direction.length() > 0 and is_on_floor()
 	update_camera_height(delta)
 	update_camera(delta, is_moving)
@@ -208,20 +226,32 @@ func _physics_process(delta):
 
 	pickup_area.global_position = global_position
 
-## Sprint kostet Ausdauer, aber nur beim tatsächlichen Sprinten (Taste gehalten, Spieler
-## bewegt sich wirklich, steht am Boden) - im Stehen die Taste halten oder in der Luft
-## sprinten kostet nichts. Regeneration setzt erst STAMINA_REGEN_DELAY nach dem Loslassen
-## der Taste ein, und bei leerem Vorrat gibt's Zwangs-Gehen, bis STAMINA_SPRINT_UNLOCK_RATIO
-## wieder erreicht ist.
-func update_stamina(delta: float, sprint_key_held: bool, wants_to_move: bool, on_floor: bool):
-	var actually_sprinting = sprint_key_held and wants_to_move and on_floor and not stamina_locked
+## Ausdauerkosten hängen an der tatsächlichen waagerechten Bewegung NACH move_and_slide(),
+## nicht am Eingabewunsch davor (siehe Aufruf in _physics_process()) - im Stehen die Taste
+## halten oder gegen eine Wand sprinten kostet damit nichts. Für die Tempoberechnung zählt
+## weiterhin der Eingabewunsch (is_sprinting, weiter oben gesetzt); zwei getrennte Signale
+## für denselben Tastendruck, weil das eine vor, das andere erst nach move_and_slide()
+## feststeht. Bewusst OHNE on_floor-Bedingung, siehe Kommentar an is_sprinting oben - wer im
+## Sprung sprintet, zahlt weiter dafür. Regeneration setzt erst STAMINA_REGEN_DELAY nach dem
+## Ende des Verbrauchs ein, und bei leerem Vorrat gibt's Zwangs-Gehen, bis
+## STAMINA_SPRINT_UNLOCK_RATIO wieder erreicht ist.
+func update_stamina(delta: float, sprint_key_held: bool, actually_moving: bool):
+	var draining = sprint_key_held and actually_moving and not stamina_locked
 
-	if sprint_key_held:
+	# Der Regenerations-Timer darf nur laufen, solange auch wirklich verbraucht wird - nicht
+	# schon, wenn die Taste nur gehalten wird. Sonst hält eine dauerhaft gedrückte Shift-Taste
+	# bei leerem Vorrat (stamina_locked, draining also false) den Timer für immer auf
+	# STAMINA_REGEN_DELAY fest, weil sprint_key_held weiterhin true ist - die Regeneration
+	# griffe nie, das Zwangs-Gehen wäre dauerhaft statt nur ein Zyklus (regenerieren bis 25%,
+	# kurz sprinten, wieder gesperrt). Das Stotter-Sprinten, gegen das
+	# STAMINA_SPRINT_UNLOCK_RATIO weiter unten gebaut ist, flackert pro Frame; dieser Zyklus
+	# hier läuft über Sekunden - beides unterschiedliche Probleme, beide gewollt gelöst.
+	if draining:
 		stamina_regen_delay_timer = STAMINA_REGEN_DELAY
 	else:
 		stamina_regen_delay_timer = max(stamina_regen_delay_timer - delta, 0.0)
 
-	if actually_sprinting:
+	if draining:
 		stamina = max(stamina - STAMINA_DRAIN_PER_SECOND * delta, 0.0)
 	elif stamina_regen_delay_timer <= 0.0:
 		stamina = min(stamina + STAMINA_REGEN_PER_SECOND * delta, STAMINA_MAX)
@@ -231,15 +261,25 @@ func update_stamina(delta: float, sprint_key_held: bool, wants_to_move: bool, on
 	elif stamina_locked and stamina >= STAMINA_MAX * STAMINA_SPRINT_UNLOCK_RATIO:
 		stamina_locked = false
 
-	is_sprinting = actually_sprinting
-
 ## Passt die Spielerkapsel ans Ducken an, siehe Kommentar an CROUCH_CAPSULE_HEIGHT.
 func update_crouch_collision():
 	if not (collision_shape.shape is CapsuleShape3D):
 		return
+	# standing_capsule_height wird in _ready() aus der von main.gd:setup_player() gesetzten
+	# Form gelesen und ist nur 0.0, wenn diese Zuweisung fehlschlägt oder die Reihenfolge
+	# dort verändert wurde (siehe Kommentar dort). Ohne diesen Ausstieg würde hier jeden
+	# Frame ungeprüft eine Kapselhöhe von 0 geschrieben - der Spieler stünde ohne Kollision
+	# da, und weil der Wert laufend neu gesetzt wird, hilft auch kein späteres Korrigieren.
+	if standing_capsule_height <= 0.0:
+		return
 	if is_crouching:
 		collision_shape.shape.height = CROUCH_CAPSULE_HEIGHT
-		collision_shape.position.y = standing_shape_offset_y + CROUCH_SHAPE_OFFSET_Y
+		# Halbe Höhendifferenz nach unten, damit die Unterkante am Boden bleibt statt sich
+		# beim Schrumpfen um die Kapselmitte anzuheben - siehe Kommentar an
+		# CROUCH_CAPSULE_HEIGHT. Godot klemmt CapsuleShape3D.height zudem stillschweigend auf
+		# mindestens 2 * radius (hier 0.64) - ein Duckwert darunter würde diese Rechnung
+		# unsichtbar verfälschen.
+		collision_shape.position.y = standing_shape_offset_y + (standing_capsule_height - CROUCH_CAPSULE_HEIGHT) * -0.5
 	else:
 		collision_shape.shape.height = standing_capsule_height
 		collision_shape.position.y = standing_shape_offset_y
