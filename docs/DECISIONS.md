@@ -9,6 +9,59 @@ Offene, noch nicht entschiedene Fragen stehen dagegen in [TASKS.md](TASKS.md).
 
 ---
 
+## 2026-09-19 — Zielgruppe ist 16–18+, nicht Kinder
+
+Aus dem Playtest mit dem Bruder. Die kindliche Low-Poly-Optik bleibt, ist aber **kein
+Hinweis auf die Zielgruppe** — sie ist der Kontrast, aus dem die Satire lebt.
+
+**Warum:** Umweltverschmutzung als Witz funktioniert erst, wenn das Publikum den Zynismus
+als Zynismus liest. Ein Kind liest „Macht doch eh wer weg." als Anleitung, nicht als Spott.
+Die harmlose Optik ist dann nicht das Problem, sondern das Mittel: sie macht die Diskrepanz
+zwischen Bild und Thema erst sichtbar.
+
+**Folge:** Der Ton darf schärfer sein als die Grafik vermuten lässt — die Wegwerf-Sprüche
+sind der Maßstab, nach oben offen. Ausdrücklich **keine** Altersfreigabe: veröffentlicht
+wird nichts (GDD, Abschnitt 7), das hier ist eine Gestaltungsvorgabe. Steht jetzt im GDD,
+Abschnitt 6.
+
+## 2026-09-19 — „Kein Idle-Game" bleibt, die Idle-Ideen werden umgeformt
+
+Aus dem Playtest kamen zwei Vorschläge: **Mülleimer, die X Müll pro Minute automatisch
+sammeln**, und **Leute rekrutieren, die selbst Müll wegbringen**. Beide stehen gegen die
+Kernentscheidung vom selben Tag („kein Idle-Game, keine Automatisierung, kein Fortschritt
+ohne Anwesenheit"). Der Nutzer hat die Kernentscheidung **bestätigt** und die Ideen
+umgeformt statt sie zu verwerfen.
+
+- **Mülleimer** wird ein **Ort**, kein Automat: ein Grund zurückzukehren, und ein sichtbares
+  Zeichen, dass eine Zone gekippt ist — wo ein Eimer steht, liegt weniger herum, weil die
+  Passanten ihn benutzen.
+- **Rekrutierte Leute** räumen nicht für den Spieler ab. Sie sind die **Folge** der
+  Sauberkeit: wer eine Zone sauber hat, zieht Leute an, die mitmachen statt wegzuwerfen.
+
+**Warum nicht gekippt:** Automatisches Sammeln nimmt dem Laufen die Aufgabe, und Laufen ist
+der Kern (GDD, Abschnitt 1). Eine Einkommensrate pro Minute belohnt Warten statt Neugier —
+danach müssten auch die Shop-Upgrades neu gedacht werden, die laut GDD auf **Reichweite und
+Zugang** zahlen. Der Bruch wäre größer als der Gewinn.
+
+**Beide Ideen zahlen umgeformt auf Aufgabe 3 ein** („Sauberkeit verändert die Welt") statt
+auf eine Wirtschaft. Die ⚠️-Markierung am Mülleimer-Eintrag in
+[TASKS.md](TASKS.md) ist damit aufgelöst.
+
+## 2026-09-19 — Gewalt gegen Umweltverschmutzer ist geparkt, nicht verworfen
+
+Playtest-Idee: Umweltverschmutzer verprügeln, ein Schlägertrupp als Ventil, wenn Passanten
+dumme Sprüche machen. Entscheidung: **parken** — die Idee bleibt notiert, gebaut wird
+nichts.
+
+**Warum nicht jetzt:** Das GDD trägt die Satire über Kommentare, nicht über Handlung. Ein
+Kampfsystem ist ein eigenes System (Treffererkennung, NPC-Reaktionen, Folgen für die Welt)
+und würde die vier nächsten Aufgaben nach hinten schieben. Es verschiebt außerdem den Ton
+spürbar — das ist eine GDD-Entscheidung, keine Nebenbei-Funktion.
+
+**Warum nicht verworfen:** Der zynische Humor ist ausdrücklich erlaubt, und die Idee passt
+zur Zielgruppe (siehe oben). Die Charaktermodelle könnten es sogar schon:
+`attack-melee-right/left` und `attack-kick-right/left` liegen unter den 32 Animationen.
+
 ## 2026-09-19 — Alles Ungenutzte ist aus dem Projekt raus (105 MB)
 
 Auf ausdrückliche Anweisung des Nutzers: „alles ungenutzte raus".

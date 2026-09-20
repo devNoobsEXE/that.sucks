@@ -274,6 +274,18 @@ in Reichweite — was gewinnt?
 was da ist — Kenney-Low-Poly, weil es vorhanden und stimmig ist. Der endgültige Look
 wird später entschieden.
 
+### Zielgruppe: 16–18+, nicht Kinder
+
+**Entschieden am 2026-09-19** (Playtest mit dem Bruder). Die kindliche Grafik ist kein
+Hinweis auf die Zielgruppe, sondern der **Kontrast**, aus dem die Satire lebt: harmlose
+Klötzchenwelt, erwachsenes Thema. Umweltverschmutzung als Witz funktioniert erst, wenn das
+Publikum den Zynismus als Zynismus liest — ein Kind liest die Passanten-Sprüche als
+Anleitung, nicht als Spott.
+
+**Folge für die Arbeit:** Der Ton darf schärfer sein, als die Optik vermuten lässt — die
+Wegwerf-Sprüche sind der Maßstab. Das ist **keine Altersfreigabe** (die Studie wird nicht
+veröffentlicht, siehe Abschnitt 7), sondern eine Gestaltungsvorgabe.
+
 **Für Agenten heißt das:** weiter im vorhandenen Stil arbeiten, damit nichts herausfällt.
 Aber **keine Grundsatzentscheidung über den Look treffen** und keine Assets beschaffen,
 die eine Richtung festlegen würden. Wenn eine Stilfrage aufkommt: fragen.

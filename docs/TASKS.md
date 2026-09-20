@@ -102,18 +102,68 @@ Maßstab für alles hier: *Macht das Erkunden dadurch besser?* (GDD, Abschnitt 7
 
 ---
 
+## Aus dem Playtest mit dem Bruder (2026-09-19)
+
+Zwei Leute haben gespielt. Jeder Befund unten ist gegen den Code geprüft und hat eine
+nachgewiesene Ursache — keine Vermutung. **Die Reihenfolge ist mein Vorschlag, nicht deine
+Festlegung.** UI-Größe und der Müll-Ursprung sind schon abgearbeitet und stehen deshalb
+nicht mehr hier.
+
+- [ ] **Passanten laufen durch den Shop und durch alles andere** — sie bewegen sich per
+      `position +=` **ohne Physik** (`update_walking_npcs`, ≈ `main.gd:1394`). Die Kapsel aus
+      `add_capsule_collision()` blockt nur den Spieler; der Passant selbst spürt nichts.
+      Derselbe Fallstrick wie „Tiere laufen durch Bäume" in CLAUDE.md, nur für Passanten.
+      Zwei Wege: eine Ausweichkraft wie bei den Tieren, oder Routen, die nie durch ein
+      Gebäude führen. Ersteres ist ehrlicher, Letzteres billiger.
+
+- [ ] **Man rutscht durch Bäume und Häuser** — `spawn_model()` gibt jedem Modell Kollision
+      per `create_trimesh_collision()` (≈ `main.gd:2289`), also **konkave Dreiecksnetze**.
+      Beim Baum ist die ganze Blätterkrone Kollision, und zwar als dünne Haut. Für einen
+      `CharacterBody3D` bei 8–11 m/s der schlechteste Fall: man schiebt sich durch Lücken
+      und wird wieder herausgedrückt. Einfache Formen wären robuster — Zylinder für den
+      Stamm, Box fürs Haus. **Vorsicht:** Die Tiere weichen Bäumen über eine eigene Kraft
+      aus, nicht über Kollision; wer die Formen tauscht, muss dort nachsehen.
+
+- [ ] **Alle 17 Passanten pendeln auf einer festen Strecke** — jeder hängt an genau einer
+      der `walking_routes` und läuft sie endlos hin und her (≈ `main.gd:1382`); der äußere
+      Ring ist ein echter Kreis. Kein Routenwechsel, kein Ziel, kein Grund irgendwohin zu
+      gehen. Gehört mit „NPCs gehören zu einem Ort" (Mittelfristig) zusammen gedacht.
+
+- [ ] **Kamera sitzt über dem Schädel** — nachgerechnet: Auge bei 1,55 m über dem Boden,
+      Figur 1,40 m hoch, also **15 cm darüber**; geduckt sind es 30 cm (eigener Eintrag
+      unter Mittelfristig). Der `reviewer` hatte es gefunden, ich hatte es als folgenlos
+      zurückgestellt, der Playtest sagt: nicht folgenlos. `CAMERA_BASE_HEIGHT` müsste
+      Richtung 0,6 statt 0,85 — **vorher die echte Modellhöhe messen**, nicht schätzen.
+
+- [ ] **Charaktergrößen wirken inkonsistent** — `CHARACTER_SCALE = 2.0` gilt für alle
+      Figuren, `PLAYER_CAPSULE_HEIGHT = 1.4` nur für den Spieler. Ob Spieler, Passanten,
+      Verkäufer und Einsiedler zueinander passen, ist nie gemessen worden. Messen, dann
+      entscheiden — hängt direkt am Punkt darüber.
+
+- [ ] **Pickup- und Levelup-Sound sind synthetisierte Töne** — `create_pickup_sound()` und
+      `create_levelup_sound()` (≈ `main.gd:505`) erzeugen sie zur Laufzeit als
+      `AudioStreamWAV`. Das ist der „8-Bit-Platzhalter" aus dem Playtest, wörtlich. Es gibt
+      nichts zu ersetzen, es muss beschafft werden — braucht eine CC0-Quelle und damit die
+      Asset-Entscheidung. Mit „Hintergrundmusik / Ambiente-Sound" (Mittelfristig) zusammen.
+
+- [ ] **Hügel-Geometrie wirkt „weird"** — deckt sich mit dem älteren Punkt „Hügel
+      dynamischer" unter *Später*. Zwei unabhängige Rückmeldungen zum selben Ding heben die
+      Dringlichkeit.
+
+---
+
 ## Später, aber schon ausformuliert
 
 Stand vor dem Konzept-Interview. Nicht vergessen, aber auch nicht vorziehen.
 
-- [ ] ⚠️ **Mülleimer-System** — kaufbar im Shop (neues Item), mit `F` platzierbar (begrenzte
-      Anzahl gleichzeitig, z. B. 3). Zieht Müll in der Nähe automatisch an (wie der
-      Magnet-Radius, aber stationär) und sammelt in einem eigenen Zwischenzähler. Läuft
-      man mit `F` wieder heran, wird er geleert — Inhalt wandert in `cigarette_collected`.
-      Eine kleine eigene Wirtschaft zusätzlich zum reinen Einsammeln.
-      **⚠️ Konflikt:** stationäres Automatisch-Einsammeln ist genau der Idle-Mechanismus,
-      den das GDD ausschließt. Erst klären, ob der Mülleimer anders gedacht werden kann
-      (z. B. als Grund, an einen Ort zurückzukehren) oder ganz entfällt.
+- [ ] **Mülleimer als Ort, nicht als Automat** — ursprünglich als Idle-Sammler gedacht
+      (stationärer Magnet mit eigenem Zwischenzähler). **Entschieden am 2026-09-19:** Die
+      Entscheidung „kein Idle-Game" bleibt, der Mülleimer wird umgeformt — er sammelt
+      nichts von allein. Er ist ein **Grund, an einen Ort zurückzukehren**, und ein
+      sichtbares Zeichen, dass eine Zone gekippt ist: wo ein Eimer steht, liegt weniger
+      herum, weil die Passanten ihn benutzen. Das zahlt auf „Sauberkeit verändert die Welt"
+      (Aufgabe 3) ein statt auf eine Einkommensrate. Begründung in
+      [DECISIONS.md](DECISIONS.md).
 
 - [ ] **Organischere, verschlungenere Wege** — Wege bestehen aktuell aus quadratischen
       Einzelkacheln (`PATCH_DIRT_MODEL`) und wirken dadurch wie ein Blocksystem. Für
@@ -123,11 +173,14 @@ Stand vor dem Konzept-Interview. Nicht vergessen, aber auch nicht vorziehen.
       mit den bisherigen Bausteinen nicht nachrüstbar.
 
 - [ ] **Hütten mit echten Wänden statt offener „Outposts"** — `BUILDING_STRUCTURE` /
-      `PLATFORM` / `ROOF` sind offene Gerüstmodelle. Nutzeridee: Wände aus Grundkörpern
-      (Box-Meshes) selbst zusammensetzen, ähnlich wie beim Zaun-Fix. Setzt eine Vermessung
-      der `BUILDING_STRUCTURE_MODEL`-Geometrie voraus (Pfostenpositionen), um die
-      Wandflächen richtig zwischen die Stützen zu setzen. Alternative: passende Wandmodule
-      aus einem anderen Pack suchen → hängt an der Asset-Entscheidung unten.
+      `PLATFORM` / `ROOF` sind offene Gerüstmodelle.
+      **Asset-Frage beantwortet (2026-09-19):** Es braucht **keine neuen Assets**. Im
+      Mini-Market-Pack liegen `wall.glb`, `wall-corner.glb`, `wall-door-rotate.glb` und
+      `wall-window.glb`, dazu `floor.glb` und `column.glb`. Vorbehalt: das sind Laden-Wände,
+      die Hütten kommen aus dem Forest-Pack — ob die Stile zusammenpassen, entscheidet erst
+      der Blick im Spiel. Maße aus den GLB-Daten messen, nicht schätzen (auch die
+      Pfostenpositionen von `BUILDING_STRUCTURE_MODEL`, damit die Wände zwischen die Stützen
+      passen). Fallback bleibt: Wände aus Box-Meshes selbst zusammensetzen wie beim Zaun-Fix.
 
 - [ ] **Hügel dynamischer** — Feedback war „muss viel dynamischer sein". Inzwischen sind es
       mehrere kleinere Hügel mit geglätteten Normalen; ob das reicht, muss erst im Spiel
@@ -139,6 +192,14 @@ Stand vor dem Konzept-Interview. Nicht vergessen, aber auch nicht vorziehen.
 
 Nicht anfangen, bevor der Nutzer entschieden hat. Ergebnis gehört nach
 [DECISIONS.md](DECISIONS.md).
+
+- [ ] **Geparkt: Umweltverschmutzer verprügeln / Schlägertrupp** — Playtest-Idee als Ventil
+      („zynischer Humor erlaubt"). **Am 2026-09-19 geparkt — nicht verworfen, aber auch
+      nicht gebaut.** Das GDD trägt die Satire bisher rein über Kommentare; ein Kampfsystem
+      ist ein eigenes System (Treffererkennung, NPC-Reaktionen, Folgen) und verschiebt den
+      Ton des Spiels spürbar. Die Modelle könnten es: `attack-melee-right/left` und
+      `attack-kick-right/left` sind unter den 32 Animationen. Wenn es kommt, gehört es als
+      Entscheidung ins GDD, nicht als Nebenbei-Feature.
 
 - [ ] **Automatisches vs. manuelles Sammeln** — aktuell sammelt man beim Vorbeilaufen
       automatisch ein. Idee aus dem Brainstorming: am Anfang muss man wirklich
@@ -156,6 +217,9 @@ Nicht anfangen, bevor der Nutzer entschieden hat. Ergebnis gehört nach
       transportieren statt über Textwände. Bisher ist davon **nichts angelegt** — NPCs
       laufen nur Wege ab. Braucht eine Grundsatzentscheidung: Sprechblasen im
       Vorbeigehen? Dialog auf `F`? Nur der Einsiedler und der Verkäufer, oder alle?
+      **Erste konkrete Antwort aus dem Playtest (2026-09-19):** ein **Story-NPC am
+      Outpost**, der Geschichten erzählt. Das wäre „nur einzelne Figuren" statt „alle" —
+      und es gäbe dem Outpost einen Grund, außer dass er da ist.
 
 - [ ] **Asset-Quellen jenseits Kenney.nl** — für Trage-Gegenstände (Mülleimer, Werkzeug),
       ein detaillierteres Zigarettenstummel-Modell, ein richtiges Schild/Ladentisch und
@@ -168,6 +232,16 @@ Nicht anfangen, bevor der Nutzer entschieden hat. Ergebnis gehört nach
 
 Größere, aber klar umrissene Bausteine.
 
+- [ ] **Leute rekrutieren — als Zeichen, nicht als Arbeitskraft.** Playtest-Idee war:
+      Rekrutierte bringen selbst Müll weg. Das ist Automatisierung und damit ausgeschlossen
+      ([DECISIONS.md](DECISIONS.md), 2026-09-19). Umgeformt: Wer eine Zone sauber hat, zieht
+      Leute an, die **mitmachen statt wegwerfen** — sie sind die sichtbare Folge der
+      Sauberkeit, kein Einkommen. Gehört zu Aufgabe 3.
+- [ ] **Zufallsevent: Zigarette entzündet einen Baum, NPCs bilden eine Löschkette.**
+      Playtest-Idee, ungefähr alle 30 Minuten. Passt zu „die Welt reagiert" und erzählt die
+      Folge des Wegwerfens ohne ein Wort Text. Braucht: Auslöser am liegenden Müll,
+      Brand-Zustand am Baum, ein Kettenverhalten der NPCs (die laufen bisher nur Routen ab)
+      und einen Endzustand. Eigenes System, nichts für nebenbei.
 - [ ] NPCs „gehören" zu einem Ort: fest zu einer Hütte, laufen ab und zu zu einem Ziel,
       bleiben kurz und kehren zurück. Der Baustein „Pause an Wegenden" existiert schon.
 - [ ] Kollisionsprüfung für Bäume/Hütten/Shop-Deko **gegeneinander** — aktuell wird nur
@@ -233,6 +307,11 @@ Größere, aber klar umrissene Bausteine.
 
 Gebaut, aber im laufenden Spiel noch nicht angesehen. Beim nächsten Playtest gezielt
 gegenchecken — der `playtest`-Agent arbeitet diese Liste ab.
+
+- [ ] **Charakterwechsel** — im Playtest berichtet: „im Preview-Build noch nicht nutzbar".
+      Der Knopf „🧍 Charakter wählen" existiert im Startmenü **und** in den Einstellungen
+      (`open_character_select`). Nachsehen, was genau nicht ging: Knopf ohne Wirkung, Panel
+      öffnet sich nicht, oder greift der Wechsel erst nach einem Neustart?
 
 - [ ] **Die 16 neuen Wegwerf-Sprüche** (Branch `feature/wegwerf-spruche-fieser`) — gezielt
       hinhören: Sitzt der Ton, oder kippt einer der spitzeren Sätze ins Gehässige statt ins
