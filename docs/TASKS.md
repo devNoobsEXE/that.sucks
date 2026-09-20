@@ -45,14 +45,38 @@ Siehe Abschnitt *Ungeprüft*.
 - [x] **Laufschuhe von +50 % auf +20 %** — `speed_multiplier` 1,5 → 1,2, Shop-Text
       mitgezogen. Grundtempo `SPEED = 8.0` unangetastet.
 
-**Dabei entstanden, noch offen:**
+**Dabei entstanden:**
 
-- [ ] **Das Einstellungsmenü ist bei 200 % UI-Größe randvoll** — 535 von 540 verfügbaren
-      Einheiten hoch (gemessen). Es passt, aber **jede weitere Zeile dort sprengt es**. Wer
-      dort etwas ergänzt, braucht vorher einen `ScrollContainer`.
+- [x] **Das Einstellungsmenü war bei 200 % UI-Größe randvoll** — 535 von 540 Einheiten.
+      Erledigt durch die Tabs weiter unten: mit `ScrollContainer` je Tab steht das Panel
+      wieder fest bei 500, der nächste Eintrag scrollt statt zu sprengen.
 - [ ] **Die rote Färbung des Ausdauerbalkens im Zwangs-Gehen erklärt sich nicht selbst** —
-      ein Zusatz wie „Ausdauer (Zwangs-Gehen)" wäre möglich, ist aber eine Textentscheidung
-      des Nutzers und wurde deshalb nicht einfach gebaut.
+      seit die Beschriftung wieder draußen ist, gibt es gar keinen Text mehr, an dem man es
+      erklären könnte. Offen bleibt, ob das überhaupt stört; erst im Spiel zu beurteilen.
+
+---
+
+## Zweiter Durchgang am 2026-09-20 — Sprung, Tempo, Steuerung
+
+Direkt aus der Rückmeldung des Nutzers, derselbe Branch. ⚠️ **Rein rechnerisch geprüft** —
+Syntax, Headless-Lauf, Simulation der Sprungbahn bei 60 Hz und Messungen am laufenden
+Szenenbaum sind sauber, gespielt hat es niemand.
+
+- [x] **Sprung war zu schwebend** — Aufstieg von 0,500 s auf **0,250 s** halbiert, die
+      Sprunghöhe bleibt bei 1,19 m (Absprung 5,0 → 10,0 **und** Schwerkraft ×4; eines von
+      beiden allein verschiebt zwangsläufig die Höhe). Die Sprunganimation läuft mit
+      doppeltem Tempo, sonst bricht die 0,50 s lange Geste im 0,25 s kurzen Aufstieg ab.
+- [x] **Fallen war danach zu schnell** — Schwerkraft ist getrennt: aufwärts ×4, abwärts ×2.
+      Abstieg **0,350 s** (vorher 0,517 s), Flugzeit gesamt 0,600 s statt 1,017 s. Gilt auch
+      für Stürze ohne Absprung: aus 3 m 0,553 s.
+- [x] **Grundtempo gedrosselt** — `SPEED` 8.0 → **6.0** (−25 %), vom Nutzer aus drei
+      angebotenen Stufen gewählt. Sprint und Laufschuhe stapeln unverändert darauf.
+- [x] **Beschriftung „Ausdauer" wieder entfernt** — auf Wunsch. Der Balken rückt in die
+      Lücke der Hinweiszeile, direkt unter den XP-Balken.
+- [x] **Steuerungs-Hinweiszeile aus dem HUD entfernt, dafür ein Tab „Steuerung"** im
+      Einstellungsmenü. Erreichbar auch vom Startbildschirm, bevor man losläuft. Die neun
+      Belegungen stehen als `CONTROL_BINDINGS` an einer Stelle — Quelle und Platz für die
+      spätere freie Tastenbelegung.
 
 ---
 
@@ -312,7 +336,13 @@ Größere, aber klar umrissene Bausteine.
 - [ ] Tutorial-Hinweise beim ersten Mal, mit Skip-Button.
 - [ ] Hintergrundmusik / Ambiente-Sound (Wind, Atmosphäre) — aktuell nur Pickup- und
       Level-up-Effekte.
-- [ ] Tastenbelegung im Einstellungsmenü änderbar machen.
+- [ ] Tastenbelegung im Einstellungsmenü änderbar machen. **Der Ort steht seit 2026-09-20:**
+      der Tab „Steuerung" zeigt die neun Belegungen bereits an, `CONTROL_BINDINGS` in
+      `main.gd` ist die eine Liste dafür. Was fehlt: Die Tastenabfragen hängen noch fest in
+      `player.gd` (`_physics_process`, `_input`) und in `handle_interaction()` /
+      `handle_escape_key()` — die müssten sich ihren Wert aus der Liste holen, statt ihn zu
+      verdrahten. Godots `InputMap` wäre der saubere Weg, das Spiel fragt bisher aber roh
+      über `Input.is_key_pressed()` ab.
 - [ ] ⚠️ Tiere helfen beim Sammeln: Hund/Katze laufen in einem Radius mit statt stur
       hinterher, sammeln selbst Müll (sichtbar am Tier, bis zu einer Kapazitätsgrenze),
       der Spieler kann es ihnen abnehmen. **Konflikt:** Helfer, die für dich sammeln,
@@ -369,6 +399,15 @@ Größere, aber klar umrissene Bausteine.
 
 Gebaut, aber im laufenden Spiel noch nicht angesehen. Beim nächsten Playtest gezielt
 gegenchecken — der `playtest`-Agent arbeitet diese Liste ab.
+
+- [ ] **Sprung, Grundtempo und der Steuerungs-Tab** (Branch `fix/playtest-ui-und-tempo`) —
+      gezielt ansehen: Fühlt sich der Sprung jetzt richtig an, oder ist der Aufstieg zu
+      abgehackt? Ist der Abstieg mit 0,350 s das richtige Maß, oder darf er noch langsamer?
+      Achtung, derselbe Wert gilt beim Herunterlaufen von Hügeln — dort merkt man ihn ohne
+      Absprung am deutlichsten. Wirkt `SPEED = 6.0` beim Erkunden angenehm oder zäh,
+      besonders mit Laufschuhen und Sprint zusammen? Und: Findet man die Steuerung im Menü,
+      oder fehlt die Hinweiszeile im HUD doch? Sitzt die Tabelle im Tab sauber, auch bei
+      200 % UI-Größe?
 
 - [ ] **UI-Skalierung und die vier Sofort-Punkte** (Branch `fix/playtest-ui-und-tempo`) —
       gezielt ansehen: Ist das HUD auf dem 4K-Schirm jetzt in normaler Größe da, oder ist es
@@ -454,8 +493,9 @@ Offen ist nur:
 
 ```
 main
- └─ fix/playtest-ui-und-tempo   die fünf Sofort-Punkte (UI-Skalierung, Ausdauer-
-                                beschriftung, SHOP-Schild, Laufschuhe)
+ └─ fix/playtest-ui-und-tempo   die fünf Sofort-Punkte (UI-Skalierung, SHOP-Schild,
+                                Laufschuhe) plus den zweiten Durchgang
+                                (Sprung, Grundtempo, Steuerungs-Tab)
 ```
 
 Merges gibt weiterhin ausschließlich der Nutzer frei (Arbeitsregel 2). Der Branch ist per
