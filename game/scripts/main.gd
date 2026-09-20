@@ -2504,13 +2504,9 @@ func setup_shop():
 	spawn_model(BUILDING_STRUCTURE_MODEL, shop_position, SHOP_SCALE, 0.0, true, 0.0)
 	spawn_model(BUILDING_ROOF_MODEL, shop_position, SHOP_SCALE, 0.0, false, STRUCTURE_HEIGHT)
 
-	var shop_label = Label3D.new()
-	shop_label.text = "SHOP"
-	shop_label.position = shop_position + Vector3(0, (STRUCTURE_HEIGHT + 1.3) * SHOP_SCALE, 0)
-	shop_label.font_size = 96
-	shop_label.outline_size = 12
-	shop_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	add_child(shop_label)
+	# Kein schwebendes "SHOP"-Label über dem Dach mehr (Playtest 2026-09-20): Der Laden soll
+	# als Ort gefunden werden, nicht als Menüpunkt angeschrieben sein. Das Brettschild an der
+	# Bude (build_shop_sign()) bleibt - das ist Teil der Welt statt UI im Raum.
 
 	# Verkäufer hinter dem Tresen, dem Spieler zugewandt
 	spawn_npc(shop_position + Vector3(0, 0, -1.2), EMPLOYEE_MODEL, 0.0)
