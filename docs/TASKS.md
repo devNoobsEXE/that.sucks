@@ -9,6 +9,7 @@ eigenen Branch ab, aktualisiert danach diese Datei und committet. Aufgaben unter
 
 Status: `[ ]` offen · `[~]` in Arbeit · `[x]` erledigt ·
 ⚠️ = steht im Verdacht, gegen das Konzept zu arbeiten
+
 **Wer hier frisch einsteigt:** oben *Sofort dran* (freigegeben, aber noch nicht gebaut),
 unten *Stand der Branches* (was gepusht ist und was noch auf einen Merge wartet).
 
