@@ -185,6 +185,12 @@ var escape_was_pressed = false
 # Muss zur echten Startauflösung passen (project.godot [display]), sonst zeigt das
 # Dropdown beim ersten Öffnen etwas anderes an, als tatsächlich eingestellt ist.
 var current_resolution_index = 2
+
+## UI-Größe als feste Stufen statt als freier Regler: content_scale_factor darf beliebige
+## Werte annehmen, aber krumme Zwischenwerte lassen Schrift unscharf werden, weil Godot die
+## Glyphen auf ganze Pixel rundet. Die vier Stufen decken 1080p bis 4K ab.
+const UI_SCALE_OPTIONS = [1.0, 1.25, 1.5, 2.0]
+var current_ui_scale_index = 0
 var path_segments = []
 var walking_routes = []
 var occupied_positions = []
@@ -264,6 +270,9 @@ const LEVEL_TITLES = [
 func _ready():
 	# Vor setup_ui(), damit das Startmenü schon weiß, ob es "Weiterspielen" anbieten kann
 	has_save_file = load_save_data()
+	# Vor setup_ui(), damit Startmenü und HUD gleich in der gespeicherten Größe erscheinen
+	# statt für einen Moment in 100 % aufzublitzen.
+	apply_ui_scale()
 	setup_sounds()
 	setup_sky()
 	setup_ground()
@@ -646,6 +655,9 @@ func load_save_data() -> bool:
 	current_level = int(parsed.get("current_level", 0))
 	selected_character = int(parsed.get("selected_character", 0))
 	value_per_cigarette = int(parsed.get("value_per_cigarette", 1))
+	# clampi(), weil ein von Hand verbogener oder älterer Spielstand sonst mit einem Index
+	# außerhalb von UI_SCALE_OPTIONS beim ersten apply_ui_scale() crashen würde.
+	current_ui_scale_index = clampi(int(parsed.get("ui_scale_index", 0)), 0, UI_SCALE_OPTIONS.size() - 1)
 	pending_bought_flags = parsed.get("shop_items_bought", [])
 	return true
 
@@ -662,6 +674,7 @@ func save_game():
 		"current_level": current_level,
 		"selected_character": selected_character,
 		"value_per_cigarette": value_per_cigarette,
+		"ui_scale_index": current_ui_scale_index,
 		"shop_items_bought": shop_items.map(func(item): return item.bought),
 	}
 	var file = FileAccess.open(SAVE_PATH, FileAccess.WRITE)
@@ -752,10 +765,19 @@ func setup_ui():
 	ui_progress.modulate = Color(1.0, 0.85, 0.3)
 	ui_canvas.add_child(ui_progress)
 
+	# Die Zeile ist gemessene 1180 px breit (Schriftgröße 14, Standardschrift). Bei UI-Größe
+	# 200 % steht nur noch eine Fläche von 960 × 540 Einheiten zur Verfügung - ohne Umbruch
+	# liefe sie rechts aus dem Bild. Deshalb über die volle Breite verankert statt auf eine
+	# feste Position gesetzt, mit Platz für zwei Zeilen (2 × 23 px).
 	ui_tips = Label.new()
 	ui_tips.text = "W/A/S/D Bewegen | Maus Umschauen | Space Springen | Shift Sprinten | Strg Ducken | V Ansicht wechseln | F Interagieren | ESC Menü | F3 Debug-Infos"
 	ui_tips.add_theme_font_size_override("font_size", 14)
-	ui_tips.position = Vector2(30, 145)
+	ui_tips.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	ui_tips.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	ui_tips.offset_left = 30
+	ui_tips.offset_right = -30
+	ui_tips.offset_top = 145
+	ui_tips.offset_bottom = 191
 	var tips_color = Color(0.9, 0.9, 0.9)
 	ui_tips.add_theme_color_override("font_color", tips_color)
 	ui_canvas.add_child(ui_tips)
@@ -764,7 +786,7 @@ func setup_ui():
 	# unsichtbar. Nur sichtbar, wenn der Vorrat nicht voll ist (siehe update_stamina_bar()) -
 	# GDD Abschnitt 7: Erkunden, nicht Zahlen anstarren.
 	ui_stamina_bar = ProgressBar.new()
-	ui_stamina_bar.position = Vector2(30, 172)
+	ui_stamina_bar.position = Vector2(30, 196)
 	ui_stamina_bar.size = Vector2(320, 18)
 	ui_stamina_bar.show_percentage = false
 	ui_stamina_bar.value = 100
@@ -992,6 +1014,13 @@ func build_settings_panel():
 	resolution_select.item_selected.connect(_on_resolution_selected)
 	column.add_child(make_settings_row("Auflösung", resolution_select))
 
+	var ui_scale_select = OptionButton.new()
+	for factor in UI_SCALE_OPTIONS:
+		ui_scale_select.add_item("%d %%" % roundi(factor * 100.0))
+	ui_scale_select.selected = current_ui_scale_index
+	ui_scale_select.item_selected.connect(_on_ui_scale_selected)
+	column.add_child(make_settings_row("UI-Größe", ui_scale_select))
+
 	var fullscreen_check = CheckBox.new()
 	fullscreen_check.text = "aktiviert"
 	fullscreen_check.toggled.connect(_on_fullscreen_toggled)
@@ -1164,6 +1193,16 @@ func _on_resolution_selected(index: int):
 	window.size = res
 	var screen_size = DisplayServer.screen_get_size()
 	window.position = (screen_size - res) / 2
+
+## Skaliert die gesamte CanvasLayer-UI. Wirkt nur, weil window/stretch/mode in
+## project.godot auf "canvas_items" steht - bei "disabled" bliebe der Faktor folgenlos.
+func apply_ui_scale():
+	get_window().content_scale_factor = UI_SCALE_OPTIONS[current_ui_scale_index]
+
+func _on_ui_scale_selected(index: int):
+	current_ui_scale_index = index
+	apply_ui_scale()
+	save_game()
 
 func _on_fullscreen_toggled(enabled: bool):
 	var mode = DisplayServer.WINDOW_MODE_FULLSCREEN if enabled else DisplayServer.WINDOW_MODE_WINDOWED
