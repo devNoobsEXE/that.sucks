@@ -25,15 +25,27 @@ gesamte Liste durchgegangen ist. Wörtliche Zitate unten sind seine.
 Gebaut, auf eigenen Branches, **noch nicht gemergt**. Merges gibt ausschließlich der
 Nutzer frei (Arbeitsregel 2), davor läuft der `reviewer`.
 
-- [~] **Begleittiere streifen frei im Radius mit** (`feature/begleittier-frei-umherstreifen`)
-      — **vom `reviewer` am 2026-09-20 durchfallen lassen, wird nachgebessert.**
-      Gebaut ist: `update_pet_follow()` ruft innerhalb von `PET_FOLLOW_DISTANCE` (6,0 m) die
+- [~] **Begleittiere streifen frei im Radius mit** (`feature/begleittier-frei-umherstreifen`,
+      drei Commits) — **vom `reviewer` durchfallen lassen, nachgebessert, liegt jetzt in der
+      Nachprüfung.**
+      **Die Nachbesserung (2026-09-20):** Hysterese über ein Flag `catching_up` — Aufschließen
+      beginnt bei 6,0 m und endet erst bei `PET_FOLLOW_RESUME_DISTANCE` **3,0 m** (neuer Wert,
+      ebenfalls nur ein Vorschlag); beim Verlassen des Aufschließ-Zweigs werden Zustand und
+      Ziel hart zurückgesetzt, damit kein altes Ziel hinter dem Spieler weiterverfolgt wird.
+      `get_building_avoidance_push()` bekommt die Spielerposition als zweites Argument und
+      klemmt den Sperrradius auf `min(occupied.radius, Abstand des Spielers zum Punkt)` —
+      **wo der Spieler stehen darf, darf auch sein Tier hin.** Der Idle-Zweig setzt jetzt
+      immer die Idle-Animation, und wenn Zielrichtung und Ausweichkraft sich aufheben, wird
+      das Ziel aufgegeben statt bewegungslos weiterzu„laufen". `follow_pet()` setzt beim
+      Rufen aktiv zurück, damit `F` nicht bis zu 6 s wirkungslos bleibt.
+      Der ursprüngliche Stand war: `update_pet_follow()` ruft innerhalb von 6,0 m die
       Wanderlogik auf und verschiebt deren Zonenzentrum jeden Frame auf den Spieler; erst
       beim Sprengen des Radius wird gezielt aufgeschlossen. `PET_FOLLOW_STOP_DISTANCE` ist
       ersatzlos entfallen, neu ist `get_building_avoidance_push()` gegen Häuser/Shop/Teich/
       Gehege.
-      **Vier Befunde, alle am Schreibtisch nachgemessen (60-Hz-Simulation), keine
-      Vermutungen:**
+      **Die vier Befunde, die dazu geführt haben** (alle am Schreibtisch per
+      60-Hz-Simulation nachgemessen, keine Vermutungen — die Nachprüfung läuft mit derselben
+      Methode):
       1. *Schwer:* Das Tier streift **gar nicht frei** — beim Zweigwechsel werden `state`
          und `target` nicht zurückgesetzt, ein altes Wanderziel hinter dem Spieler bleibt
          gültig. Das Tier pendelt zwischen 1,4 und 9,0 m/s und klebt bei **5,9 m** statt bei
