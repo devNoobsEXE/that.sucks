@@ -1,7 +1,31 @@
 extends CharacterBody3D
 
-const SPEED = 8.0
-const JUMP_VELOCITY = 5.0
+# Playtest 2026-09-20: 8.0 ließ die Welt klein wirken, der Nutzer wollte drosseln. 6.0 ist
+# ein Viertel langsamer; Sprint (1,4) und Laufschuhe (1,2) stapeln weiterhin darauf.
+const SPEED = 6.0
+
+## Sprung: Der Nutzer wollte die Flugzeit halbiert (vorher 1,02 s - das fühlte sich schwebend
+## an), die Sprunghöhe von 1,28 m aber behalten. Beides zusammen geht nur, wenn Absprung UND
+## Schwerkraft steigen: Flugzeit = 2·v/g, Höhe = v²/(2·g). Wer v verdoppelt und g
+## vervierfacht, halbiert die Zeit bei gleicher Höhe - nachgerechnet: 2·10/39,2 = 0,51 s und
+## 10²/(2·39,2) = 1,28 m. Wer hier einen der beiden Werte allein anfasst, verschiebt
+## zwangsläufig auch den anderen.
+const JUMP_VELOCITY = 10.0
+## Eigene Schwerkraft nur für den Spieler statt physics/3d/default_gravity im Projekt
+## anzufassen - die gilt für jeden künftigen RigidBody (fallender Müll, Ragdolls, was auch
+## immer noch kommt), und der soll nicht mitschweren, nur weil der Sprung knackiger werden
+## sollte.
+##
+## Auf- und Abstieg haben bewusst UNTERSCHIEDLICHE Werte. Der Nutzer wollte nach dem ersten
+## Blick den schnellen Aufstieg behalten, aber langsamer fallen ("das Hochspringen ist gut,
+## runterfallen etwas langsamer"). Das ist die Umkehrung des üblichen Kniffs, bei dem Figuren
+## schneller fallen als sie steigen - hier ist es Absicht, nicht ein vertauschtes
+## Vorzeichen. Nachgerechnet: Aufstieg 10/39,2 = 0,255 s auf 1,276 m, Abstieg
+## √(2·1,276/19,6) = 0,361 s, zusammen 0,616 s statt der ursprünglichen 1,02 s.
+## Der Abstiegswert gilt auch fürs Herunterfallen von Hügeln und Kanten - dort merkt man ihn
+## am deutlichsten, weil kein Absprung davor liegt.
+const GRAVITY_MULTIPLIER_RISING = 4.0
+const GRAVITY_MULTIPLIER_FALLING = 2.0
 
 var mouse_sensitivity = 0.003
 const BOB_FREQUENCY = 7.0
@@ -77,6 +101,14 @@ var is_crouching = false
 
 const LOOPING_ANIMATIONS = ["idle", "walk", "sprint", "fall", "crouch"]
 
+## Die Sprunggeste ist im Modell 0,50 s lang, die Fallschleife 0,33 s (aus den GLB-Daten
+## gelesen, nicht geschätzt). Der Aufstieg dauert nur noch 0,255 s - die Geste käme also
+## nur zur Hälfte, bevor der Zustand nach "fall" wechselt. Doppeltes Abspieltempo bringt sie
+## wieder zur Deckung mit der Flugbahn. Die Fallschleife bleibt bei einfachem Tempo: Sie
+## läuft in 0,333 s einmal durch und der Abstieg dauert 0,361 s - das passt von selbst,
+## und beim längeren Fall von einem Hügel wiederholt sie sich, dafür ist sie eine Schleife.
+const ANIMATION_SPEEDS = {"jump": 2.0}
+
 func set_animation_player(player_node: AnimationPlayer):
 	animation_player = player_node
 	# glTF-Animationen laufen standardmäßig einmal durch - Dauerzustände müssen loopen
@@ -91,7 +123,7 @@ func play_character_animation(anim_name: String):
 	if not animation_player.has_animation(anim_name):
 		return
 	current_animation = anim_name
-	animation_player.play(anim_name)
+	animation_player.play(anim_name, -1, ANIMATION_SPEEDS.get(anim_name, 1.0))
 
 ## Einmalige Geste, danach zurück in den Dauerzustand
 func play_pickup_gesture():
@@ -156,7 +188,11 @@ func _physics_process(delta):
 	# weil die Stamina-Logik weiter unten auch wissen muss, ob wir (noch) am Boden waren.
 	var was_on_floor = is_on_floor()
 	if not was_on_floor:
-		velocity.y -= gravity * delta
+		# Am Scheitelpunkt (velocity.y == 0) gilt bereits der Fallwert - der Umschlag liegt
+		# damit genau dort, wo der Aufstieg endet, und nicht einen Frame daneben.
+		var rising = velocity.y > 0.0
+		var multiplier = GRAVITY_MULTIPLIER_RISING if rising else GRAVITY_MULTIPLIER_FALLING
+		velocity.y -= gravity * multiplier * delta
 
 	var direction = Vector3.ZERO
 	var sprint_key_held = false

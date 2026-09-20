@@ -9,6 +9,138 @@ Offene, noch nicht entschiedene Fragen stehen dagegen in [TASKS.md](TASKS.md).
 
 ---
 
+## 2026-09-20 — Sprung: schnell hoch, langsamer runter; Grundtempo auf 6.0
+
+Der Nutzer nach dem ersten Blick: die Flugzeit von 1,02 s fühlte sich schwebend an, sie
+sollte halbiert werden, die Sprunghöhe von 1,28 m aber bleiben. Beides zusammen geht nur
+über **beide** Werte: Flugzeit = 2·v/g, Höhe = v²/(2·g) — wer nur den Absprung anfasst,
+verschiebt zwangsläufig die Höhe, wer nur die Schwerkraft anfasst, ebenso. Also Absprung
+5,0 → **10,0** und Schwerkraft ×4.
+
+Direkt danach die Korrektur: „das Hochspringen ist gut, runterfallen würde ich etwas
+langsamer gestalten". Die Schwerkraft ist deshalb **getrennt** — aufwärts ×4, abwärts ×2.
+Das ist die Umkehrung des üblichen Kniffs, bei dem Spielfiguren schneller fallen als sie
+steigen; hier ist es Absicht und kein vertauschtes Vorzeichen.
+
+Bei 60 Hz simuliert, nicht überschlagen:
+
+| | vorher | jetzt |
+|---|---|---|
+| Aufstieg | 0,500 s | **0,250 s** |
+| Abstieg | 0,517 s | **0,350 s** |
+| Flugzeit gesamt | 1,017 s | **0,600 s** |
+| Sprunghöhe | 1,23 m | 1,19 m |
+| Sturz aus 3 m (ohne Absprung) | 0,782 s | 0,553 s |
+
+**Warum eigene Konstanten statt `physics/3d/default_gravity`:** Die Projekt-Schwerkraft gilt
+für jeden künftigen RigidBody — fallender Müll, Ragdolls, was auch immer noch kommt. Der
+soll nicht mitschweren, nur weil der Sprung knackiger werden sollte.
+
+**Animationstempo:** Die Sprunggeste ist im Modell 0,50 s lang (aus den GLB-Daten gelesen),
+der Aufstieg dauert nur noch 0,25 s — sie läuft deshalb mit doppeltem Tempo, sonst bricht
+sie zur Hälfte ab. Die Fallschleife (0,333 s) bleibt bei einfachem Tempo, sie deckt den
+0,35 s langen Abstieg von selbst ab.
+
+**Grundtempo:** `SPEED` 8.0 → **6.0** (−25 %), auf Wunsch des Nutzers aus drei angebotenen
+Stufen gewählt. Sprint (1,4) und Laufschuhe (1,2) stapeln unverändert darauf: 8,4 bzw. 7,2,
+mit beidem 10,1.
+
+## 2026-09-20 — Steuerung steht im Menü, nicht mehr dauerhaft im HUD
+
+Die Hinweiszeile („W/A/S/D Bewegen | …") stand dauerhaft unten links im Bild und war
+trotzdem nur beim allerersten Blick nützlich. Sie ist raus. Stattdessen hat das
+Einstellungsmenü jetzt **Tabs**: „Allgemein" und „Steuerung".
+
+**Warum Tabs und nicht einfach eine längere Spalte:** Das Menü war mit der UI-Größen-Zeile
+schon 535 von 540 verfügbaren Einheiten hoch (bei UI-Größe 200 %). Mit Tabs und je einem
+`ScrollContainer` steht es wieder fest bei 500 — der nächste Eintrag sprengt es nicht mehr,
+sondern scrollt. Damit ist auch die unter *Sofort dran* notierte Enge erledigt.
+„Weiter spielen" und „Spiel beenden" bleiben bewusst außerhalb der Tabs, die müssen immer
+erreichbar sein.
+
+**Warum das kein Wissensverlust ist:** Der Startbildschirm hat einen Knopf „⚙ Einstellungen",
+die Steuerung ist also erreichbar, **bevor** man überhaupt losläuft — nicht erst, wenn man
+im Spiel ESC findet.
+
+**Vorbereitung für später:** Die neun Belegungen stehen als `CONTROL_BINDINGS` an einer
+Stelle statt in neun einzelnen Labels. Die Tasten selbst hängen weiterhin fest in
+`player.gd` und `handle_interaction()`; sobald sie frei belegbar werden (eigene Aufgabe
+unter *Mittelfristig*), wird diese Liste zur Quelle, und der Tab ist schon der Ort dafür.
+Das steht als Hinweis auch im Tab selbst.
+
+**Nebenbei:** Die Beschriftung „Ausdauer" ist auf Wunsch des Nutzers wieder raus — der
+Balken steht ohne Wort da, dafür jetzt direkt unter dem XP-Balken (y = 196 → 145), wo die
+Hinweiszeile eine Lücke hinterlassen hat.
+
+## 2026-09-20 — UI skaliert mit der Auflösung, Größe in vier Stufen wählbar
+
+Aus dem Playtest: Auf einem 4K-Schirm war die Oberfläche halb so groß wie gedacht. Ursache
+war **eine fehlende Projekteinstellung**, nicht die Schriftgrößen: `window/stretch/mode`
+stand auf dem Standard `disabled`, gemessen mit einem Headless-Lauf. Godot zeichnete die UI
+damit in echten Fensterpixeln, während alle HUD-Werte im Code für 1920 × 1080 gedacht sind.
+
+**Entschieden:**
+
+| | |
+|---|---|
+| `window/stretch/mode` | `disabled` → **`canvas_items`** (Basis 1920 × 1080 stand schon im `[display]`-Block) |
+| `window/stretch/aspect` | bleibt auf dem Standard **`keep`** |
+| UI-Größe im Menü | Auswahl **100 / 125 / 150 / 200 %** über `content_scale_factor`, direkt unter der Auflösung |
+| Spielstand | neues Feld `ui_scale_index` |
+
+**Warum `keep` beim Seitenverhältnis:** Alle vier wählbaren Auflösungen sind 16:9, ebenso
+der 4K-Schirm des Nutzers — Balken entstehen also nicht. `expand` würde bei einem
+16:10-Schirm die Balken vermeiden, aber die Basisbreite verändern, und damit wäre kein
+HUD-Wert im Code mehr verlässlich. Falls jemals ein anderes Seitenverhältnis dazukommt, ist
+das die Stelle zum Nachdenken.
+
+**Warum feste Stufen statt eines Reglers:** `content_scale_factor` nimmt jeden Wert an, aber
+krumme Zwischenwerte lassen Schrift unscharf werden, weil Glyphen auf ganze Pixel gerundet
+werden. Vier Stufen decken 1080p bis 4K ab.
+
+**Was die Umstellung am HUD nach sich zog** (alles am laufenden Szenenbaum gemessen, nicht
+geschätzt): Je höher der Faktor, desto **kleiner** die UI-Fläche in Einheiten — bei 200 %
+sind es nur noch 960 × 540. Die Tastenzeile ist 1180 px breit und lief damit rechts aus dem
+Bild. Sie ist jetzt über die volle Breite verankert und bricht um; weil sie bei 200 %
+zweizeilig wird, ist der Ausdauerbalken von y = 172 auf y = 196 gerutscht.
+
+**Bekannte Enge:** Das Einstellungsmenü ist mit der neuen Zeile 535 Einheiten hoch. Bei
+200 % stehen 540 zur Verfügung — es passt, aber **jede weitere Zeile dort sprengt es**. Wer
+dort etwas ergänzt, braucht vorher einen `ScrollContainer`.
+
+## 2026-09-20 — Ausdauerbalken bekommt eine Beschriftung (noch am selben Tag zurückgenommen)
+
+> **Überholt:** Der Nutzer wollte das Wort „Ausdauer" wieder weg. Der Balken steht jetzt
+> ohne Beschriftung da. Der Eintrag bleibt stehen, weil die Überlegung zur Platzierung beim
+> nächsten Anlauf wieder gebraucht wird.
+
+Aus dem Playtest: Der Balken war schwer zu deuten. Er steht jetzt mit dem Wort „Ausdauer"
+rechts daneben, nicht darüber — darüber liegt die Tastenzeile. Die Beschriftung teilt
+Sichtbarkeit und Farbe mit dem Balken; ein Wort, das stehen bleibt, während der Balken
+verschwunden ist, wäre schlimmer als gar keine Beschriftung.
+
+**Offen gelassen:** Die rote Färbung im Zwangs-Gehen erklärt sich weiterhin nicht selbst.
+Ein Zusatz wie „Ausdauer (Zwangs-Gehen)" wäre möglich, ist aber eine Textentscheidung des
+Nutzers und wurde deshalb nicht einfach gebaut.
+
+## 2026-09-20 — Laufschuhe geben 20 % statt 50 % mehr Tempo
+
+Der Nutzer nach dem Playtest über die 50 %: „viel zu krass". Das Grundtempo `SPEED = 8.0`
+ist schon hoch, und seit Aufgabe 2 stapelt der Sprint (`SPRINT_MULTIPLIER = 1.4`) obendrauf —
+mit Laufschuhen waren das 16,8 Einheiten pro Sekunde, jetzt sind es 13,4.
+
+`speed_multiplier` geht damit von 1,5 auf **1,2**, der Shop-Text von „50%" auf „20%".
+Das Grundtempo selbst bleibt unangetastet; darüber wollte der Nutzer erst nach dem nächsten
+Spielen entscheiden.
+
+## 2026-09-20 — Kein schwebendes „SHOP"-Schild mehr über dem Häuschen
+
+Der Nutzer will es weg. Das `Label3D` in Schriftgröße 96 über dem Dach war UI im Raum: Es
+hat den Laden angeschrieben, statt ihn findbar zu machen — gegen das GDD, in dem Erkunden
+der Kern ist. **Das Brettschild an der Bude (`build_shop_sign()`) bleibt**, das ist Teil der
+Welt und ausdrücklich in Ordnung.
+
+
 ## 2026-09-19 — Müll entsteht nur noch dadurch, dass Passanten ihn wegwerfen
 
 Der Nutzer hat beim Spielen gemeldet, dass er niemanden wegwerfen sieht und der Müll

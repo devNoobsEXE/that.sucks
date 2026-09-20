@@ -153,7 +153,6 @@ const MAGNET_PULL_SPEED = 7.0
 
 var player
 var ui_label
-var ui_tips
 var ui_level_label
 var ui_progress
 var ui_stamina_bar
@@ -185,6 +184,12 @@ var escape_was_pressed = false
 # Muss zur echten Startauflösung passen (project.godot [display]), sonst zeigt das
 # Dropdown beim ersten Öffnen etwas anderes an, als tatsächlich eingestellt ist.
 var current_resolution_index = 2
+
+## UI-Größe als feste Stufen statt als freier Regler: content_scale_factor darf beliebige
+## Werte annehmen, aber krumme Zwischenwerte lassen Schrift unscharf werden, weil Godot die
+## Glyphen auf ganze Pixel rundet. Die vier Stufen decken 1080p bis 4K ab.
+const UI_SCALE_OPTIONS = [1.0, 1.25, 1.5, 2.0]
+var current_ui_scale_index = 0
 var path_segments = []
 var walking_routes = []
 var occupied_positions = []
@@ -224,7 +229,7 @@ var shop_items = [
 	{
 		"id": "boots",
 		"name": "Laufschuhe",
-		"desc": "Bewegt dich 50% schneller",
+		"desc": "Bewegt dich 20% schneller",
 		"cost": 45,
 		"bought": false,
 	},
@@ -264,6 +269,9 @@ const LEVEL_TITLES = [
 func _ready():
 	# Vor setup_ui(), damit das Startmenü schon weiß, ob es "Weiterspielen" anbieten kann
 	has_save_file = load_save_data()
+	# Vor setup_ui(), damit Startmenü und HUD gleich in der gespeicherten Größe erscheinen
+	# statt für einen Moment in 100 % aufzublitzen.
+	apply_ui_scale()
 	setup_sounds()
 	setup_sky()
 	setup_ground()
@@ -419,7 +427,10 @@ func apply_upgrade(item_id: String):
 		"quiver":
 			pickup_shape.shape.radius = 3.5
 		"boots":
-			player.speed_multiplier = 1.5
+			# Playtest 2026-09-20: 1.5 war "viel zu krass" - das Grundtempo SPEED = 8.0 ist schon
+			# schnell, und der Sprint (SPRINT_MULTIPLIER 1.4) stapelt obendrauf. 1.2 bleibt
+			# spürbar, ohne die Welt an einem vorbeirauschen zu lassen.
+			player.speed_multiplier = 1.2
 		"magnet":
 			pass  # wird in _process ausgewertet
 		"gloves":
@@ -643,6 +654,9 @@ func load_save_data() -> bool:
 	current_level = int(parsed.get("current_level", 0))
 	selected_character = int(parsed.get("selected_character", 0))
 	value_per_cigarette = int(parsed.get("value_per_cigarette", 1))
+	# clampi(), weil ein von Hand verbogener oder älterer Spielstand sonst mit einem Index
+	# außerhalb von UI_SCALE_OPTIONS beim ersten apply_ui_scale() crashen würde.
+	current_ui_scale_index = clampi(int(parsed.get("ui_scale_index", 0)), 0, UI_SCALE_OPTIONS.size() - 1)
 	pending_bought_flags = parsed.get("shop_items_bought", [])
 	return true
 
@@ -659,6 +673,7 @@ func save_game():
 		"current_level": current_level,
 		"selected_character": selected_character,
 		"value_per_cigarette": value_per_cigarette,
+		"ui_scale_index": current_ui_scale_index,
 		"shop_items_bought": shop_items.map(func(item): return item.bought),
 	}
 	var file = FileAccess.open(SAVE_PATH, FileAccess.WRITE)
@@ -749,19 +764,11 @@ func setup_ui():
 	ui_progress.modulate = Color(1.0, 0.85, 0.3)
 	ui_canvas.add_child(ui_progress)
 
-	ui_tips = Label.new()
-	ui_tips.text = "W/A/S/D Bewegen | Maus Umschauen | Space Springen | Shift Sprinten | Strg Ducken | V Ansicht wechseln | F Interagieren | ESC Menü | F3 Debug-Infos"
-	ui_tips.add_theme_font_size_override("font_size", 14)
-	ui_tips.position = Vector2(30, 145)
-	var tips_color = Color(0.9, 0.9, 0.9)
-	ui_tips.add_theme_color_override("font_color", tips_color)
-	ui_canvas.add_child(ui_tips)
-
 	# Ausdauerbalken - gleiche Optik wie ui_progress, nur weiter unten und standardmäßig
 	# unsichtbar. Nur sichtbar, wenn der Vorrat nicht voll ist (siehe update_stamina_bar()) -
 	# GDD Abschnitt 7: Erkunden, nicht Zahlen anstarren.
 	ui_stamina_bar = ProgressBar.new()
-	ui_stamina_bar.position = Vector2(30, 172)
+	ui_stamina_bar.position = Vector2(30, 145)
 	ui_stamina_bar.size = Vector2(320, 18)
 	ui_stamina_bar.show_percentage = false
 	ui_stamina_bar.value = 100
@@ -955,6 +962,24 @@ func build_shop_panel():
 
 	build_settings_panel()
 
+## Die einzige Liste der Steuerung im Spiel, seit die Hinweiszeile aus dem HUD verschwunden
+## ist. Sie ist vorerst reiner Text: Die Tasten selbst stehen weiterhin fest in player.gd
+## (_physics_process, _input) und in handle_interaction()/handle_escape_key() hier. Sobald
+## sie frei belegbar werden (TASKS.md, "Tastenbelegung im Einstellungsmenü änderbar"), wird
+## diese Liste zur Quelle und die Tastenabfragen holen sich ihren Wert hier ab - deshalb
+## steht sie schon jetzt an einer Stelle statt in neun einzelnen Labels.
+const CONTROL_BINDINGS = [
+	["Bewegen", "W / A / S / D"],
+	["Umschauen", "Maus"],
+	["Springen", "Leertaste"],
+	["Sprinten", "Shift halten"],
+	["Ducken", "Strg halten"],
+	["Ansicht wechseln", "V"],
+	["Interagieren (Shop, Tier rufen)", "F"],
+	["Menü / zurück", "ESC"],
+	["Debug-Infos", "F3"],
+]
+
 func build_settings_panel():
 	settings_panel = PanelContainer.new()
 	settings_panel.set_anchors_preset(Control.PRESET_CENTER)
@@ -982,23 +1007,41 @@ func build_settings_panel():
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(title)
 
+	# Tabs statt einer einzigen langen Spalte: Bei UI-Größe 200 % stehen nur 540 Einheiten
+	# Höhe zur Verfügung, und die Spalte war mit der UI-Größen-Zeile schon randvoll. Die
+	# feste Höhe deckelt das Panel unabhängig davon, wie viel in einem Tab steht; was nicht
+	# hineinpasst, scrollt (siehe add_settings_tab()). "Weiter spielen" und "Spiel beenden"
+	# bleiben bewusst außerhalb der Tabs - die müssen immer erreichbar sein.
+	var tabs = TabContainer.new()
+	tabs.custom_minimum_size = Vector2(0, 260)
+	column.add_child(tabs)
+
+	var general = add_settings_tab(tabs, "Allgemein")
+
 	var resolution_select = OptionButton.new()
 	for res in RESOLUTIONS:
 		resolution_select.add_item("%d × %d" % [res.x, res.y])
 	resolution_select.selected = current_resolution_index
 	resolution_select.item_selected.connect(_on_resolution_selected)
-	column.add_child(make_settings_row("Auflösung", resolution_select))
+	general.add_child(make_settings_row("Auflösung", resolution_select))
+
+	var ui_scale_select = OptionButton.new()
+	for factor in UI_SCALE_OPTIONS:
+		ui_scale_select.add_item("%d %%" % roundi(factor * 100.0))
+	ui_scale_select.selected = current_ui_scale_index
+	ui_scale_select.item_selected.connect(_on_ui_scale_selected)
+	general.add_child(make_settings_row("UI-Größe", ui_scale_select))
 
 	var fullscreen_check = CheckBox.new()
 	fullscreen_check.text = "aktiviert"
 	fullscreen_check.toggled.connect(_on_fullscreen_toggled)
-	column.add_child(make_settings_row("Vollbild", fullscreen_check))
+	general.add_child(make_settings_row("Vollbild", fullscreen_check))
 
 	var vsync_check = CheckBox.new()
 	vsync_check.text = "aktiviert"
 	vsync_check.button_pressed = true
 	vsync_check.toggled.connect(_on_vsync_toggled)
-	column.add_child(make_settings_row("V-Sync", vsync_check))
+	general.add_child(make_settings_row("V-Sync", vsync_check))
 
 	var sensitivity_slider = HSlider.new()
 	sensitivity_slider.min_value = 0.5
@@ -1007,7 +1050,7 @@ func build_settings_panel():
 	sensitivity_slider.value = 1.0
 	sensitivity_slider.custom_minimum_size = Vector2(240, 0)
 	sensitivity_slider.value_changed.connect(_on_sensitivity_changed)
-	column.add_child(make_settings_row("Maus-Empfindlichkeit", sensitivity_slider))
+	general.add_child(make_settings_row("Maus-Empfindlichkeit", sensitivity_slider))
 
 	var fov_slider = HSlider.new()
 	fov_slider.min_value = 60
@@ -1016,13 +1059,15 @@ func build_settings_panel():
 	fov_slider.value = 75
 	fov_slider.custom_minimum_size = Vector2(240, 0)
 	fov_slider.value_changed.connect(_on_fov_changed)
-	column.add_child(make_settings_row("Sichtfeld", fov_slider))
+	general.add_child(make_settings_row("Sichtfeld", fov_slider))
 
 	var character_button = Button.new()
 	character_button.text = "🧍 Charakter wählen"
 	character_button.custom_minimum_size = Vector2(0, 40)
 	character_button.pressed.connect(open_character_select)
-	column.add_child(character_button)
+	general.add_child(character_button)
+
+	build_controls_tab(add_settings_tab(tabs, "Steuerung"))
 
 	var close_button = Button.new()
 	close_button.text = "Weiter spielen"
@@ -1040,6 +1085,60 @@ func build_settings_panel():
 	column.add_child(quit_button)
 
 	build_character_panel()
+
+## Legt einen Tab an und gibt die Spalte zurück, in die sein Inhalt kommt. Der Name des
+## ScrollContainers ist zugleich die Tab-Beschriftung - so liest TabContainer sie aus.
+## Gescrollt wird nur senkrecht; waagerechtes Scrollen würde Zeilen abschneiden, statt sie
+## umbrechen zu lassen.
+func add_settings_tab(tabs: TabContainer, tab_name: String) -> VBoxContainer:
+	var scroll = ScrollContainer.new()
+	scroll.name = tab_name
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	tabs.add_child(scroll)
+
+	var inner = MarginContainer.new()
+	inner.add_theme_constant_override("margin_left", 8)
+	inner.add_theme_constant_override("margin_right", 14)
+	inner.add_theme_constant_override("margin_top", 10)
+	inner.add_theme_constant_override("margin_bottom", 10)
+	inner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(inner)
+
+	var column = VBoxContainer.new()
+	column.add_theme_constant_override("separation", 14)
+	inner.add_child(column)
+	return column
+
+## Zeigt die Steuerung, die vorher als Hinweiszeile im HUD stand. Zwei Spalten statt einer
+## Textzeile, weil die Zeile bei UI-Größe 200 % aus dem Bild lief und sich nebenbei niemand
+## neun Tastenbelegungen in einer Zeile merkt.
+func build_controls_tab(column: VBoxContainer):
+	var grid = GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 20)
+	grid.add_theme_constant_override("v_separation", 10)
+	column.add_child(grid)
+
+	for binding in CONTROL_BINDINGS:
+		var action_label = Label.new()
+		action_label.text = binding[0]
+		action_label.add_theme_font_size_override("font_size", 16)
+		action_label.custom_minimum_size = Vector2(230, 0)
+		grid.add_child(action_label)
+
+		var key_label = Label.new()
+		key_label.text = binding[1]
+		key_label.add_theme_font_size_override("font_size", 16)
+		# Gold wie die Level-Anzeige - hebt die Taste vom Namen der Aktion ab
+		key_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3))
+		grid.add_child(key_label)
+
+	var hint = Label.new()
+	hint.text = "Tasten sind noch fest vergeben. Selbst belegen kommt später — hierher."
+	hint.add_theme_font_size_override("font_size", 13)
+	hint.add_theme_color_override("font_color", Color(0.75, 0.75, 0.75))
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD
+	column.add_child(hint)
 
 ## Charakterauswahl: mit Pfeiltasten-Buttons durch alle 12 Modelle blättern, sofort live am
 ## Spieler angewendet, damit man die Wirkung direkt im Spiel sieht (am besten in Third-Person).
@@ -1161,6 +1260,16 @@ func _on_resolution_selected(index: int):
 	window.size = res
 	var screen_size = DisplayServer.screen_get_size()
 	window.position = (screen_size - res) / 2
+
+## Skaliert die gesamte CanvasLayer-UI. Wirkt nur, weil window/stretch/mode in
+## project.godot auf "canvas_items" steht - bei "disabled" bliebe der Faktor folgenlos.
+func apply_ui_scale():
+	get_window().content_scale_factor = UI_SCALE_OPTIONS[current_ui_scale_index]
+
+func _on_ui_scale_selected(index: int):
+	current_ui_scale_index = index
+	apply_ui_scale()
+	save_game()
 
 func _on_fullscreen_toggled(enabled: bool):
 	var mode = DisplayServer.WINDOW_MODE_FULLSCREEN if enabled else DisplayServer.WINDOW_MODE_WINDOWED
@@ -2504,13 +2613,9 @@ func setup_shop():
 	spawn_model(BUILDING_STRUCTURE_MODEL, shop_position, SHOP_SCALE, 0.0, true, 0.0)
 	spawn_model(BUILDING_ROOF_MODEL, shop_position, SHOP_SCALE, 0.0, false, STRUCTURE_HEIGHT)
 
-	var shop_label = Label3D.new()
-	shop_label.text = "SHOP"
-	shop_label.position = shop_position + Vector3(0, (STRUCTURE_HEIGHT + 1.3) * SHOP_SCALE, 0)
-	shop_label.font_size = 96
-	shop_label.outline_size = 12
-	shop_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	add_child(shop_label)
+	# Kein schwebendes "SHOP"-Label über dem Dach mehr (Playtest 2026-09-20): Der Laden soll
+	# als Ort gefunden werden, nicht als Menüpunkt angeschrieben sein. Das Brettschild an der
+	# Bude (build_shop_sign()) bleibt - das ist Teil der Welt statt UI im Raum.
 
 	# Verkäufer hinter dem Tresen, dem Spieler zugewandt
 	spawn_npc(shop_position + Vector3(0, 0, -1.2), EMPLOYEE_MODEL, 0.0)
