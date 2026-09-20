@@ -11,7 +11,7 @@ Status: `[ ]` offen · `[~]` in Arbeit · `[x]` erledigt ·
 ⚠️ = steht im Verdacht, gegen das Konzept zu arbeiten
 
 **Wer hier frisch einsteigt:** oben *Sofort dran* (gebaut, wartet auf den ersten Blick im
-Spiel), unten *Stand der Branches* (was auf einen Merge wartet).
+Spiel), unten *Stand der Branches* (was gemergt ist und was noch offen wäre).
 
 > **⚠️ Seit dem Konzept-Interview am 2026-09-19 gilt: Das hier ist kein Idle-Game.**
 > Kern ist Erkunden; Sammeln ist Währung für Zugang zur Welt, kein Selbstzweck
@@ -483,24 +483,17 @@ gegenchecken — der `playtest`-Agent arbeitet diese Liste ab.
 
 ## Stand der Branches (2026-09-20)
 
-**Alles Frühere steckt inzwischen in `main`** — `git branch --no-merged main` ist leer.
-Die Kette aus der vorigen Fassung dieser Liste (`docs/stand-nach-github` bis
-`docs/offene-punkte`) ist damit erledigt; die Zweige sind aufgeräumt. `feature/multiplayer`
-und `feature/hintergrundmusik` liegen noch herum, sind aber nur ältere Stände: beide
-Konzeptnotizen sind in `main` enthalten.
+**`main` ist auf dem aktuellen Stand, es ist nichts mehr offen.** `git branch --no-merged
+main` ist leer. Zuletzt gemergt (vom Nutzer freigegeben):
+`fix/playtest-ui-und-tempo` — die fünf Sofort-Punkte plus den zweiten Durchgang
+(Sprung, Grundtempo, Steuerungs-Tab), neun Commits.
 
-Offen ist nur:
+`feature/multiplayer` und `feature/hintergrundmusik` liegen noch herum, sind aber nur
+ältere Stände: beide Konzeptnotizen sind in `main` enthalten. Löschen darf sie der Nutzer.
 
-```
-main
- └─ fix/playtest-ui-und-tempo   die fünf Sofort-Punkte (UI-Skalierung, SHOP-Schild,
-                                Laufschuhe) plus den zweiten Durchgang
-                                (Sprung, Grundtempo, Steuerungs-Tab)
-```
-
-Merges gibt weiterhin ausschließlich der Nutzer frei (Arbeitsregel 2). Der Branch ist per
-Syntaxprüfung, Headless-Lauf und Messungen am laufenden Szenenbaum geprüft; gespielt ist er
-nicht — siehe *Ungeprüft*.
+Merges gibt weiterhin ausschließlich der Nutzer frei (Arbeitsregel 2). Alles Gemergte ist
+per Syntaxprüfung, Headless-Lauf, Simulation und Messungen geprüft; **gespielt ist nichts
+davon** — siehe *Ungeprüft*.
 
 ---
 
