@@ -66,8 +66,30 @@ Nutzer frei (Arbeitsregel 2), davor läuft der `reviewer`.
       Trab) — und rät, sie erst nach Befund 1 zu beurteilen, weil man sonst nur das Zittern
       sieht statt des Tempos.
 - [~] **Kamera sitzt über dem Kopf statt im Kopf** — siehe *Jetzt*, Punkt 1. In Arbeit.
-- [~] **Manuelles Aufheben mit `F`** (`feature/manuelles-aufheben`, ein Commit) — **gebaut,
-      liegt beim `reviewer`.** Müll wird nur noch aufgehoben, wenn er in Reichweite liegt
+- [~] **Manuelles Aufheben mit `F`** (`feature/manuelles-aufheben`) — **gebaut, vom
+      `reviewer` geprüft, wird nachgebessert.** Handwerklich sauber, aber zwei schwere
+      Befunde:
+      1. **Magnet und manuelles Aufheben arbeiten gegeneinander.** `apply_magnet_pull()`
+         zieht Müll an die Kapselmitte auf 0,7 m und stoppt erst bei 0,1 m — bisher
+         folgenlos, weil die Automatik ihn bei 1,3 m eingesammelt hat. Jetzt klebt bei jedem,
+         der den Magnet (90) hat, aber nicht den Ballon (300), ein mitwandernder Haufen
+         83–86° unter der Blickachse. Der gewinnt gegen alles, was man anpeilt, der Zähler
+         sinkt kaum, `active_cigarettes` läuft gegen `MAX_CIGARETTES = 110` — **und ab da
+         wirft kein Passant mehr etwas weg.** Das tötet die Wegwerf-Inszenierung.
+      2. **Der Blickkegel wirkt in Ego- und `V`-Sicht völlig verschieden.** Die Reichweite
+         wird ab dem Spieler gemessen, der Winkel ab der Kamera. In **Ego** liegt selbst der
+         äußerste Müll 38,2° unter der Achse — **mit geradem Blick lässt sich gar nichts
+         aufheben**, und die Aufforderung erscheint nie. In **`V`-Sicht** deckt derselbe
+         Kegel alles im Meter-Umkreis um die Füße ab, der Blicktest ist dort **wirkungslos**.
+         Genau die Absicht der Aufgabe fällt damit in der Third-Person-Sicht aus.
+      Dazu vier mittlere: Die `F`-Rangfolge blockiert Shop und Tier-Loslassen (`return`, bevor
+      die anderen Aufforderungen geprüft werden); **`CONTROL_BINDINGS` erwähnt das Aufheben
+      nicht** — die häufigste Aktion des Spiels steht nirgends, seit die HUD-Zeile raus ist;
+      der Ballon greift nicht für Müll, der beim Kauf schon in der Kugel liegt; Müll lässt
+      sich mitten im Wurf aus der Luft pflücken.
+      **Kein Konflikt** mit dem Kamera-Branch — die niedrigere Kamera entschärft den Kegel
+      sogar.
+      Gebaut ist: Müll wird nur noch aufgehoben, wenn er in Reichweite liegt
       **und** man ihn ansieht. Neue Funktion `find_nearby_litter()`, Reichweite von 1,3 auf
       **2,0** angehoben (`PICKUP_RADIUS_BASE`, die alte Sammelkugel `pickup_shape` ist von
       „Sammelradius" zu „Aufheb-Reichweite" umgewidmet), Blickkegel **35° Halbwinkel**.
@@ -417,6 +439,19 @@ Nicht anfangen, bevor der Nutzer entschieden hat. Ergebnis gehört nach
       9,0 wären rund 50 % über dem Grundtempo (6,0), aber unter dem maximalen Spielertempo
       mit Laufschuhen und Sprint (10,08) — wer wegsprintet, hängt sein Tier ab.
       Der Nutzer hatte den Wert am 2026-09-20 selbst festgelegt, deshalb seine Entscheidung.
+- [ ] **Wofür ist der Magnet jetzt da?** Seit das Sammeln manuell ist, hat das Item seinen
+      Sinn verloren: Es zieht Müll an einen heran, damit die Automatik ihn einsammelt — und
+      die Automatik ist jetzt ein *anderes*, teureres Item. Als Zwischenlösung wirkt die
+      Magnetkraft nur noch zusammen mit dem Ladungsballon (Vorschlag des `umsetzer`, nicht
+      entschieden). Die eigentliche Frage ist deine: Bleibt der Magnet eine Vorstufe zum
+      Ballon, wird er etwas anderes, oder fliegt er raus? Laut GDD sollen Upgrades auf
+      **Reichweite und Zugang** einzahlen, nicht auf Sammelgeschwindigkeit — das spricht
+      gegen beide in ihrer heutigen Form.
+- [ ] **Der Ladungsballon ist per Definition Automatisierung.** Du hast ihn entschieden,
+      also bleibt er — aber `GDD.md` (Abschnitt 2) und dieser Liste zufolge sollte es ihn
+      nicht geben. **Eines von beidem muss nachgezogen werden**, sonst beschreiben die
+      Dokumente ein anderes Spiel als das gebaute. Befund des `reviewer`, ausdrücklich als
+      Hinweis gemeldet, nicht als Beanstandung.
 - [ ] **Die Zahlen am manuellen Aufheben** (siehe *Jetzt* Punkt 2). Alles Vorschläge des
       `umsetzer`, ausdrücklich keine Festlegungen, und alles nur im Spiel beurteilbar:
       - **Aufheb-Reichweite 2,0** (vorher 1,3 als Sammelradius). Das „Köcher"-Upgrade

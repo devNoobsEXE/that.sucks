@@ -137,6 +137,18 @@ Godots JSON-Parser liefert Zahlen **immer als float**. Ohne `int()`-Cast wird
 erst **nach** `setup_player()` laufen — vorher existiert `pickup_shape` noch nicht.
 Die Reihenfolge in `_ready()` ist bewusst so.
 
+### Gekaufte Upgrades landen im falschen Item
+`save_game()` speichert die gekauften Upgrades als reines **Bool-Array nach Index**, ohne
+IDs. In `shop_items` darf deshalb **nur hinten angehängt** werden — kein Einschub, kein
+Entfernen, kein Umsortieren.
+- `apply_loaded_upgrades()` fängt über `min(...)` nur den Fall „Spielstand kürzer als Liste"
+  ab. Eine **Verschiebung** erkennt es nicht und crasht auch nicht: Es wendet still das
+  falsche Upgrade an. Ein alter Spielstand mit gekaufter Greifzange würde nach einem
+  Einschub davor den Magneten anwenden — Fortschrittsverlust ohne eine Fehlermeldung.
+- Der float-Fallstrick von oben greift hier **nicht**: JSON hat einen echten Bool-Typ.
+- Die Ursache ist das Format. Würde nach ID gespeichert (Dictionary), fiele die
+  Einschränkung weg. Das wäre eine Entscheidung, keine Reparatur.
+
 ### Charakter steht bewegungslos da
 Erst `add_child(player)`, **dann** `attach_character_model()`. Andersherum findet der
 AnimationPlayer beim Start nichts zum Abspielen (≈ `main.gd:1166`).
