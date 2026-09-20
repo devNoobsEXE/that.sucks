@@ -160,7 +160,22 @@ const PATH_TILE_THICKNESS = 0.10
 const PATH_SURFACE_HEIGHT = 0.03
 const PATH_CLEARANCE = 5.0
 
-const PICKUP_RADIUS_BASE = 1.3
+## Entscheidung 2026-09-20: Sammeln ist nicht mehr automatisch beim Vorbeilaufen, sondern
+## bewusstes Aufheben mit F (siehe find_nearby_litter()/handle_interaction()). Dieselbe
+## Kugel (pickup_shape auf der PickupArea des Spielers) bleibt der Ansatzpunkt für die
+## Reichweite - sie hieß vorher "Sammelradius", jetzt ist sie die "Aufheb-Reichweite".
+## Der Nutzer wollte sie großzügiger als vorher, weil man ja jetzt zusätzlich noch hinschauen
+## und F drücken muss - die Enge von 1.3 war fürs bloße Durchlaufen gedacht. 2.0 ist ein
+## Vorschlag (ca. +54%), keine gemessene Größe - zur Bestätigung an den Nutzer gemeldet.
+const PICKUP_RADIUS_BASE = 2.0
+## Blickkegel-Test fürs manuelle Aufheben: Ohne ihn könnte man Müll aus dem Augenwinkel
+## mitnehmen, während man in eine ganz andere Richtung schaut - genau das sollte die
+## Umstellung von automatisch auf manuell verhindern (siehe docs/TASKS.md, Entscheidung
+## vom Nutzer 2026-09-20: "Muss mal gucken, dass man die auch wirklich anschauen muss").
+## 35° Halbwinkel (70° Kegel) sind eng genug, um nicht versehentlich seitlich liegenden
+## Müll mitzunehmen, aber weit genug, dass man beim Herunterschauen auf nahen Boden-Müll
+## nicht pixelgenau zielen muss. Gefühlswert, nicht gemessen - Vorschlag, keine Festlegung.
+const PICKUP_LOOK_ANGLE_MAX_DEG = 35.0
 const SHOP_INTERACT_RANGE = 7.0
 const MAGNET_RANGE = 9.0
 const MAGNET_PULL_SPEED = 7.0
@@ -236,7 +251,7 @@ var shop_items = [
 	{
 		"id": "quiver",
 		"name": "Köcher",
-		"desc": "Sammel-Reichweite 1.3 → 3.5",
+		"desc": "Aufheb-Reichweite 2.0 → 3.5",
 		"cost": 20,
 		"bought": false,
 	},
@@ -259,6 +274,23 @@ var shop_items = [
 		"name": "Greifzange",
 		"desc": "Jeder Stummel zählt doppelt",
 		"cost": 160,
+		"bought": false,
+	},
+	# Der alte Automatismus (Einsammeln beim bloßen Vorbeilaufen, ohne F) kommt als teuerstes
+	# Upgrade zurück - Idee aus dem Brainstorming war ein "Ballon mit statischer Ladung".
+	# ACHTUNG: Sowohl Preis als auch Listenplatz sind ein Vorschlag, keine Festlegung des
+	# Nutzers (siehe Bericht). Der Platz am Ende ist aber nicht nur Geschmackssache: gekaufte
+	# Upgrades landen in save_game() als reines Bool-Array nach INDEX (shop_items_bought,
+	# siehe apply_loaded_upgrades()) - ein Item mittendrin einzufügen hätte alte Spielstände
+	# falsch zugeordnet. Anhängen ist die einzige Position, die alte Spielstände nicht verschiebt.
+	{
+		"id": "balloon",
+		"name": "Ladungsballon",
+		# Kurz gehalten wie die anderen desc-Texte - die Zeile läuft in einer schmalen,
+		# fix breiten Spalte im Shop-Panel (siehe build_shop_panel()), eine lange Erklärung
+		# würde dort über den Rand hinauslaufen statt umzubrechen.
+		"desc": "Sammelt Müll automatisch beim Gehen ein",
+		"cost": 300,
 		"bought": false,
 	},
 ]
@@ -337,8 +369,8 @@ func handle_escape_key():
 		open_settings()
 
 ## F hat je nach Situation eine andere Bedeutung, in dieser Reihenfolge:
-## Shop-Menü offen -> schließen. Tier folgt schon -> loslassen. Nah am Shop -> öffnen.
-## Tier in Ruf-Reichweite -> rufen. Sonst passiert nichts.
+## Shop-Menü offen -> schließen. Müll in Reichweite+Blick -> aufheben. Tier folgt schon ->
+## loslassen. Nah am Shop -> öffnen. Tier in Ruf-Reichweite -> rufen. Sonst passiert nichts.
 func handle_interaction():
 	if player == null or settings_open or start_menu_open:
 		return
@@ -350,6 +382,19 @@ func handle_interaction():
 	if shop_open:
 		if f_just_pressed:
 			close_shop()
+		return
+
+	# Rangfolge-Entscheidung (Vorschlag, siehe Bericht): Aufheben geht vor Tier-Rufen und
+	# vor Tier-Loslassen, weil es die mit Abstand häufigste F-Aktion im Spiel ist. Ohne diese
+	# Reihenfolge würde man versehentlich das eigene Tier loslassen oder ein fremdes rufen,
+	# nur weil zufällig beides in Reichweite liegt, während man eigentlich nur eine Kippe
+	# aufheben wollte.
+	var nearby_litter = find_nearby_litter()
+	if nearby_litter != null:
+		ui_shop_prompt.visible = true
+		ui_shop_prompt.text = "🗑️ F drücken zum Aufheben"
+		if f_just_pressed:
+			nearby_litter.collect()
 		return
 
 	if followed_pet != null:
@@ -450,6 +495,15 @@ func apply_upgrade(item_id: String):
 			pass  # wird in _process ausgewertet
 		"gloves":
 			value_per_cigarette = 2
+		"balloon":
+			# Der eigentliche Automatismus steckt in cigarette.gd (_on_area_entered prüft
+			# auto_collect_enabled). Schon liegender Müll bekommt das Flag hier sofort
+			# nachgereicht, sonst müsste man erst abwarten, bis neuer Müll nachkommt - neu
+			# gespawnter Müll liest has_upgrade("balloon") ohnehin direkt in
+			# spawn_single_cigarette().
+			for node in get_tree().get_nodes_in_group("cigarette"):
+				if is_instance_valid(node):
+					node.auto_collect_enabled = true
 
 func has_upgrade(item_id: String) -> bool:
 	for item in shop_items:
@@ -1704,6 +1758,36 @@ func spawn_pet(spawn_pos: Vector3, model_index: int, pet_name: String, behavior:
 		"hunt_timer": 0.0,
 	})
 
+## Manuelles Aufheben (Entscheidung 2026-09-20, siehe PICKUP_RADIUS_BASE/-ANGLE oben): nur
+## Müll, der sowohl in Reichweite liegt ALS AUCH im Blickkegel der Kamera ist, lässt sich mit
+## F aufheben. Reichweite wird ab der Spielerposition gemessen (deckt sich mit pickup_shape,
+## das früher die automatische Sammel-Area war), der Blickwinkel ab der Kamera - beide Punkte
+## unterscheiden sich in der Höhe, und für "schaut er das wirklich an" zählt die Kamera.
+## Bei mehreren Treffern im Kegel gewinnt der nächstgelegene.
+func find_nearby_litter():
+	if player == null or pickup_shape == null:
+		return null
+	var camera = player.get_node("Camera3D")
+	var reach = pickup_shape.shape.radius
+	var max_angle = deg_to_rad(PICKUP_LOOK_ANGLE_MAX_DEG)
+	var forward = -camera.global_transform.basis.z
+	var closest = null
+	var closest_dist = reach
+	for node in get_tree().get_nodes_in_group("cigarette"):
+		if not is_instance_valid(node):
+			continue
+		var dist = player.global_position.distance_to(node.global_position)
+		if dist > closest_dist:
+			continue
+		var to_item = node.global_position - camera.global_position
+		if to_item.length() < 0.01:
+			continue
+		if forward.angle_to(to_item) > max_angle:
+			continue
+		closest = node
+		closest_dist = dist
+	return closest
+
 ## Nur Hund und Katze (companion) lassen sich rufen - Reh, Hase, Schwein & Fuchs ignorieren F.
 func find_nearby_pet():
 	if player == null:
@@ -2733,6 +2817,9 @@ func spawn_single_cigarette(at_position = null) -> Area3D:
 	var cigarette = CIGARETTE_SCENE.instantiate()
 	var ground_pos = at_position if at_position != null else random_cigarette_position()
 	cigarette.value = litter_type.value
+	# Frisch ausgelegter Müll übernimmt den aktuellen Stand des Ladungsballon-Upgrades direkt -
+	# schon liegender Müll bekommt sein Flag stattdessen in apply_upgrade("balloon") nachgereicht.
+	cigarette.auto_collect_enabled = has_upgrade("balloon")
 
 	if litter_type.kind == "food":
 		build_food_litter_visual(cigarette, ground_pos, litter_type.model, litter_type.item_scale)
