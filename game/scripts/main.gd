@@ -153,11 +153,9 @@ const MAGNET_PULL_SPEED = 7.0
 
 var player
 var ui_label
-var ui_tips
 var ui_level_label
 var ui_progress
 var ui_stamina_bar
-var ui_stamina_label
 var ui_canvas
 var ui_shop_prompt
 var cigarette_collected = 0
@@ -737,12 +735,7 @@ func update_stamina_bar():
 	ui_stamina_bar.value = ratio * 100.0
 	# Rötlich im Zwangs-Gehen, sonst Blau - sonst erfährt man von der Sperre nur im
 	# F3-Debug-Overlay, das im normalen Spiel aus ist.
-	var bar_color = STAMINA_BAR_COLOR_LOCKED if player.stamina_locked else STAMINA_BAR_COLOR_NORMAL
-	ui_stamina_bar.modulate = bar_color
-	# Beschriftung teilt Sichtbarkeit und Farbe mit dem Balken - ein Wort "Ausdauer", das
-	# stehen bleibt, während der Balken weg ist, wäre schlimmer als gar keine Beschriftung.
-	ui_stamina_label.visible = ui_stamina_bar.visible
-	ui_stamina_label.modulate = bar_color
+	ui_stamina_bar.modulate = STAMINA_BAR_COLOR_LOCKED if player.stamina_locked else STAMINA_BAR_COLOR_NORMAL
 
 func setup_ui():
 	ui_canvas = CanvasLayer.new()
@@ -771,44 +764,17 @@ func setup_ui():
 	ui_progress.modulate = Color(1.0, 0.85, 0.3)
 	ui_canvas.add_child(ui_progress)
 
-	# Die Zeile ist gemessene 1180 px breit (Schriftgröße 14, Standardschrift). Bei UI-Größe
-	# 200 % steht nur noch eine Fläche von 960 × 540 Einheiten zur Verfügung - ohne Umbruch
-	# liefe sie rechts aus dem Bild. Deshalb über die volle Breite verankert statt auf eine
-	# feste Position gesetzt, mit Platz für zwei Zeilen (2 × 23 px).
-	ui_tips = Label.new()
-	ui_tips.text = "W/A/S/D Bewegen | Maus Umschauen | Space Springen | Shift Sprinten | Strg Ducken | V Ansicht wechseln | F Interagieren | ESC Menü | F3 Debug-Infos"
-	ui_tips.add_theme_font_size_override("font_size", 14)
-	ui_tips.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	ui_tips.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	ui_tips.offset_left = 30
-	ui_tips.offset_right = -30
-	ui_tips.offset_top = 145
-	ui_tips.offset_bottom = 191
-	var tips_color = Color(0.9, 0.9, 0.9)
-	ui_tips.add_theme_color_override("font_color", tips_color)
-	ui_canvas.add_child(ui_tips)
-
 	# Ausdauerbalken - gleiche Optik wie ui_progress, nur weiter unten und standardmäßig
 	# unsichtbar. Nur sichtbar, wenn der Vorrat nicht voll ist (siehe update_stamina_bar()) -
 	# GDD Abschnitt 7: Erkunden, nicht Zahlen anstarren.
 	ui_stamina_bar = ProgressBar.new()
-	ui_stamina_bar.position = Vector2(30, 196)
+	ui_stamina_bar.position = Vector2(30, 145)
 	ui_stamina_bar.size = Vector2(320, 18)
 	ui_stamina_bar.show_percentage = false
 	ui_stamina_bar.value = 100
 	ui_stamina_bar.visible = false
 	ui_stamina_bar.modulate = STAMINA_BAR_COLOR_NORMAL
 	ui_canvas.add_child(ui_stamina_bar)
-
-	# Playtest 2026-09-20: Der Balken war unbeschriftet und dadurch schwer zu deuten. Die
-	# Beschriftung steht rechts daneben statt darüber - darüber liegt die Tastenzeile
-	# (ui_tips, y = 145), und ein zweizeiliger Block dort würde sie überdecken.
-	ui_stamina_label = Label.new()
-	ui_stamina_label.text = "Ausdauer"
-	ui_stamina_label.add_theme_font_size_override("font_size", 14)
-	ui_stamina_label.position = Vector2(360, 195)
-	ui_stamina_label.visible = false
-	ui_canvas.add_child(ui_stamina_label)
 
 	ui_shop_prompt = Label.new()
 	ui_shop_prompt.add_theme_font_size_override("font_size", 22)
@@ -996,6 +962,24 @@ func build_shop_panel():
 
 	build_settings_panel()
 
+## Die einzige Liste der Steuerung im Spiel, seit die Hinweiszeile aus dem HUD verschwunden
+## ist. Sie ist vorerst reiner Text: Die Tasten selbst stehen weiterhin fest in player.gd
+## (_physics_process, _input) und in handle_interaction()/handle_escape_key() hier. Sobald
+## sie frei belegbar werden (TASKS.md, "Tastenbelegung im Einstellungsmenü änderbar"), wird
+## diese Liste zur Quelle und die Tastenabfragen holen sich ihren Wert hier ab - deshalb
+## steht sie schon jetzt an einer Stelle statt in neun einzelnen Labels.
+const CONTROL_BINDINGS = [
+	["Bewegen", "W / A / S / D"],
+	["Umschauen", "Maus"],
+	["Springen", "Leertaste"],
+	["Sprinten", "Shift halten"],
+	["Ducken", "Strg halten"],
+	["Ansicht wechseln", "V"],
+	["Interagieren (Shop, Tier rufen)", "F"],
+	["Menü / zurück", "ESC"],
+	["Debug-Infos", "F3"],
+]
+
 func build_settings_panel():
 	settings_panel = PanelContainer.new()
 	settings_panel.set_anchors_preset(Control.PRESET_CENTER)
@@ -1023,30 +1007,41 @@ func build_settings_panel():
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(title)
 
+	# Tabs statt einer einzigen langen Spalte: Bei UI-Größe 200 % stehen nur 540 Einheiten
+	# Höhe zur Verfügung, und die Spalte war mit der UI-Größen-Zeile schon randvoll. Die
+	# feste Höhe deckelt das Panel unabhängig davon, wie viel in einem Tab steht; was nicht
+	# hineinpasst, scrollt (siehe add_settings_tab()). "Weiter spielen" und "Spiel beenden"
+	# bleiben bewusst außerhalb der Tabs - die müssen immer erreichbar sein.
+	var tabs = TabContainer.new()
+	tabs.custom_minimum_size = Vector2(0, 260)
+	column.add_child(tabs)
+
+	var general = add_settings_tab(tabs, "Allgemein")
+
 	var resolution_select = OptionButton.new()
 	for res in RESOLUTIONS:
 		resolution_select.add_item("%d × %d" % [res.x, res.y])
 	resolution_select.selected = current_resolution_index
 	resolution_select.item_selected.connect(_on_resolution_selected)
-	column.add_child(make_settings_row("Auflösung", resolution_select))
+	general.add_child(make_settings_row("Auflösung", resolution_select))
 
 	var ui_scale_select = OptionButton.new()
 	for factor in UI_SCALE_OPTIONS:
 		ui_scale_select.add_item("%d %%" % roundi(factor * 100.0))
 	ui_scale_select.selected = current_ui_scale_index
 	ui_scale_select.item_selected.connect(_on_ui_scale_selected)
-	column.add_child(make_settings_row("UI-Größe", ui_scale_select))
+	general.add_child(make_settings_row("UI-Größe", ui_scale_select))
 
 	var fullscreen_check = CheckBox.new()
 	fullscreen_check.text = "aktiviert"
 	fullscreen_check.toggled.connect(_on_fullscreen_toggled)
-	column.add_child(make_settings_row("Vollbild", fullscreen_check))
+	general.add_child(make_settings_row("Vollbild", fullscreen_check))
 
 	var vsync_check = CheckBox.new()
 	vsync_check.text = "aktiviert"
 	vsync_check.button_pressed = true
 	vsync_check.toggled.connect(_on_vsync_toggled)
-	column.add_child(make_settings_row("V-Sync", vsync_check))
+	general.add_child(make_settings_row("V-Sync", vsync_check))
 
 	var sensitivity_slider = HSlider.new()
 	sensitivity_slider.min_value = 0.5
@@ -1055,7 +1050,7 @@ func build_settings_panel():
 	sensitivity_slider.value = 1.0
 	sensitivity_slider.custom_minimum_size = Vector2(240, 0)
 	sensitivity_slider.value_changed.connect(_on_sensitivity_changed)
-	column.add_child(make_settings_row("Maus-Empfindlichkeit", sensitivity_slider))
+	general.add_child(make_settings_row("Maus-Empfindlichkeit", sensitivity_slider))
 
 	var fov_slider = HSlider.new()
 	fov_slider.min_value = 60
@@ -1064,13 +1059,15 @@ func build_settings_panel():
 	fov_slider.value = 75
 	fov_slider.custom_minimum_size = Vector2(240, 0)
 	fov_slider.value_changed.connect(_on_fov_changed)
-	column.add_child(make_settings_row("Sichtfeld", fov_slider))
+	general.add_child(make_settings_row("Sichtfeld", fov_slider))
 
 	var character_button = Button.new()
 	character_button.text = "🧍 Charakter wählen"
 	character_button.custom_minimum_size = Vector2(0, 40)
 	character_button.pressed.connect(open_character_select)
-	column.add_child(character_button)
+	general.add_child(character_button)
+
+	build_controls_tab(add_settings_tab(tabs, "Steuerung"))
 
 	var close_button = Button.new()
 	close_button.text = "Weiter spielen"
@@ -1088,6 +1085,60 @@ func build_settings_panel():
 	column.add_child(quit_button)
 
 	build_character_panel()
+
+## Legt einen Tab an und gibt die Spalte zurück, in die sein Inhalt kommt. Der Name des
+## ScrollContainers ist zugleich die Tab-Beschriftung - so liest TabContainer sie aus.
+## Gescrollt wird nur senkrecht; waagerechtes Scrollen würde Zeilen abschneiden, statt sie
+## umbrechen zu lassen.
+func add_settings_tab(tabs: TabContainer, tab_name: String) -> VBoxContainer:
+	var scroll = ScrollContainer.new()
+	scroll.name = tab_name
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	tabs.add_child(scroll)
+
+	var inner = MarginContainer.new()
+	inner.add_theme_constant_override("margin_left", 8)
+	inner.add_theme_constant_override("margin_right", 14)
+	inner.add_theme_constant_override("margin_top", 10)
+	inner.add_theme_constant_override("margin_bottom", 10)
+	inner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(inner)
+
+	var column = VBoxContainer.new()
+	column.add_theme_constant_override("separation", 14)
+	inner.add_child(column)
+	return column
+
+## Zeigt die Steuerung, die vorher als Hinweiszeile im HUD stand. Zwei Spalten statt einer
+## Textzeile, weil die Zeile bei UI-Größe 200 % aus dem Bild lief und sich nebenbei niemand
+## neun Tastenbelegungen in einer Zeile merkt.
+func build_controls_tab(column: VBoxContainer):
+	var grid = GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 20)
+	grid.add_theme_constant_override("v_separation", 10)
+	column.add_child(grid)
+
+	for binding in CONTROL_BINDINGS:
+		var action_label = Label.new()
+		action_label.text = binding[0]
+		action_label.add_theme_font_size_override("font_size", 16)
+		action_label.custom_minimum_size = Vector2(230, 0)
+		grid.add_child(action_label)
+
+		var key_label = Label.new()
+		key_label.text = binding[1]
+		key_label.add_theme_font_size_override("font_size", 16)
+		# Gold wie die Level-Anzeige - hebt die Taste vom Namen der Aktion ab
+		key_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3))
+		grid.add_child(key_label)
+
+	var hint = Label.new()
+	hint.text = "Tasten sind noch fest vergeben. Selbst belegen kommt später — hierher."
+	hint.add_theme_font_size_override("font_size", 13)
+	hint.add_theme_color_override("font_color", Color(0.75, 0.75, 0.75))
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD
+	column.add_child(hint)
 
 ## Charakterauswahl: mit Pfeiltasten-Buttons durch alle 12 Modelle blättern, sofort live am
 ## Spieler angewendet, damit man die Wirkung direkt im Spiel sieht (am besten in Third-Person).
