@@ -412,15 +412,22 @@ func handle_interaction():
 	var near_shop = player.global_position.distance_to(shop_position) <= SHOP_INTERACT_RANGE
 	var nearby_pet = find_nearby_pet() if followed_pet == null else null
 
+	# Reviewer-Nachprüfung Punkt 3: Steht Müll UND eine der selteneren Aktionen zugleich zur
+	# Wahl, gewinnt beim Tastendruck immer der Müll (Rangfolge oben) - ohne diesen Zusatz würde
+	# die zweite Zeile "F drücken zum ..." etwas versprechen, das die Taste gerade nicht tut.
+	# Ein Text-Zusatz statt optischer Abschwächung (kleiner/blasser), weil ein einzelnes Label
+	# nicht zwei Stile in einer Zeile mischen kann, ohne auf RichTextLabel umzusteigen.
+	var secondary_suffix = " (zuerst Müll aufheben)" if nearby_litter != null else ""
+
 	var prompt_lines = []
 	if nearby_litter != null:
 		prompt_lines.append("🗑️ F drücken zum Aufheben")
 	if followed_pet != null:
-		prompt_lines.append("🐾 F drücken, um %s loszulassen" % followed_pet.name)
+		prompt_lines.append("🐾 F drücken, um %s loszulassen%s" % [followed_pet.name, secondary_suffix])
 	elif near_shop:
-		prompt_lines.append("🏪 F drücken zum Einkaufen")
+		prompt_lines.append("🏪 F drücken zum Einkaufen%s" % secondary_suffix)
 	elif nearby_pet != null:
-		prompt_lines.append("🐾 F drücken, um %s zu rufen" % nearby_pet.name)
+		prompt_lines.append("🐾 F drücken, um %s zu rufen%s" % [nearby_pet.name, secondary_suffix])
 
 	if prompt_lines.is_empty():
 		ui_shop_prompt.visible = false
@@ -527,6 +534,14 @@ func apply_upgrade(item_id: String):
 			# gezogen), hätte das Flag zwar bekommen, aber nie erneut "eintreten" können und
 			# wäre für immer dort liegen geblieben. Deshalb wird bereits überlappender Müll
 			# hier einmalig direkt eingesammelt statt auf das nächste Area-Signal zu warten.
+			# Reviewer-Nachprüfung: pickup_shape existiert erst nach setup_player() (siehe
+			# CLAUDE.md, "Upgrades aus dem Spielstand wirken nicht") - mit diesem Zweig hängt
+			# jetzt ein ZWEITES Upgrade (neben dem Köcher) an dieser Reihenfolge. In der
+			# regulären Aufrufkette (apply_loaded_upgrades() nach setup_player(), buy_item()
+			# nur bei existierendem Spieler) ist das immer erfüllt, die Absicherung hier ist
+			# trotzdem billig und verhindert einen stillen Crash, falls das je nicht mehr gilt.
+			if pickup_shape == null:
+				return
 			var pickup_area = pickup_shape.get_parent()
 			for area in pickup_area.get_overlapping_areas():
 				if area.is_in_group("cigarette"):
@@ -894,7 +909,10 @@ func setup_ui():
 	ui_shop_prompt.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	ui_shop_prompt.offset_left = -300
 	ui_shop_prompt.offset_right = 300
-	ui_shop_prompt.offset_top = -110
+	# Reviewer-Nachprüfung: War für eine Zeile bemessen (40px), handle_interaction() zeigt seit
+	# der Aufheben-Umstellung aber bis zu zwei gestapelte Zeilen gleichzeitig (Müll + Shop/Tier).
+	# Zwei Zeilen bei Schriftgröße 22 brauchen ca. 56-60px - der Kasten ist jetzt entsprechend höher.
+	ui_shop_prompt.offset_top = -130
 	ui_shop_prompt.offset_bottom = -70
 	ui_shop_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	ui_shop_prompt.visible = false
@@ -1822,6 +1840,12 @@ func spawn_pet(spawn_pos: Vector3, model_index: int, pet_name: String, behavior:
 ## auf dem Spieler ist die waagerechte Richtung undefiniert (Nullvektor) - dort zählt "steht
 ## man drauf" statt "schaut man hin", der Winkeltest entfällt in diesem Fall.
 ##
+## Reviewer-Nachprüfung (Vorschlag angenommen): Die Nullvektor-Ausnahme lag zunächst bei 5 cm -
+## deutlich enger als die Spielerkapsel (Radius 0.32, siehe setup_player()). Dazwischen gäbe es
+## einen Ring, in dem man sichtbar auf dem Müll steht, ihn aber nur mit passender Drehung
+## aufheben könnte - das widerspricht "steht man drauf" oben. Die Ausnahme greift jetzt bis zum
+## Kapselradius, deckt also die ganze Standfläche ab, nicht nur ihre Mitte.
+##
 ## PICKUP_LOOK_ANGLE_MAX_DEG war für den alten (zu strengen) 3D-Test kalibriert; mit dem neuen,
 ## rein waagerechten Test schlage ich 40° vor (etwas großzügiger, weil ohne Kopf-Neigung schon
 ## das bloße Drehen zur Kippe hin reicht) - Vorschlag, keine Festlegung.
@@ -1847,7 +1871,9 @@ func find_nearby_litter():
 			continue
 		var to_item_flat = node.global_position - player.global_position
 		to_item_flat.y = 0.0
-		if to_item_flat.length() >= 0.05 and forward.angle_to(to_item_flat) > max_angle:
+		# 0.32 = Kapselradius aus setup_player() - innerhalb der eigenen Standfläche zählt
+		# "steht man drauf", nicht die Drehung (siehe Funktionskommentar, Vorschlag angenommen).
+		if to_item_flat.length() >= 0.32 and forward.angle_to(to_item_flat) > max_angle:
 			continue
 		closest = node
 		closest_dist = dist
