@@ -69,6 +69,15 @@ const PET_Y_OFFSETS = [0.0, 0.0, 0.0, 0.0, 0.30, 0.0]
 # find_nearby_pet() (F drücken) UND Radius, in dem ein gerufenes Tier frei um den Spieler
 # herumstreifen darf, statt stur hinterherzulaufen - siehe update_pet_follow().
 const PET_FOLLOW_DISTANCE = 6.0
+# Hysterese zu PET_FOLLOW_DISTANCE (reviewer-Befund 2026-09-20, "schwer"): Ohne einen
+# niedrigeren Rückkehr-Schwellwert kippte update_pet_follow() sofort wieder in den
+# Aufschließ-Zweig, sobald ein frisch gewähltes Wanderziel (bis zu wander_radius = 5.0 vom
+# GERADE AKTUELLEN Spielerstandort entfernt) beim Ablaufen den inzwischen weitergelaufenen
+# Spieler wieder aus PET_FOLLOW_DISTANCE trug - gemessen pendelte sich der Abstand bei 5,9 m
+# ein statt frei zu wandern. Deutlich niedriger als PET_FOLLOW_DISTANCE (hier: die Hälfte),
+# damit ein frisches Wanderziel Luft hat, bevor der nächste Aufschließ-Zyklus ausgelöst wird.
+# VORSCHLAG, vom Nutzer noch zu bestätigen - siehe COMPANION_FOLLOW_SPEED weiter unten.
+const PET_FOLLOW_RESUME_DISTANCE = 3.0
 # Hund und Katze sollen mitkommen können, aber jetzt als freies Umherstreifen um den Spieler
 # statt als starres Hinterhertrotten (Nutzer, 2026-09-20: "Die sollen ja auch ein bisschen frei
 # rumlaufen, dass sie auch um mich herumlaufen können.").
@@ -89,10 +98,16 @@ const PET_FOLLOW_DISTANCE = 6.0
 #
 # Der bisherige Wert 6,6 (10 % über dem Grundtempo SPEED = 6.0) war fürs Dauer-Hinterherlaufen
 # gedacht und dafür richtig bemessen - fürs seltenere, zügige Aufschließen ist er zu behäbig.
-# VORSCHLAG, vom Nutzer noch zu bestätigen: 9.0, rund 50 % über dem Grundtempo - spürbar
-# schneller als ein gehender Mensch (ein trabender Hund/eine trabende Katze), aber unter dem
-# maximal möglichen Spielertempo mit Laufschuhen+Sprint (10,08): wer aktiv wegsprintet, hängt
-# sein Tier damit durchaus ab, wie im echten Leben.
+# VORSCHLAG, vom Nutzer noch zu bestätigen: 9.0, rund 50 % über dem Grundtempo. Richtigstellung
+# (reviewer-Befund 2026-09-20): 9,0 m/s sind 32 km/h, also voller Lauf, KEIN Trab - ein Hundetrab
+# liegt bei 3-4 m/s. Die Zahl bleibt vertretbar (ein aufgeregt zum Halter zurückrennendes Tier),
+# nur die vorherige Begründung "trabender Hund" war falsch. Bleibt unter dem maximal möglichen
+# Spielertempo mit Laufschuhen+Sprint (10,08): wer aktiv wegsprintet, hängt sein Tier damit
+# durchaus ab, wie im echten Leben. Läuft weiterhin mit der "walk"-Animation (siehe
+# update_pet_follow()) - beide Tiermodelle haben zwar eine "run"-Animation, die ist hier
+# absichtlich NICHT nachgerüstet: spawn_pet() setzt LOOP_LINEAR bisher nur für idle/walk, "run"
+# bräuchte das zusätzlich (Fallstrick "Animationen laufen nur einmal"), und das Aussehen bei
+# vollem Tempo war nicht Teil dieser Aufgabe.
 const COMPANION_FOLLOW_SPEED = 9.0
 const DEER_FLEE_DISTANCE = 9.0
 const DEER_FLEE_SPEED = 5.5
@@ -1712,6 +1727,10 @@ func spawn_pet(spawn_pos: Vector3, model_index: int, pet_name: String, behavior:
 		"carrying_pet": null,
 		"caught_by": null,
 		"hunt_timer": 0.0,
+		# Nur für "companion" genutzt (siehe update_pet_follow) - hält die Hysterese zwischen
+		# Aufschließen und freiem Umherstreifen fest, damit der Zweigwechsel nicht bei jedem
+		# Frame um PET_FOLLOW_DISTANCE herum neu entscheidet.
+		"catching_up": false,
 	})
 
 ## Nur Hund und Katze (companion) lassen sich rufen - Reh, Hase, Schwein & Fuchs ignorieren F.
@@ -1732,17 +1751,24 @@ func find_nearby_pet():
 	return closest
 
 func follow_pet(pet_data):
-	# pet_data.state bleibt bewusst unangetastet (idle/walk/flee, was auch immer es gerade war) -
-	# update_pet_follow() ruft beim freien Umherstreifen direkt update_wandering_pet() auf, und
-	# die kennt nur diese Zustände. Ein eigener "follow"-Zustand würde deren State-Machine
-	# blockieren (keine der beiden Verzweigungen dort träfe zu, das Tier bliebe stehen).
-	# Ob ein Tier gerade gerufen ist, steht stattdessen einzig in followed_pet (siehe
-	# update_pets()).
+	# Ob ein Tier gerade gerufen ist, steht einzig in followed_pet (siehe update_pets()) - ein
+	# eigener "follow"-Zustand in pet_data.state würde die Wander-State-Machine blockieren, die
+	# update_pet_follow() beim freien Umherstreifen wiederverwendet (die kennt nur idle/walk/flee).
+	#
+	# state/timer/catching_up trotzdem aktiv zurücksetzen (reviewer-Befund 2026-09-20, "mittel"):
+	# Traf der F-Druck das Tier mitten in einer Ruhepause (state idle, timer bis zu 6 s), passierte
+	# vorher bis zu 6 s lang sichtbar nichts - eine Verschlechterung gegenüber main, wo das Tier
+	# sofort losgelaufen ist. timer = 0.0 sorgt dafür, dass update_wandering_pet() im selben Frame
+	# noch, in dem gerufen wird, sofort ein neues Ziel um den Spieler würfelt.
+	pet_data.state = "idle"
+	pet_data.timer = 0.0
+	pet_data.catching_up = false
 	followed_pet = pet_data
 
 func release_pet():
 	if followed_pet == null:
 		return
+	followed_pet.catching_up = false
 	followed_pet.state = "idle"
 	followed_pet.timer = randf_range(1.0, 3.0)
 	# Wandert ab jetzt von der Stelle aus weiter, an der es losgelassen wurde
@@ -1796,20 +1822,33 @@ func get_tree_avoidance_push(position: Vector3) -> Vector3:
 	return push
 
 ## Wie get_tree_avoidance_push(), nur für Gebäude/Shop/Teich/Gehege - occupied_positions ist
-## exakt die Liste, die setup_map_layout() beim Platzieren der Häuser selbst schon pflegt, damit
-## sich Deko nicht mit ihnen überlappt (siehe mark_occupied()). Erst relevant geworden, seit
+## die Liste, die setup_map_layout() beim Platzieren der Häuser selbst schon pflegt, damit sich
+## Deko nicht mit ihnen überlappt (siehe mark_occupied()). Erst relevant geworden, seit
 ## Begleittiere frei um den Spieler herumstreifen (update_pet_follow()) und dabei auch mal quer
 ## durchs Dorf laufen, statt wie bisher nur brav hinterherzutrotten oder in ihrer eigenen,
 ## hindernisfreien Heimatzone zu bleiben. NICHT in update_wandering_pet() fest eingebaut, siehe
 ## Kommentar dort - wird nur gezielt von update_pet_follow() übergeben.
-func get_building_avoidance_push(position: Vector3) -> Vector3:
+##
+## allowed_pos (reviewer-Befund 2026-09-20, "schwer"): occupied.radius ist der
+## Platzierungs-Sperrradius aus is_placement_free()/mark_occupied(), also grob und pauschal
+## bemessen (ein kleines Haus bekommt denselben 6-m-Kreis wie ein großes), KEIN gemessenes
+## Bauwerksmaß. Ohne Korrektur drückt die Kraft ein gerufenes Begleittier aus genau den
+## Bereichen heraus, in denen sich der Spieler selbst aufhält - dem Hof beim Rufen, dem
+## Shop-Rondell, dem Fuß eines Hügels. Deshalb wird der wirksame Sperrradius je Punkt nie
+## größer gesetzt als der Abstand, den der Spieler selbst GERADE zu diesem Punkt hat: Wo der
+## Spieler stehen darf, darf auch sein Begleittier hin. Steht der Spieler weiter weg als
+## occupied.radius, ändert sich nichts am bisherigen Verhalten.
+func get_building_avoidance_push(position: Vector3, allowed_pos: Vector3) -> Vector3:
 	var push = Vector3.ZERO
 	for occupied in occupied_positions:
 		var to_pos = position - occupied.pos
 		to_pos.y = 0
 		var dist = to_pos.length()
-		if dist < occupied.radius and dist > 0.01:
-			push += to_pos.normalized() * (occupied.radius - dist) * 2.0
+		var allowed_to_pos = allowed_pos - occupied.pos
+		allowed_to_pos.y = 0
+		var margin = min(occupied.radius, allowed_to_pos.length())
+		if dist < margin and dist > 0.01:
+			push += to_pos.normalized() * (margin - dist) * 2.0
 	return push
 
 ## Liefert Position und Distanz der nächstgelegenen "Bedrohung" (Spieler oder ein Passant) -
@@ -1837,10 +1876,20 @@ func find_nearest_threat(from_pos: Vector3) -> Dictionary:
 func update_wandering_pet(pet_data, delta: float, extra_push: Vector3 = Vector3.ZERO):
 	var node = pet_data.node
 	pet_data.timer -= delta
-	if pet_data.state == "idle" and pet_data.timer <= 0.0:
-		pet_data.target = random_point_in_circle(pet_data.zone_center, pet_data.wander_radius)
-		pet_data.state = "walk"
-		play_pet_animation(pet_data, "walk")
+	if pet_data.state == "idle":
+		# Sicherheitsnetz (reviewer-Befund 2026-09-20, "mittel"): Kommt pet_data mit state ==
+		# "idle" und einem noch nicht abgelaufenen Timer hier an - z.B. weil update_pet_follow()
+		# gerade eben noch im Aufschließ-Zweig war, der die Animation jeden Frame auf "walk"
+		# setzt -, griff vorher weder dieser Zweig (Timer > 0) noch der walk/flee-Zweig (State
+		# passt nicht): keine Bewegung, aber die zuletzt gesetzte Walk-Animation lief einfach
+		# weiter (gemessen: bis zu 5,57 s "Laufen" im Stehen). play_pet_animation() ist
+		# idempotent (der Aufschließ-Zweig setzt "walk" ebenfalls jeden Frame neu), die
+		# Absicherung hier kostet also nichts.
+		play_pet_animation(pet_data, "idle")
+		if pet_data.timer <= 0.0:
+			pet_data.target = random_point_in_circle(pet_data.zone_center, pet_data.wander_radius)
+			pet_data.state = "walk"
+			play_pet_animation(pet_data, "walk")
 	elif pet_data.state == "walk" or pet_data.state == "flee":
 		pet_data.state = "walk"
 		var to_target = pet_data.target - node.position
@@ -1852,10 +1901,21 @@ func update_wandering_pet(pet_data, delta: float, extra_push: Vector3 = Vector3.
 		else:
 			var direction = to_target.normalized()
 			var push = get_tree_avoidance_push(node.position) + extra_push
-			if push.length() > 0.01:
-				direction = (direction + push).normalized()
-			node.position += direction * pet_data.speed * delta
-			face_direction(node, direction, delta)
+			var combined = direction + push
+			if combined.length() > 0.01:
+				direction = combined.normalized()
+				node.position += direction * pet_data.speed * delta
+				face_direction(node, direction, delta)
+			else:
+				# Ausweichkraft hebt die Zielrichtung fast exakt auf (reviewer-Befund
+				# 2026-09-20, "mittel"): ohne Sonderfall bliebe der Zustand für immer "walk",
+				# das Tier stände unbeweglich mit laufender Walk-Animation da ("gegen eine
+				# unsichtbare Wand"). Statt stur weiterzuversuchen: Ziel aufgeben wie beim
+				# normalen Erreichen, kurz idlen, dann neu würfeln - vom nächsten Punkt aus
+				# ist die Sackgasse in aller Regel weg.
+				pet_data.state = "idle"
+				pet_data.timer = randf_range(1.0, 2.0)
+				play_pet_animation(pet_data, "idle")
 
 ## Reh-Verhalten: solange Spieler oder ein Passant nah ist, weit und schnell weglaufen (aber im
 ## Wald bleiben). Rehe ziehen sich dabei leicht zueinander (einfache Herden-Kohäsion), damit sie
@@ -2030,17 +2090,37 @@ func update_hunting_fox(pet_data, delta: float):
 ## sein). Erst wenn der Abstand den Radius sprengt - Spieler sprintet los, oder das Tier war
 ## gerade zu einem eigenen Wanderziel unterwegs, das jetzt zu weit weg liegt - schließt es
 ## gezielt mit COMPANION_FOLLOW_SPEED auf, statt weiter durch die Gegend zu bummeln.
+##
+## Hysterese über pet_data.catching_up (reviewer-Befund 2026-09-20, "schwer"): Aufschließen
+## beginnt bei PET_FOLLOW_DISTANCE, endet aber erst bei PET_FOLLOW_RESUME_DISTANCE - ohne diesen
+## Puffer kippte die Funktion sofort wieder zurück, sobald ein frisches Wanderziel den (inzwischen
+## weitergelaufenen) Spieler erneut aus PET_FOLLOW_DISTANCE trug, und der Abstand pendelte sich
+## bei ~5,9 m ein statt frei zu wandern. Beim Verlassen des Aufschließ-Zweigs werden state UND
+## target hart zurückgesetzt: Ein Wanderziel, das beim Aufschließen weit hinter dem Spieler
+## liegengeblieben war, blieb sonst gültig und wurde sofort wieder angelaufen - genau das war der
+## Kern von Befund 1, nicht nur die fehlende Hysterese allein.
 func update_pet_follow(pet_data, delta: float):
 	var node = pet_data.node
-	var to_player = player.global_position - node.position
+	var player_pos = player.global_position
+	var to_player = player_pos - node.position
 	to_player.y = 0
 	var dist = to_player.length()
 
 	if dist > PET_FOLLOW_DISTANCE:
+		pet_data.catching_up = true
+	elif dist <= PET_FOLLOW_RESUME_DISTANCE and pet_data.catching_up:
+		pet_data.catching_up = false
+		# Sofort neu würfeln statt das alte (evtl. weit entfernte) Ziel weiterzuverfolgen -
+		# timer = 0.0 lässt update_wandering_pet() im selben Frame noch ein frisches Ziel um
+		# die aktuelle Spielerposition wählen.
+		pet_data.state = "idle"
+		pet_data.timer = 0.0
+
+	if pet_data.catching_up:
 		var direction = to_player.normalized()
 		# Dieselben Ausweichkräfte wie beim freien Umherstreifen unten - beim Aufschließen quer
 		# über die Karte sind Bäume und Häuser genauso im Weg wie beim gemütlichen Wandern.
-		var push = get_tree_avoidance_push(node.position) + get_building_avoidance_push(node.position)
+		var push = get_tree_avoidance_push(node.position) + get_building_avoidance_push(node.position, player_pos)
 		if push.length() > 0.01:
 			direction = (direction + push).normalized()
 		node.position += direction * COMPANION_FOLLOW_SPEED * delta
@@ -2051,8 +2131,8 @@ func update_pet_follow(pet_data, delta: float):
 		# Position - update_wandering_pet() braucht sonst keine Anpassung, sie kennt Idle/Walk/
 		# Zielwahl bereits. Die Gebäude-Ausweichkraft kommt als extra_push dazu (siehe dortiger
 		# Kommentar, warum sie nicht fest in update_wandering_pet() eingebaut ist).
-		pet_data.zone_center = player.global_position
-		update_wandering_pet(pet_data, delta, get_building_avoidance_push(node.position))
+		pet_data.zone_center = player_pos
+		update_wandering_pet(pet_data, delta, get_building_avoidance_push(node.position, player_pos))
 
 func play_pet_animation(pet_data, anim_name: String):
 	var anim_player = pet_data.anim

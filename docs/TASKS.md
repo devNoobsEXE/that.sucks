@@ -365,26 +365,31 @@ Größere, aber klar umrissene Bausteine.
       verdrahten. Godots `InputMap` wäre der saubere Weg, das Spiel fragt bisher aber roh
       über `Input.is_key_pressed()` ab.
 - [x] **Begleittiere laufen frei in einem Radius mit, statt hinterherzutrotten** —
-      **umgesetzt auf `feature/begleittier-frei-umherstreifen` (2026-09-20).** Innerhalb von
-      `PET_FOLLOW_DISTANCE` (6 m) nutzt ein gerufenes Tier jetzt dieselbe Wander-Logik wie in
-      seiner Heimatzone (`update_wandering_pet()`, wie vorgeschlagen), nur mit dem Spieler statt
-      eines festen Punkts als Zentrum. Erst wenn der Radius gesprengt wird (Spieler sprintet los,
-      oder das Tier war gerade zu einem eigenen, jetzt zu weit entfernten Wanderziel unterwegs),
-      schließt es gezielt auf. `PET_FOLLOW_STOP_DISTANCE` ist komplett entfallen, es gibt keinen
-      Ersatzwert — das Tier bleibt nicht mehr auf einer festen Distanz kleben.
-      **Häuser-Problem gelöst:** neue Funktion `get_building_avoidance_push()` (analog zur
-      Baum-Ausweichkraft), nutzt die schon vorhandene `occupied_positions`-Liste aus
-      `setup_map_layout()` (Häuser, Shop, Teich, Schweinegehege, Einsiedlerhütte). Bewusst
-      **nicht** fest in `update_wandering_pet()` eingebaut, sondern als optionaler Parameter, der
-      nur beim Begleittier-Folgen befüllt wird — Schweinegehege und Hof-Haus sind selbst als
-      „occupied" registriert, eine feste Ausweichkraft hätte Schweine/Begleittiere aus ihrer
-      eigenen Heimatzone gedrückt. Details in [DECISIONS.md](DECISIONS.md).
+      **umgesetzt auf `feature/begleittier-frei-umherstreifen` (2026-09-20), nach einer
+      Review-Runde mit zwei schweren und zwei mittleren Befunden nachgebessert.** Innerhalb
+      von `PET_FOLLOW_DISTANCE` (6 m) nutzt ein gerufenes Tier dieselbe Wander-Logik wie in
+      seiner Heimatzone (`update_wandering_pet()`, wie vorgeschlagen), nur mit dem Spieler
+      statt eines festen Punkts als Zentrum. Aufschließen beginnt bei `PET_FOLLOW_DISTANCE`,
+      endet aber erst bei `PET_FOLLOW_RESUME_DISTANCE` (Hysterese, neuer Wert, 3,0) — der
+      erste Anlauf ohne diese Hysterese und ohne Reset von `state`/`target` beim Zweigwechsel
+      klebte laut 1:1-Simulation des `reviewer` bei ~5,9 m fest, statt frei zu wandern.
+      `PET_FOLLOW_STOP_DISTANCE` ist komplett entfallen, es gibt keinen direkten Ersatzwert
+      dafür — das Tier bleibt nicht mehr auf einer festen Distanz kleben.
+      **Häuser:** `get_building_avoidance_push()` (analog zur Baum-Ausweichkraft, nutzt die
+      vorhandene `occupied_positions`-Liste) — **im ersten Anlauf zu grob geprüft:** sie
+      drückte auch das gerufene Tier aus Bereichen, in denen der Spieler selbst gerade steht
+      (Hof beim Rufen, Shop-Rondell, Hügelfuß), weil beim Folgen `zone_center` auf dem
+      Spieler liegt und `occupied.radius` ein pauschaler Platzierungs-Sperrradius ist, kein
+      gemessenes Bauwerksmaß. Jetzt auf höchstens den Abstand geklemmt, den der Spieler
+      selbst gerade zu einem Sperrpunkt hat — wo der Spieler stehen darf, darf auch sein
+      Begleittier hin. Details in [DECISIONS.md](DECISIONS.md).
       **Tempo:** `COMPANION_FOLLOW_SPEED` bedeutet jetzt „Aufschließ-Tempo" statt „Dauer-Folge-
       Tempo", vorgeschlagen und auf **9,0** angehoben (Begründung im Kommentar über der Konstante
       und in DECISIONS.md) — **das ist ein Vorschlag, keine Festlegung**, der Nutzer hatte diesen
       Wert erst am selben Tag zweimal selbst entschieden und sollte ihn nach dem Spielen
       bestätigen oder korrigieren.
-      ⚠️ **Rein rechnerisch geprüft** — Syntax und Headless-Lauf sind sauber, gesehen hat es
+      ⚠️ **Rein rechnerisch/simuliert geprüft** — Syntax, Headless-Lauf und eine 1:1-Simulation
+      der Bewegungslogik durch den `reviewer` sind sauber, gesehen im laufenden Spiel hat es
       niemand. Siehe Abschnitt *Ungeprüft*.
 - [ ] ⚠️ Tiere helfen beim Sammeln: Hund/Katze sammeln selbst Müll (sichtbar am Tier, bis zu einer Kapazitätsgrenze),
       der Spieler kann es ihnen abnehmen. **Konflikt:** Helfer, die für dich sammeln,

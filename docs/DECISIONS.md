@@ -34,8 +34,23 @@ Ausweichkraft in `update_wandering_pet()` selbst, sondern als optionaler Paramet
 als auch das Begleittier-Hofhaus sind selbst als „occupied" registriert, und ihr jeweiliger
 Wanderradius liegt komplett innerhalb des Ausweichradius um den eigenen Mittelpunkt. Eine
 fest eingebaute Ausweichkraft hätte Schweine dauerhaft aus dem eigenen Gehege und
-Hund/Katze beim normalen (nicht gerufenen) Wandern aus der eigenen Heimatzone gedrückt —
-das wurde vor dem Bau geprüft und wäre ein neuer, stillerer Bug gewesen.
+Hund/Katze beim normalen (nicht gerufenen) Wandern aus der eigenen Heimatzone gedrückt.
+
+**Korrektur (2026-09-20, nach Review):** Geprüft war an dieser Stelle nur der Fall, dass
+ein Zonenmittelpunkt selbst „occupied" ist (Schwein im eigenen Gehege, Begleittier beim
+normalen Wandern zu Hause). **Durchgerutscht ist der eigentliche Anwendungsfall:** Beim
+**gerufenen** Tier liegt `zone_center` auf dem Spieler, und der Spieler hält sich beim
+Rufen und beim Erkunden regelmäßig selbst innerhalb dieser Sperrkreise auf (Hof beim
+Rufen, Shop-Rondell, Hügelfuß) — die Kraft drückte das Tier dort spürbar vom Spieler weg
+statt nur um Gebäude herum. Der `reviewer` hat das mit einer 1:1-Simulation gemessen und
+die Lösung vorgegeben: `get_building_avoidance_push()` bekommt zusätzlich `allowed_pos`
+(die aktuelle Spielerposition) und klemmt den wirksamen Sperrradius je Punkt auf höchstens
+den Abstand, den der Spieler selbst gerade zu diesem Punkt hat — wo der Spieler stehen
+darf, darf auch sein Begleittier hin. Dabei fiel zusätzlich auf: `occupied.radius` ist der
+Platzierungs-Sperrradius aus `mark_occupied()`/`is_placement_free()`, kein gemessenes
+Bauwerksmaß (ein kleines Haus bekommt denselben 6-m-Kreis wie ein großes) — hier weiterhin
+so verwendet, aber jetzt mit Kommentar an der Stelle benannt, nicht stillschweigend als
+Gebäudegröße missverstanden.
 
 **3. `COMPANION_FOLLOW_SPEED` bedeutet jetzt „Aufschließ-Tempo", nicht mehr
 „Dauer-Folge-Tempo".** Wert von 6,6 auf **9,0 vorgeschlagen** (rund 50 % über dem
@@ -46,6 +61,36 @@ nach einem zügigen Aufschließen aussehen statt nach weiterem Trotten. **Das is
 Vorschlag des `umsetzer`, keine Festlegung** — der Nutzer hatte diesen Wert erst am
 selben Tag zweimal persönlich entschieden (8,0 → 7,6 → 6,6) und soll ihn bestätigen oder
 korrigieren, sobald er das neue Verhalten gesehen hat.
+
+**Korrektur (2026-09-20, nach Review):** Die ursprüngliche Begründung „ein trabender
+Hund/eine trabende Katze" war falsch — 9,0 m/s sind 32 km/h, das ist voller Lauf, ein
+Hundetrab liegt bei 3–4 m/s. Die Zahl selbst bleibt vertretbar (ein aufgeregt zum Halter
+zurücklaufendes Tier), nur die Begründung im Kommentar wurde richtiggestellt.
+
+**4. Hysterese zwischen Aufschließen und freiem Umherstreifen (`PET_FOLLOW_RESUME_DISTANCE
+= 3.0`, neuer Wert, ebenfalls Vorschlag).** Der erste Bauversuch prüfte den Zweigwechsel
+einzig gegen `PET_FOLLOW_DISTANCE` und setzte beim Zurückwechseln weder `state` noch
+`target` zurück. Der `reviewer` hat das mit einer 1:1-Simulation gemessen: Ein beim
+Aufschließen liegengebliebenes Wanderziel blieb gültig, das Tier lief damit sofort wieder
+darauf zu, sprengte den Radius erneut und wurde zurückgeholt — der Abstand pendelte sich
+bei ~5,9 m ein, das Tier streifte in der Praxis nie frei umher. Behoben über zwei
+zusammenhängende Änderungen: ein Hysterese-Flag `pet_data.catching_up` (Aufschließen
+beginnt bei `PET_FOLLOW_DISTANCE`, endet erst bei `PET_FOLLOW_RESUME_DISTANCE`) und ein
+harter Reset von `state`/`timer` beim Verlassen des Aufschließ-Zweigs, der sofort ein
+neues Wanderziel um die aktuelle Spielerposition würfelt. `PET_FOLLOW_RESUME_DISTANCE = 3.0`
+ist die Hälfte von `PET_FOLLOW_DISTANCE` — „deutlich darunter", wie vom `reviewer`
+gefordert, aber ohne weitere Messreihe gewählt und damit ein Vorschlag wie
+`COMPANION_FOLLOW_SPEED`.
+
+**5. Idle-Sicherheitsnetz und Sackgassen-Fall in `update_wandering_pet()`.** Zwei vom
+`reviewer` gemessene Quellen für dieselbe sichtbare Verwirrung (Tier steht, Walk-Animation
+läuft weiter): (a) `state == "idle"` mit noch laufendem Timer traf weder den
+Zielwahl-Zweig noch den Bewegungs-Zweig — jetzt setzt der Idle-Zweig die Idle-Animation
+immer, unabhängig vom Timer-Stand. (b) Wenn sich Zielrichtung und Ausweichkraft (Baum
+oder Gebäude) fast exakt aufheben, ergab die Normierung einen Nahe-Null-Vektor — das Tier
+blieb bewegungslos mit weiterlaufender Walk-Animation stehen, „gegen eine unsichtbare
+Wand". Jetzt wird dieser Fall wie das normale Erreichen eines Ziels behandelt: kurz idlen,
+danach neu würfeln.
 
 **Verworfen:** Ein eigener Zustand wie `pet_data.roam_state` für die Wander-Unterlogik
 während des Folgens — überflüssig, weil `update_wandering_pet()` mit `zone_center` =
