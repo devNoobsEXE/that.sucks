@@ -4,12 +4,19 @@ extends CharacterBody3D
 # ein Viertel langsamer; Sprint (1,4) und Laufschuhe (1,2) stapeln weiterhin darauf.
 const SPEED = 6.0
 
-## Sprung: Der Nutzer wollte die Flugzeit halbiert (vorher 1,02 s - das fühlte sich schwebend
-## an), die Sprunghöhe von 1,28 m aber behalten. Beides zusammen geht nur, wenn Absprung UND
-## Schwerkraft steigen: Flugzeit = 2·v/g, Höhe = v²/(2·g). Wer v verdoppelt und g
-## vervierfacht, halbiert die Zeit bei gleicher Höhe - nachgerechnet: 2·10/39,2 = 0,51 s und
-## 10²/(2·39,2) = 1,28 m. Wer hier einen der beiden Werte allein anfasst, verschiebt
+## Sprung: Der Nutzer wollte den Aufstieg halbiert (er fühlte sich schwebend an), die
+## Sprunghöhe aber behalten. Beides zusammen geht nur, wenn Absprung UND Schwerkraft
+## steigen: bei gleicher Höhe verhalten sich Zeit und Absprung umgekehrt, also v verdoppeln
+## und g vervierfachen. Wer hier einen der beiden Werte allein anfasst, verschiebt
 ## zwangsläufig auch den anderen.
+##
+## ACHTUNG beim Nachrechnen: Die Schulformeln Flugzeit = 2·v/g und Höhe = v²/(2·g) gelten
+## hier NICHT. Erstens ist die Schwerkraft seit der Fall-Bremse unsymmetrisch (siehe
+## GRAVITY_MULTIPLIER_* unten), zweitens bekommt der Absprungframe noch keine Schwerkraft
+## ab - der Spieler ist in diesem Frame ja noch am Boden, die Abfrage oben in
+## _physics_process() überspringt sie. Das schenkt dem Sprung einen vollen Frame Anstieg.
+## Gemessen wird deshalb simuliert, in genau dieser Reihenfolge und bei 60 Hz; die Werte
+## stehen unten am Fall-Multiplikator.
 const JUMP_VELOCITY = 10.0
 ## Eigene Schwerkraft nur für den Spieler statt physics/3d/default_gravity im Projekt
 ## anzufassen - die gilt für jeden künftigen RigidBody (fallender Müll, Ragdolls, was auch
@@ -20,8 +27,18 @@ const JUMP_VELOCITY = 10.0
 ## Blick den schnellen Aufstieg behalten, aber langsamer fallen ("das Hochspringen ist gut,
 ## runterfallen etwas langsamer"). Das ist die Umkehrung des üblichen Kniffs, bei dem Figuren
 ## schneller fallen als sie steigen - hier ist es Absicht, nicht ein vertauschtes
-## Vorzeichen. Nachgerechnet: Aufstieg 10/39,2 = 0,255 s auf 1,276 m, Abstieg
-## √(2·1,276/19,6) = 0,361 s, zusammen 0,616 s statt der ursprünglichen 1,02 s.
+## Vorzeichen.
+##
+## Gemessen bei 60 Hz in der Reihenfolge dieses Skripts (Absprungframe ohne Schwerkraft):
+##
+##            vorher (v=5, g=9,8)   jetzt (v=10, auf 39,2 / ab 19,6)
+##   Aufstieg      0,517 s                    0,267 s
+##   Abstieg       0,533 s                    0,367 s
+##   Flugzeit      1,050 s                    0,633 s
+##   Höhe          1,318 m                    1,360 m
+##
+## Die Höhe steigt minimal, statt exakt gleich zu bleiben - das ist der geschenkte
+## Absprungframe von oben, nicht ein Rechenfehler. Rein stetig gerechnet wären es 1,276 m.
 ## Der Abstiegswert gilt auch fürs Herunterfallen von Hügeln und Kanten - dort merkt man ihn
 ## am deutlichsten, weil kein Absprung davor liegt.
 const GRAVITY_MULTIPLIER_RISING = 4.0

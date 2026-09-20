@@ -36,14 +36,17 @@ Siehe Abschnitt *Ungeprüft*.
       der Auflösung, setzt `content_scale_factor`, liegt als `ui_scale_index` im Spielstand.
       Alte Spielstände ohne das Feld laden weiter (Standard 100 %), ein verbogener Wert wird
       geklemmt statt zu crashen — beides durchgespielt.
-- [x] **Ausdaueranzeige ist schwer zu erkennen** — Beschriftung „Ausdauer" rechts neben dem
-      Balken, teilt Sichtbarkeit und Farbe mit ihm. Dabei aufgefallen und mitbehoben: Die
-      Tastenzeile ist 1180 px breit und lief bei 200 % rechts aus dem Bild; sie bricht jetzt
-      um, weshalb der Ausdauerbalken 24 px tiefer sitzt.
+- [x] **Ausdaueranzeige ist schwer zu erkennen** — zuerst mit der Beschriftung „Ausdauer"
+      neben dem Balken gelöst, **im zweiten Durchgang desselben Tages auf Wunsch des Nutzers
+      wieder entfernt**: Der Balken steht jetzt wortlos da, dafür direkt unter dem XP-Balken.
+      Dabei aufgefallen: Die Tastenzeile war 1180 px breit und lief bei 200 % rechts aus dem
+      Bild — auch das hat sich erledigt, sie ist aus dem HUD verschwunden (siehe zweiter
+      Durchgang unten).
 - [x] **„SHOP"-Schwebetext über dem Häuschen entfernt** — das `Label3D` ist raus, das
       Brettschild an der Bude (`build_shop_sign()`) steht unverändert.
 - [x] **Laufschuhe von +50 % auf +20 %** — `speed_multiplier` 1,5 → 1,2, Shop-Text
-      mitgezogen. Grundtempo `SPEED = 8.0` unangetastet.
+      mitgezogen. Das Grundtempo blieb in diesem Schritt unangetastet — es ist erst im
+      zweiten Durchgang von 8.0 auf 6.0 gefallen, siehe unten.
 
 **Dabei entstanden:**
 
@@ -62,13 +65,14 @@ Direkt aus der Rückmeldung des Nutzers, derselbe Branch. ⚠️ **Rein rechneri
 Syntax, Headless-Lauf, Simulation der Sprungbahn bei 60 Hz und Messungen am laufenden
 Szenenbaum sind sauber, gespielt hat es niemand.
 
-- [x] **Sprung war zu schwebend** — Aufstieg von 0,500 s auf **0,250 s** halbiert, die
-      Sprunghöhe bleibt bei 1,19 m (Absprung 5,0 → 10,0 **und** Schwerkraft ×4; eines von
-      beiden allein verschiebt zwangsläufig die Höhe). Die Sprunganimation läuft mit
-      doppeltem Tempo, sonst bricht die 0,50 s lange Geste im 0,25 s kurzen Aufstieg ab.
+- [x] **Sprung war zu schwebend** — Aufstieg von 0,517 s auf **0,267 s** halbiert, die
+      Sprunghöhe bleibt praktisch gleich (1,318 m → 1,360 m; Absprung 5,0 → 10,0 **und**
+      Schwerkraft ×4, eines von beiden allein verschiebt zwangsläufig die Höhe). Die
+      Sprunganimation läuft mit doppeltem Tempo, sonst bricht die 0,50 s lange Geste im
+      0,267 s kurzen Aufstieg ab.
 - [x] **Fallen war danach zu schnell** — Schwerkraft ist getrennt: aufwärts ×4, abwärts ×2.
-      Abstieg **0,350 s** (vorher 0,517 s), Flugzeit gesamt 0,600 s statt 1,017 s. Gilt auch
-      für Stürze ohne Absprung: aus 3 m 0,553 s.
+      Abstieg **0,367 s** (vorher 0,533 s), Flugzeit gesamt 0,633 s statt 1,050 s. Gilt auch
+      für Stürze ohne Absprung: aus 3 m 0,553 s statt 0,391 s mit dem symmetrischen Wert.
 - [x] **Grundtempo gedrosselt** — `SPEED` 8.0 → **6.0** (−25 %), vom Nutzer aus drei
       angebotenen Stufen gewählt. Sprint und Laufschuhe stapeln unverändert darauf.
 - [x] **Beschriftung „Ausdauer" wieder entfernt** — auf Wunsch. Der Balken rückt in die
@@ -77,6 +81,28 @@ Szenenbaum sind sauber, gespielt hat es niemand.
       Einstellungsmenü. Erreichbar auch vom Startbildschirm, bevor man losläuft. Die neun
       Belegungen stehen als `CONTROL_BINDINGS` an einer Stelle — Quelle und Platz für die
       spätere freie Tastenbelegung.
+
+**Vom `reviewer` gefunden (2026-09-20), Entscheidung liegt beim Nutzer.** Keiner dieser
+Punkte ist ein Fehler, alle vier sind Verschiebungen, die niemand bewusst entschieden hat:
+
+- [ ] **Die Tiere sind relativ schneller geworden** — durch `SPEED` 8.0 → 6.0 ohne dass an
+      ihnen etwas geändert wurde. Der Fuchs (6,5) jagt jetzt schneller, als der Spieler
+      geht; das Reh (5,5) liegt nur noch knapp darunter. Kann sich gut anfühlen (Flucht
+      wirkt ernster) oder frustrierend (man holt nichts mehr ein) — erst im Spiel zu
+      beurteilen, erst dann anfassen.
+- [ ] **`COMPANION_FOLLOW_SPEED = 7.6` liegt jetzt 27 % über dem Spielertempo** — war einmal
+      knapp *darunter* gewählt. Folgenlos, weil `update_pet_follow()` den Schritt auf den
+      Restabstand klemmt; das Tier klebt dadurch enger am Spieler statt zurückzufallen.
+      Angleichen oder so lassen?
+- [ ] **Ein Spielstand entsteht schon vom Startbildschirm aus** — wer dort die Einstellungen
+      öffnet und UI-Größe oder Charakter ändert, löst `save_game()` aus. Beim nächsten Start
+      bietet das Menü „Weiterspielen" und „Neues Spiel (Fortschritt löschen)" für ein Spiel,
+      das nie lief. **Vorbestehend**, nicht neu: `close_character_select()` macht das seit
+      jeher. Die UI-Größe macht es nur leichter erreichbar. Stört es?
+- [ ] **`ui_scale_index` ist die einzige Einstellung, die einen Neustart überlebt** —
+      Auflösung, Vollbild, V-Sync, Maus-Empfindlichkeit und Sichtfeld stehen beim nächsten
+      Öffnen wieder auf ihren Voreinstellungen. Entweder alle in den Spielstand oder keine;
+      der jetzige Mischzustand ist das, was auffällt.
 
 ---
 
@@ -413,10 +439,13 @@ gegenchecken — der `playtest`-Agent arbeitet diese Liste ab.
       gezielt ansehen: Ist das HUD auf dem 4K-Schirm jetzt in normaler Größe da, oder ist es
       auf einmal **zu** groß? Welche der vier Stufen (100 / 125 / 150 / 200 %) ist die
       richtige Voreinstellung — bisher startet das Spiel auf 100 %. Bleibt die Wahl nach
-      einem Neustart erhalten? Sitzt bei 200 % noch alles im Bild: umgebrochene Tastenzeile,
-      Einstellungsmenü (das ist dort randvoll), Shop-Fenster, Level-up-Popup, F3-Overlay?
-      Ist die Beschriftung „Ausdauer" an der richtigen Stelle, oder klebt sie zu nah am
-      Balken? Fehlt der Schwebetext über dem Shop, also findet man den Laden trotzdem noch?
+      einem Neustart erhalten? Sitzt bei 200 % noch alles im Bild: Einstellungsmenü mit
+      seinen beiden Tabs, Shop-Fenster, Level-up-Popup, F3-Overlay? **Besonders hinsehen:**
+      ob die Aufklapplisten (Auflösung, UI-Größe) bei 200 % an der richtigen Stelle und in
+      der richtigen Größe erscheinen — eingebettete Popups sind in Godot bei aktivem
+      Content-Scaling eine bekannte Schwachstelle und headless nicht prüfbar (Befund des
+      `reviewer` vom 2026-09-20).
+      Fehlt der Schwebetext über dem Shop, also findet man den Laden trotzdem noch?
       Und fühlen sich die Laufschuhe mit +20 % noch nach einem Kauf an oder nach nichts?
 
 - [ ] **Müll kommt jetzt nur noch von den Passanten** (Branch

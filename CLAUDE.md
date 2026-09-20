@@ -6,6 +6,8 @@ NPCs laufen Wege ab und erzeugen dabei den Müll, Tiere beleben die Karte.
 
 **Arbeitsteilung:** Der Nutzer liefert Ideen und trifft Entscheidungen.
 Agenten setzen um. Wer umsetzt, entscheidet nicht — im Zweifel nachfragen.
+Gemeint sind die Agenten in `.claude/agents/`, nicht der Hauptchat: **nichts wird gemergt,
+ohne dass der `reviewer` daraufgeschaut hat.** Einzelheiten in Arbeitsregel 8.
 
 Sprache: **Deutsch**, überall — Code-Kommentare, Commits, Dokumentation, Antworten.
 
@@ -70,6 +72,14 @@ Diese Datei bleibt schlank. Inhalte stehen in `docs/` und werden hier **nicht** 
    und den gibt es hier fast immer, siehe Konventionen.
 7. **Nichts beschaffen ohne Freigabe.** Keine Assets herunterladen, erzeugen oder kaufen,
    keine Addons installieren, bevor der Nutzer zugestimmt hat.
+8. **Aufgaben gehen an die Agenten in `.claude/agents/`, nicht an den Hauptchat.**
+   Eine Aufgabe aus `docs/TASKS.md` → `umsetzer` (genau eine, eigener Branch).
+   **Vor jedem Merge → `reviewer`** (meldet nur, repariert nicht).
+   Etwas im Spiel ansehen oder *Ungeprüft* abarbeiten → `playtest` (der Nutzer spielt).
+   Assets, Lizenzen, `docs/ASSETS.md` → `asset`.
+   Zu Beginn einer Session einmal nachsehen, welche Agenten es überhaupt gibt. Kann eine
+   Session keine Agenten starten, ist das **zu sagen** statt still selbst zu machen —
+   genau das ist am 2026-09-20 einen Arbeitstag lang passiert, ohne dass es auffiel.
 
 ## Konventionen
 

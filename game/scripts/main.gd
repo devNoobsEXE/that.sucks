@@ -68,7 +68,11 @@ const PET_Y_OFFSETS = [0.0, 0.0, 0.0, 0.0, 0.30, 0.0]
 const PET_FOLLOW_DISTANCE = 6.0
 const PET_FOLLOW_STOP_DISTANCE = 1.8
 # Hund und Katze sollen dem Spieler wirklich folgen können, nicht meterweit hinterherhinken -
-# Geschwindigkeit daher nah an der Spieler-Grundgeschwindigkeit (player.gd: SPEED = 8.0).
+# Geschwindigkeit daher ursprünglich knapp unter seinem Grundtempo gewählt, damals SPEED = 8.0.
+# Seit SPEED am 2026-09-20 auf 6.0 gefallen ist, liegt dieser Wert 27 % DARÜBER. Folgenlos,
+# weil update_pet_follow() den Schritt auf den Restabstand klemmt - das Tier überholt also
+# nicht, es klebt nur enger als gedacht bei PET_FOLLOW_STOP_DISTANCE. Wer den Wert wieder
+# "ans Spielertempo angleicht", muss von 6.0 ausgehen, nicht von 8.0.
 const COMPANION_FOLLOW_SPEED = 7.6
 const DEER_FLEE_DISTANCE = 9.0
 const DEER_FLEE_SPEED = 5.5
@@ -427,9 +431,10 @@ func apply_upgrade(item_id: String):
 		"quiver":
 			pickup_shape.shape.radius = 3.5
 		"boots":
-			# Playtest 2026-09-20: 1.5 war "viel zu krass" - das Grundtempo SPEED = 8.0 ist schon
-			# schnell, und der Sprint (SPRINT_MULTIPLIER 1.4) stapelt obendrauf. 1.2 bleibt
-			# spürbar, ohne die Welt an einem vorbeirauschen zu lassen.
+			# Playtest 2026-09-20: 1.5 war "viel zu krass" - der Sprint (SPRINT_MULTIPLIER 1.4)
+			# stapelt obendrauf, mit 1.5 waren das 16,8 Einheiten pro Sekunde. 1.2 bleibt
+			# spürbar, ohne die Welt an einem vorbeirauschen zu lassen. Beim selben Durchgang
+			# ist auch SPEED von 8.0 auf 6.0 gefallen; mit beidem sind es jetzt 10,1.
 			player.speed_multiplier = 1.2
 		"magnet":
 			pass  # wird in _process ausgewertet
@@ -720,7 +725,7 @@ func update_ui():
 		ui_level_label.text = "Level %d: %s (MAX LEVEL)" % [current_level, title]
 		ui_progress.value = 100
 
-# Beide HUD-Balken sind ProgressBar im Default-Theme, gleiche Größe, 54px übereinander -
+# Beide HUD-Balken sind ProgressBar im Default-Theme, gleiche Größe, 27px übereinander -
 # ohne Farbunterschied kaum zu unterscheiden. modulate reicht, kein eigenes Theme nötig.
 const STAMINA_BAR_COLOR_NORMAL = Color(0.35, 0.75, 1.0) # kühles Blau, deutlich von Gold/Rot getrennt
 const STAMINA_BAR_COLOR_LOCKED = Color(0.9, 0.25, 0.2) # rötlich: Zwangs-Gehen, sichtbar statt nur im F3-Overlay
@@ -2633,8 +2638,8 @@ func setup_shop():
 
 ## Kleines Hinweisschild DIREKT am Marktstand befestigt statt frei danebenstehend auf eigenen
 ## Pfosten (per Video-Feedback: sollte "von der Bude getragen" werden statt separat im Boden
-## zu stecken) - hängt unter der Dachkante an der Vorderseite, zusätzlich zum weithin
-## sichtbaren Text übers Dach.
+## zu stecken) - hängt unter der Dachkante an der Vorderseite. Seit der Schwebetext über dem
+## Dach weg ist (2026-09-20), ist dieses Brett die einzige Beschriftung am Laden.
 func build_shop_sign():
 	var board = MeshInstance3D.new()
 	var board_mesh = BoxMesh.new()
