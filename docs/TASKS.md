@@ -9,12 +9,63 @@ eigenen Branch ab, aktualisiert danach diese Datei und committet. Aufgaben unter
 
 Status: `[ ]` offen · `[~]` in Arbeit · `[x]` erledigt ·
 ⚠️ = steht im Verdacht, gegen das Konzept zu arbeiten
+**Wer hier frisch einsteigt:** oben *Sofort dran* (freigegeben, aber noch nicht gebaut),
+unten *Stand der Branches* (was gepusht ist und was noch auf einen Merge wartet).
 
 > **⚠️ Seit dem Konzept-Interview am 2026-09-19 gilt: Das hier ist kein Idle-Game.**
 > Kern ist Erkunden; Sammeln ist Währung für Zugang zur Welt, kein Selbstzweck
 > (siehe [GDD.md](GDD.md)). Mehrere Aufgaben unten stammen aus der Zeit davor und zahlen
 > auf eine Idle-Wirtschaft ein, die es nicht geben soll. Sie sind mit ⚠️ markiert und
 > **vor der Umsetzung mit dem Nutzer zu klären** — nicht einfach abarbeiten.
+
+---
+
+## Sofort dran — vom Nutzer freigegeben, aber noch nicht gebaut
+
+**Stand 2026-09-20.** Diese Punkte sind besprochen und freigegeben, es fehlt nur die
+Umsetzung. Sie gehören zusammen auf einen Branch (`fix/playtest-ui-und-tempo`).
+
+- [ ] **UI ist auf 4K zu klein** — Ursache ist **eine fehlende Projekteinstellung**, nicht
+      30 Schriftgrößen: `project.godot` hat keinen `window/stretch/mode`, Godot bleibt also
+      bei „disabled" und zeichnet die UI in 1080p-Pixeln, die auf einem 4K-Schirm halb so
+      groß erscheinen. Auf **`canvas_items`** umstellen (Basis 1920×1080 steht schon im
+      `[display]`-Block). **Achtung:** danach jedes HUD-Element im Spiel nachsehen — das
+      Layout ist prozedural mit festen Pixelwerten gebaut, Anker und Ränder können
+      verrutschen.
+- [ ] **UI-Größe im Menü einstellbar machen** — Wunsch aus dem Playtest. Ein Regler oder
+      Dropdown (100 / 125 / 150 / 200 %), der `get_window().content_scale_factor` setzt.
+      Gehört in `setup_settings_panel()` neben Auflösung, VSync, Maus und FOV, und in den
+      Spielstand, damit die Wahl bleibt.
+- [ ] **Ausdaueranzeige ist schwer zu erkennen** — 320 × 18 px, unbeschriftet. Farben
+      unterscheiden sich inzwischen vom XP-Balken (rötlich im Zwangs-Gehen), aber eine
+      Beschriftung fehlt ganz. Mit der UI-Skalierung zusammen ansehen.
+- [ ] **„SHOP"-Schwebetext über dem Häuschen entfernen** — `Label3D` mit Schriftgröße 96
+      über dem Dach, `setup_shop()` (≈ `main.gd:2507-2513`). Der Nutzer will ihn weg.
+      **Das Brettschild an der Bude (`build_shop_sign()`) bleibt** — das ist ausdrücklich in
+      Ordnung.
+- [ ] **Laufschuhe von +50 % auf +20 %** — `apply_upgrade()` setzt
+      `player.speed_multiplier = 1.5` (≈ `main.gd:421`); der Nutzer nennt das „viel zu
+      krass", 20 % sollen reichen. **Der Shop-Text muss mit**: `"desc": "Bewegt dich 50%
+      schneller"` (≈ `main.gd:227`). Grundtempo `SPEED = 8.0` bleibt unangetastet — darüber
+      wollte der Nutzer erst nach dem nächsten Spielen entscheiden.
+
+---
+
+## Dorf-Umbau — diagnostiziert, eingeplant, noch nicht angefangen
+
+Der Nutzer (2026-09-19): „ich wollte eigentlich so ein Dörfchen erschaffen. Die stehen
+irgendwie alle sehr weit weg voneinander, und da fehlen auch so ein bisschen die Wege dahin."
+Auf seinen Wunsch **nach** den Sofort-Punkten oben, als eigener Durchgang mit Plan.
+
+- [ ] **Häuser stehen zu weit von der Straße** — `setup_map_layout()` versetzt sie über
+      `offset_house_beside_path()` / `offset_house_away_from()` um **10–15 m** von den
+      Wegpunkten weg, damit sie dem Schweinegehege und der Zaunlinie nicht in die Quere
+      kommen. Folge: kein Haus steht an der Straße, es entsteht kein Dorf. **Vorsicht** —
+      diese Abstände sind per Debug-Ausgabe geprüft worden; wer sie verkleinert, muss
+      Gehege, Zaun und Wegkacheln neu gegenprüfen.
+- [ ] **Zu keiner Haustür führt ein Weg** — die `walking_routes` verbinden nur Rondell,
+      Hofstraße, Dorfstraße, See und den äußeren Ring. Kurze Stichwege zu den Türen fehlen
+      vollständig.
 
 ---
 
@@ -193,6 +244,12 @@ Stand vor dem Konzept-Interview. Nicht vergessen, aber auch nicht vorziehen.
 Nicht anfangen, bevor der Nutzer entschieden hat. Ergebnis gehört nach
 [DECISIONS.md](DECISIONS.md).
 
+- [ ] **CLAUDE.md-Fallstrick ergänzen?** Der Eintrag „Spieler ohne Kollisionsform" nennt nur
+      `setup_player()`. Seit Aufgabe 2 hängt auch `player.gd:_ready()` an dieser Reihenfolge —
+      es liest die Steh-Kapselhöhe aus der dort bereits gesetzten Form. Im Code ist das gegen
+      Höhe 0 abgesichert, die Abhängigkeit steht aber nirgends in CLAUDE.md. Agenten fassen
+      CLAUDE.md nicht eigenmächtig an, deshalb deine Entscheidung.
+
 - [ ] **Geparkt: Umweltverschmutzer verprügeln / Schlägertrupp** — Playtest-Idee als Ventil
       („zynischer Humor erlaubt"). **Am 2026-09-19 geparkt — nicht verworfen, aber auch
       nicht gebaut.** Das GDD trägt die Satire bisher rein über Kommentare; ein Kampfsystem
@@ -362,8 +419,35 @@ gegenchecken — der `playtest`-Agent arbeitet diese Liste ab.
       sollte funktionieren, ist aber noch nie erklettert worden.
 - [ ] Reh-Herdenkohäsion und Hasen-Timing sind nach Gefühl gewählt, nicht getestet —
       ggf. `DEER_FLEE_HOP_DISTANCE`, `RABBIT_FLEE_DISTANCE` nachjustieren.
-- [ ] Fuchs-jagt-Hase (Pirschen, Tragen, Absetzen) — vollständige Kette nie im Spiel gesehen.
+- [ ] Fuchs-jagt-Hase (Pirschen, Tragen, Absetzen) — **vom Nutzer am 2026-09-19 im Spiel
+      gesehen.** Sein Urteil: „eigentlich geht's … der ist halt immer an derselben Stelle und
+      läuft dann nochmal hin. Lass es erstmal so." Also **nicht anfassen**, bis er etwas
+      anderes sagt. Notiert bleibt der Befund: der Fuchs beginnt jede Jagd an derselben Stelle.
 - [ ] Food-Deko-Platzierung am Marktstand ist grob geschätzt (Tischgröße nicht vermessen).
+
+---
+
+## Stand der Branches (2026-09-20)
+
+**Nichts ist gemerged, `main` ist unverändert.** Merges gibt ausschließlich der Nutzer frei
+(Arbeitsregel 2). Die Branches liegen **linear aufeinander**, weil sie sich alle in
+`TASKS.md` und `DECISIONS.md` treffen — **wer die Spitze mergt, hat alles drin**:
+
+```
+main
+ └─ docs/stand-nach-github            Repo-Doku, Merge-Stand richtiggestellt
+     └─ feature/sprint-ausdauer-ducken   Aufgabe 2, inkl. Review-Korrekturen
+         └─ docs/entscheidungen-sauberkeit   3 Sauberkeits-Entscheidungen
+             └─ refactor/ungenutzte-addons-raus   105 MB raus (sky_3d, terrain_3d, demo/, zips)
+                 └─ feature/wegwerf-spruche-fieser   16 neue Sprüche
+                     └─ docs/playtest-mit-bruder        Playtest-Auswertung, 3 Entscheidungen
+                         └─ fix/muell-kommt-von-passanten   Müll kommt von Passanten
+                             └─ docs/offene-punkte            diese Liste
+```
+
+Einzeln mergen geht auch, dann **in dieser Reihenfolge** von oben nach unten. Jeder Branch
+ist per Syntaxprüfung und Headless-Lauf geprüft; gespielt ist noch nichts davon — siehe
+*Ungeprüft*.
 
 ---
 
