@@ -136,6 +136,9 @@ Godots JSON-Parser liefert Zahlen **immer als float**. Ohne `int()`-Cast wird
 `load_save_data()` **liest nur Daten**. `apply_loaded_upgrades()` muss **danach** und
 erst **nach** `setup_player()` laufen — vorher existiert `pickup_shape` noch nicht.
 Die Reihenfolge in `_ready()` ist bewusst so.
+An dieser Reihenfolge hängen inzwischen **zwei** Upgrades (Köcher und Ladungsballon), nicht
+mehr nur eines. Wer ein drittes baut, das `pickup_shape` anfasst, hängt mit drin — und
+Godot meldet dabei nichts, das Upgrade wirkt einfach nicht.
 
 ### Gekaufte Upgrades landen im falschen Item
 `save_game()` speichert die gekauften Upgrades als reines **Bool-Array nach Index**, ohne

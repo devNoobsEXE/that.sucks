@@ -95,12 +95,8 @@ Nutzer frei (Arbeitsregel 2), davor läuft der `reviewer`.
       gilt nur noch für den Tastendruck, die Aufforderungen stapeln sich zeilenweise im HUD.
       `CONTROL_BINDINGS` nennt das Aufheben. Der Ballon sammelt beim Kauf auch schon
       überlappenden Müll ein. Fallender Müll lässt sich nicht mehr aus der Luft pflücken.
-      **Neu zu bewerten und deshalb in der Nachprüfung:** Der Test läuft jetzt **rein
-      horizontal** — ob man nach unten schaut, spielt keine Rolle mehr, man muss nur in die
-      richtige Richtung *gedreht* stehen. Der Auftrag lautete wörtlich „dass man die auch
-      wirklich anschauen muss". Ob das noch Anschauen ist oder nur noch Danebenstehen, ist
-      die Frage — und ob damit der Unterschied zum alten Automatik-Verhalten auf einen
-      Tastendruck zusammenschrumpft.
+      **Nachgeprüft: alle Korrekturen tragen.** Offen bleibt eine Frage, die der `reviewer`
+      ausgerechnet hat — siehe *Wartet auf Entscheidung*, „Ist das noch Anschauen?".
       **Die Befunde, die dazu geführt haben** — handwerklich war der Bau sauber, aber zwei
       davon waren schwer:
       1. **Magnet und manuelles Aufheben arbeiten gegeneinander.** `apply_magnet_pull()`
@@ -473,6 +469,25 @@ Nicht anfangen, bevor der Nutzer entschieden hat. Ergebnis gehört nach
       9,0 wären rund 50 % über dem Grundtempo (6,0), aber unter dem maximalen Spielertempo
       mit Laufschuhen und Sprint (10,08) — wer wegsprintet, hängt sein Tier ab.
       Der Nutzer hatte den Wert am 2026-09-20 selbst festgelegt, deshalb seine Entscheidung.
+- [ ] **Ist das noch „Anschauen"?** Deine Vorgabe war: „Muss mal gucken, dass man die auch
+      wirklich anschauen muss." Der `reviewer` sagt dazu klar **nein** — der Test verlangt
+      jetzt „in die ungefähre Richtung gedreht stehen", die Kopfneigung geht mathematisch
+      gar nicht mehr ein. **Die Zahlen dazu, ausgerechnet statt geschätzt:**
+      - Beim Geradeauslaufen ist der Aufsammel-Korridor **2,44 m breit** — das alte
+        automatische Einsammeln erwischte **2,26 m**. Der neue Test ist also sogar etwas
+        **großzügiger** als die Automatik, die du abschaffen wolltest.
+      - **Bei 36,7° wären beide exakt gleich breit.** Darunter bist du strenger als früher,
+        darüber großzügiger. Die vorgeschlagenen 40° liegen bewusst darüber, 35° hätten
+        2,17 m ergeben.
+      - Was den Unterschied zur Automatik trotzdem trägt, ist **nicht der Blick, sondern die
+        Zeit**: Im Gehen hast du 0,32 s pro Stück, im Sprint 0,23 s, mit Laufschuhen 0,19 s.
+        Seitlich schrumpft es schnell — 0,9 m daneben nur noch 0,10 s. Im Vorbeirennen ist
+        Aufheben ein Reaktionstest; wer zuverlässig sammeln will, bleibt stehen.
+      **Warum nicht einfach zurück zum Zielen:** Der alte 3D-Test deckte in Ego-Sicht bei
+      waagerechtem Blick **0,000 m²** ab und verlangte für jedes Stück 10–50° Kopfsenkung —
+      und war in `V`-Sicht gleichzeitig wirkungslos. Wer das Zielen zurückwill, braucht einen
+      Pitch-Anteil **und** eine Sonderbehandlung der `V`-Sicht, wo die Kamera 3,2 m hinter
+      dem Kopf sitzt. Das ist eine Entscheidung, keine Reparatur.
 - [ ] **Bleibt Ducken noch Ducken?** Durch die neue Kamerahöhe fällt der Kamerahub beim
       Ducken von 0,35 m auf **0,173 m** — halbiert. Die Kapsel schrumpft weiterhin um 0,5 m.
       Die Herleitung ist sauber (gemessene Absenkung des Kopf-Bones in der `crouch`-
@@ -488,6 +503,12 @@ Nicht anfangen, bevor der Nutzer entschieden hat. Ergebnis gehört nach
       Ballon, wird er etwas anderes, oder fliegt er raus? Laut GDD sollen Upgrades auf
       **Reichweite und Zugang** einzahlen, nicht auf Sammelgeschwindigkeit — das spricht
       gegen beide in ihrer heutigen Form.
+      **Was die Zwischenlösung für dich heißt:** Wer den Magnet (90) hat und den Ballon
+      (300) nicht, besitzt ein Upgrade, das **nichts tut**. Die einzige Erklärung steht im
+      Shoptext, den man nur beim Einkaufen sieht. In einem **alten Spielstand verliert ein
+      bereits gekaufter Magnet ohne jede Ankündigung seine Funktion.** Der `reviewer` hat
+      die Kopplung technisch als sauber bestätigt — das hier ist kein Fehler, sondern die
+      Folge, die du kennen solltest.
 - [ ] **Der Ladungsballon ist per Definition Automatisierung.** Du hast ihn entschieden,
       also bleibt er — aber `GDD.md` (Abschnitt 2) und dieser Liste zufolge sollte es ihn
       nicht geben. **Eines von beidem muss nachgezogen werden**, sonst beschreiben die
