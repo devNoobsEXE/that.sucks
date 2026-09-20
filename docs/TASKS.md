@@ -53,8 +53,20 @@ Nutzer frei (Arbeitsregel 2), davor läuft der `reviewer`.
       Begründung im Kommentar aber für falsch (9,0 m/s sind 32 km/h, also voller Lauf, kein
       Trab) — und rät, sie erst nach Befund 1 zu beurteilen, weil man sonst nur das Zittern
       sieht statt des Tempos.
-- [~] **Kamera sitzt über dem Kopf statt im Kopf** — siehe *Jetzt*, Punkt 1.
-- [~] **Manuelles Sammeln mit `F` statt automatisch** — siehe *Jetzt*, Punkt 2.
+- [~] **Kamera sitzt über dem Kopf statt im Kopf** — siehe *Jetzt*, Punkt 1. In Arbeit.
+- [~] **Manuelles Aufheben mit `F`** (`feature/manuelles-aufheben`, ein Commit) — **gebaut,
+      liegt beim `reviewer`.** Müll wird nur noch aufgehoben, wenn er in Reichweite liegt
+      **und** man ihn ansieht. Neue Funktion `find_nearby_litter()`, Reichweite von 1,3 auf
+      **2,0** angehoben (`PICKUP_RADIUS_BASE`, die alte Sammelkugel `pickup_shape` ist von
+      „Sammelradius" zu „Aufheb-Reichweite" umgewidmet), Blickkegel **35° Halbwinkel**.
+      `cigarette.gd` sammelt nur noch bei gesetztem `auto_collect_enabled` ein (Standard
+      aus). Das Automatik-Upgrade heißt **„Ladungsballon"**.
+      **Ein technischer Zwang, der die Shop-Reihenfolge mitentscheidet:** Gekaufte Upgrades
+      liegen im Spielstand als reines **Bool-Array nach Index**. Ein neues Upgrade mitten in
+      die Liste einzuschieben würde alte Spielstände falsch zuordnen — Anhängen am Ende war
+      die einzig sichere Position. Das schränkt die Entscheidung „welcher Skill-Level ist es"
+      ein: Die *Anzeige*-Reihenfolge im Shop ist frei wählbar, die *Speicher*-Reihenfolge
+      nicht. (Wird vom `reviewer` gerade gegengeprüft.)
 - [~] **Asset-Quellen jenseits Kenney.nl** — Recherche beim `asset`-Agenten, siehe *Jetzt*,
       Punkt 4.
 
@@ -87,8 +99,9 @@ Vom Nutzer am 2026-09-20 als das Nächste benannt. Von oben nach unten.
       sein. Und dann ist der Automatismus quasi der erste Skill-Level, den man kaufen kann.
       Oder vielleicht sogar nicht der erste."
       Damit ist der Punkt *Automatisches vs. manuelles Sammeln* aus „Wartet auf
-      Entscheidung" heraus. **Noch offen bleibt:** Preis und Platz des Automatik-Upgrades
-      in der Shop-Liste.
+      Entscheidung" heraus. **Gebaut am 2026-09-20**, liegt beim `reviewer` — Einzelheiten
+      unter *Was gerade läuft*. **Fünf Zahlen und eine Rangfolge warten auf dich**, alle
+      unter *Wartet auf Entscheidung*.
 
 ### 3. Passanten haben kein brauchbares Movement
 
@@ -392,9 +405,19 @@ Nicht anfangen, bevor der Nutzer entschieden hat. Ergebnis gehört nach
       9,0 wären rund 50 % über dem Grundtempo (6,0), aber unter dem maximalen Spielertempo
       mit Laufschuhen und Sprint (10,08) — wer wegsprintet, hängt sein Tier ab.
       Der Nutzer hatte den Wert am 2026-09-20 selbst festgelegt, deshalb seine Entscheidung.
-- [ ] **Preis und Platz des Automatik-Upgrades** im Shop (siehe *Jetzt* Punkt 2). Der
-      Nutzer: „Der Automatismus könnte der erste Skill-Level sein, den man kaufen kann. Oder
-      vielleicht sogar nicht der erste. Mal gucken, welcher."
+- [ ] **Die Zahlen am manuellen Aufheben** (siehe *Jetzt* Punkt 2). Alles Vorschläge des
+      `umsetzer`, ausdrücklich keine Festlegungen, und alles nur im Spiel beurteilbar:
+      - **Aufheb-Reichweite 2,0** (vorher 1,3 als Sammelradius). Das „Köcher"-Upgrade
+        skaliert sie weiter auf 3,5.
+      - **Blickkegel 35° Halbwinkel** (70° gesamt). Zu eng = man bückt sich umsonst, zu
+        weit = das „Anschauen" ist bedeutungslos.
+      - **Ladungsballon: Preis 300, letzter Listenplatz.** Der Nutzer wollte „mal gucken,
+        welcher Skill-Level" — der Listenplatz ist aber **technisch nicht ganz frei**, siehe
+        das Bool-Array unter *Was gerade läuft*. Frei ist, an welcher Stelle er im Shop
+        *angezeigt* wird und was er kostet.
+      - **`F`-Rangfolge:** Shop schließen → Müll aufheben → Tier loslassen → Shop öffnen →
+        Tier rufen. Begründung: Aufheben ist die häufigste Aktion, sonst lässt man aus
+        Versehen sein Tier los, nur weil zufällig Müll danebenliegt.
 - [ ] **Was fehlt der Wegwerf-Inszenierung?** Sie funktioniert, der Nutzer nennt sie
       „ausbaufähig" — woran genau, muss er benennen.
 - [ ] **Was genau klemmt am Charakterwechsel?** „Funktioniert in sich, aber da müsste man
@@ -419,9 +442,13 @@ gespielt, es war nur nie hier eingetragen.
 - [ ] **Kamerahöhe** (siehe *Jetzt* Punkt 1) — nach dem Umbau gegenprüfen: Sitzt man jetzt
       auf Augenhöhe mit den Passanten? Sieht man in Ego-Sicht Teile des eigenen Kopfes
       (Cull-Mask)? Stimmt die Duck-Höhe?
-- [ ] **Manuelles Sammeln** (siehe *Jetzt* Punkt 2) — nach dem Umbau gegenprüfen: Fühlt
-      sich Aufheben gut an oder nach Arbeit? Ist der Blickwinkel-Kegel zu eng? Kommt man
-      versehentlich ans Tier statt an die Kippe?
+- [ ] **Manuelles Aufheben** (`feature/manuelles-aufheben`) — gezielt ansehen: Fühlt sich
+      Aufheben gut an oder nach Arbeit? Ist der 70°-Kegel zu eng — muss man den Blick
+      unnatürlich weit senken, weil der Müll am Boden liegt? Reicht Reichweite 2,0, oder
+      steht man ständig daneben und trifft nicht? Kommt man versehentlich ans Tier statt an
+      die Kippe, und kommt man am Shop noch an den Verkäufer, wenn dort Müll liegt? Bricht
+      der Beschreibungstext des Ladungsballons im schmalen Shop-Panel sauber um (Labels
+      brechen dort nicht um, der Text wurde deshalb bewusst kurz gehalten)?
 - [ ] **UI bei 200 %** — die Aufklapplisten (Auflösung, UI-Größe) bei 200 % UI-Größe:
       erscheinen sie an der richtigen Stelle und in der richtigen Größe? Eingebettete Popups
       sind in Godot bei aktivem Content-Scaling eine bekannte Schwachstelle und headless
@@ -452,8 +479,17 @@ Rehe wurden geprüft und sind **nicht** in Ordnung — eigener Eintrag unter *Mi
 
 Offen, noch nicht gemergt — jeder wartet auf den `reviewer` und danach auf den Nutzer:
 
-- `feature/begleittier-frei-umherstreifen` — Begleittiere streifen frei im Radius
-- Kamerahöhe und manuelles Sammeln entstehen gerade, Branchnamen folgen
+- `docs/aufgabenliste-neu` — diese Neugliederung samt `DECISIONS.md`, `ASSETS.md` und dem
+  nachgetragenen CLAUDE.md-Fallstrick
+- `feature/begleittier-frei-umherstreifen` — Begleittiere streifen frei im Radius.
+  **Vom `reviewer` durchfallen lassen**, wird gerade nachgebessert
+- `feature/manuelles-aufheben` — Müll mit `F` aufheben. Gebaut, liegt beim `reviewer`
+- Kamerahöhe entsteht gerade, Branchname folgt
+
+**Achtung beim Mergen:** `docs/aufgabenliste-neu` und `feature/begleittier-frei-umherstreifen`
+fassen beide `docs/TASKS.md` und `docs/DECISIONS.md` an — das gibt einen Konflikt. Er ist
+inhaltlich harmlos (die Neugliederung enthält den Stand des anderen Branches bereits), aber
+er muss von Hand aufgelöst werden.
 
 Zuletzt in `main` gemergt: `fix/playtest-ui-und-tempo` — die fünf Sofort-Punkte plus den
 zweiten Durchgang (Sprung, Grundtempo, Steuerungs-Tab), neun Commits.
