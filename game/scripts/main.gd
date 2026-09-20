@@ -157,6 +157,7 @@ var ui_tips
 var ui_level_label
 var ui_progress
 var ui_stamina_bar
+var ui_stamina_label
 var ui_canvas
 var ui_shop_prompt
 var cigarette_collected = 0
@@ -736,7 +737,12 @@ func update_stamina_bar():
 	ui_stamina_bar.value = ratio * 100.0
 	# Rötlich im Zwangs-Gehen, sonst Blau - sonst erfährt man von der Sperre nur im
 	# F3-Debug-Overlay, das im normalen Spiel aus ist.
-	ui_stamina_bar.modulate = STAMINA_BAR_COLOR_LOCKED if player.stamina_locked else STAMINA_BAR_COLOR_NORMAL
+	var bar_color = STAMINA_BAR_COLOR_LOCKED if player.stamina_locked else STAMINA_BAR_COLOR_NORMAL
+	ui_stamina_bar.modulate = bar_color
+	# Beschriftung teilt Sichtbarkeit und Farbe mit dem Balken - ein Wort "Ausdauer", das
+	# stehen bleibt, während der Balken weg ist, wäre schlimmer als gar keine Beschriftung.
+	ui_stamina_label.visible = ui_stamina_bar.visible
+	ui_stamina_label.modulate = bar_color
 
 func setup_ui():
 	ui_canvas = CanvasLayer.new()
@@ -793,6 +799,16 @@ func setup_ui():
 	ui_stamina_bar.visible = false
 	ui_stamina_bar.modulate = STAMINA_BAR_COLOR_NORMAL
 	ui_canvas.add_child(ui_stamina_bar)
+
+	# Playtest 2026-09-20: Der Balken war unbeschriftet und dadurch schwer zu deuten. Die
+	# Beschriftung steht rechts daneben statt darüber - darüber liegt die Tastenzeile
+	# (ui_tips, y = 145), und ein zweizeiliger Block dort würde sie überdecken.
+	ui_stamina_label = Label.new()
+	ui_stamina_label.text = "Ausdauer"
+	ui_stamina_label.add_theme_font_size_override("font_size", 14)
+	ui_stamina_label.position = Vector2(360, 195)
+	ui_stamina_label.visible = false
+	ui_canvas.add_child(ui_stamina_label)
 
 	ui_shop_prompt = Label.new()
 	ui_shop_prompt.add_theme_font_size_override("font_size", 22)
