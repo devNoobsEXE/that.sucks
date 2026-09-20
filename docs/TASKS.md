@@ -26,8 +26,19 @@ Gebaut, auf eigenen Branches, **noch nicht gemergt**. Merges gibt ausschließlic
 Nutzer frei (Arbeitsregel 2), davor läuft der `reviewer`.
 
 - [~] **Begleittiere streifen frei im Radius mit** (`feature/begleittier-frei-umherstreifen`,
-      drei Commits) — **vom `reviewer` durchfallen lassen, nachgebessert, liegt jetzt in der
-      Nachprüfung.**
+      drei Commits) — **nachgebessert, nachgeprüft: drei von vier Befunden belegt behoben,
+      der vierte nur halb. Geht noch eine Runde.**
+      **Belegt behoben** (nachsimuliert mit derselben kalibrierten Nachbildung): Das Tier
+      löst sich vom alten Ziel (im Stehen 2,90 m mittlerer Abstand und 4,5 erreichte Ziele,
+      statt festgeklebt bei 5,92 m und null Zielen). Der Hof-Fall fiel von 41,1 auf 18,3 m
+      Weg, der 252-m-Hügelfall auf 17,1 m. Die `F`-Verzögerung von bis zu 6,02 s auf **einen
+      Frame**.
+      **Offen:** Der Aufschließ-Zweig hat dieselbe Sackgasse wie der Wander-Zweig, dort aber
+      **ohne jeden Ausweg** — `catching_up` bleibt stehen, kein Timer, kein neues Ziel. Das
+      Tier vibriert dann mit 9 m/s auf der Stelle (270 m Weg, 0 m Versatz) oder steht
+      bewegungslos mit Lauf-Animation. In Walddichte trifft das **69 %** der Lagen. Die
+      Falle steckte schon vorher im Code, aber die Hysterese hat das 3–6-m-Band in genau
+      diesen ungeschützten Zweig verschoben, und 9 m/s zucken siebenmal auffälliger als 1,4.
       **Die Nachbesserung (2026-09-20):** Hysterese über ein Flag `catching_up` — Aufschließen
       beginnt bei 6,0 m und endet erst bei `PET_FOLLOW_RESUME_DISTANCE` **3,0 m** (neuer Wert,
       ebenfalls nur ein Vorschlag); beim Verlassen des Aufschließ-Zweigs werden Zustand und
@@ -469,6 +480,24 @@ Nicht anfangen, bevor der Nutzer entschieden hat. Ergebnis gehört nach
       9,0 wären rund 50 % über dem Grundtempo (6,0), aber unter dem maximalen Spielertempo
       mit Laufschuhen und Sprint (10,08) — wer wegsprintet, hängt sein Tier ab.
       Der Nutzer hatte den Wert am 2026-09-20 selbst festgelegt, deshalb seine Entscheidung.
+- [ ] **Begleittiere streifen nur frei, wenn du stehenbleibst — reicht dir das?** Das ist
+      der ehrliche Befund zur ganzen Aufgabe, und er ist keine Frage der Umsetzung, sondern
+      der Tempi. Beim **Dauerlauf** verbringt das Tier rund **63 % der Zeit mit Aufschließen**
+      und ist nur **1,9 %** der Zeit vor dir. Bleibst du stehen, sind es **43 %** — dann
+      nutzt es den vollen 5-m-Radius, läuft um dich herum und erreicht 8,8 Wanderziele pro
+      Minute. Ursache: Du gehst 6,0 m/s, das Tier wandert mit 1,0–1,8 m/s. Solange diese
+      Schere so steht, gibt es freies Umherstreifen nur im Stehen oder beim Schlendern.
+      **Wenn du es auch im Laufen willst**, führt kein Weg daran vorbei, das Wandertempo
+      der Begleittiere anzuheben — nicht das Aufschließ-Tempo.
+- [ ] **Darf das Begleittier durch Häuser und in Hügel laufen, wenn du danebenstehst?**
+      Folge der Regel „wo der Spieler stehen darf, darf auch sein Tier hin": Die Klemmung
+      ist ein **Kreis**, deine Position aber eine **Richtung**. Stehst du nördlich der Bude,
+      darf das Tier von Süden genauso nah heran — und läuft dabei **durch** die Hütte.
+      Bei Hügeln (die mit `radius + 2` als Sperrpunkt eingetragen sind) heißt das: Stehst du
+      oben, folgt dir das Tier im Grundriss **in den Hügel hinein**, weil Tiere ihre Höhe
+      nie anpassen. Letzteres ist auch auf `main` schon so. Kein Rechenfehler, sondern der
+      Preis der Regel — mögliche Auswege wären eine richtungsabhängige Klemmung oder Hügel
+      davon auszunehmen.
 - [ ] **Ist das noch „Anschauen"?** Deine Vorgabe war: „Muss mal gucken, dass man die auch
       wirklich anschauen muss." Der `reviewer` sagt dazu klar **nein** — der Test verlangt
       jetzt „in die ungefähre Richtung gedreht stehen", die Kopfneigung geht mathematisch
