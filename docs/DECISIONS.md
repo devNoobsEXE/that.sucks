@@ -26,11 +26,20 @@ Bei 60 Hz simuliert, nicht überschlagen:
 
 | | vorher | jetzt |
 |---|---|---|
-| Aufstieg | 0,500 s | **0,250 s** |
-| Abstieg | 0,517 s | **0,350 s** |
-| Flugzeit gesamt | 1,017 s | **0,600 s** |
-| Sprunghöhe | 1,23 m | 1,19 m |
+| Aufstieg | 0,517 s | **0,267 s** |
+| Abstieg | 0,533 s | **0,367 s** |
+| Flugzeit gesamt | 1,050 s | **0,633 s** |
+| Sprunghöhe | 1,318 m | 1,360 m |
 | Sturz aus 3 m (ohne Absprung) | 0,782 s | 0,553 s |
+
+**Zur Sprunghöhe, weil sie leicht *steigt* statt gleich zu bleiben:** Der Absprungframe
+bekommt noch keine Schwerkraft ab — der Spieler ist in diesem Frame ja noch am Boden, und
+`_physics_process()` überspringt die Schwerkraft dann. Das schenkt dem Sprung einen vollen
+Frame Anstieg, und dieser Frame wiegt bei verdoppeltem Absprung mehr als vorher. Rein
+stetig gerechnet wären es 1,276 m. Die Schulformeln `2·v/g` und `v²/(2·g)` führen hier
+also **in die Irre** — doppelt, weil die Schwerkraft seit der Fall-Bremse auch noch
+unsymmetrisch ist. Ein erster Anlauf dieses Eintrags nannte deshalb 0,250 / 0,350 / 1,19;
+das war um einen Frame daneben und ist oben korrigiert.
 
 **Warum eigene Konstanten statt `physics/3d/default_gravity`:** Die Projekt-Schwerkraft gilt
 für jeden künftigen RigidBody — fallender Müll, Ragdolls, was auch immer noch kommt. Der
@@ -101,10 +110,17 @@ werden. Vier Stufen decken 1080p bis 4K ab.
 **Was die Umstellung am HUD nach sich zog** (alles am laufenden Szenenbaum gemessen, nicht
 geschätzt): Je höher der Faktor, desto **kleiner** die UI-Fläche in Einheiten — bei 200 %
 sind es nur noch 960 × 540. Die Tastenzeile ist 1180 px breit und lief damit rechts aus dem
-Bild. Sie ist jetzt über die volle Breite verankert und bricht um; weil sie bei 200 %
-zweizeilig wird, ist der Ausdauerbalken von y = 172 auf y = 196 gerutscht.
+Bild. Sie wurde daraufhin über die volle Breite verankert und umgebrochen, wofür der
+Ausdauerbalken von y = 172 auf y = 196 rutschte.
 
-**Bekannte Enge:** Das Einstellungsmenü ist mit der neuen Zeile 535 Einheiten hoch. Bei
+> **Überholt:** Die Tastenzeile ist noch am selben Tag ganz aus dem HUD geflogen (siehe
+> „Steuerung steht im Menü"), der Ausdauerbalken sitzt seitdem bei y = 145. Der Befund
+> selbst — 1180 px passen bei 200 % nicht in 960 Einheiten — bleibt gültig und ist der
+> Grund, warum die Zeile am Ende ins Menü gewandert ist.
+
+**Bekannte Enge** ~~(erledigt, siehe „Steuerung steht im Menü" — die Tabs mit je eigenem
+`ScrollContainer` haben das Panel wieder auf feste 500 Einheiten gebracht)~~**:**
+Das Einstellungsmenü ist mit der neuen Zeile 535 Einheiten hoch. Bei
 200 % stehen 540 zur Verfügung — es passt, aber **jede weitere Zeile dort sprengt es**. Wer
 dort etwas ergänzt, braucht vorher einen `ScrollContainer`.
 
