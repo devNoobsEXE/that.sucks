@@ -26,13 +26,33 @@ Gebaut, auf eigenen Branches, **noch nicht gemergt**. Merges gibt ausschließlic
 Nutzer frei (Arbeitsregel 2), davor läuft der `reviewer`.
 
 - [~] **Begleittiere streifen frei im Radius mit** (`feature/begleittier-frei-umherstreifen`)
-      — `update_pet_follow()` ruft innerhalb von `PET_FOLLOW_DISTANCE` (6,0 m) jetzt die
+      — **vom `reviewer` am 2026-09-20 durchfallen lassen, wird nachgebessert.**
+      Gebaut ist: `update_pet_follow()` ruft innerhalb von `PET_FOLLOW_DISTANCE` (6,0 m) die
       Wanderlogik auf und verschiebt deren Zonenzentrum jeden Frame auf den Spieler; erst
       beim Sprengen des Radius wird gezielt aufgeschlossen. `PET_FOLLOW_STOP_DISTANCE` ist
       ersatzlos entfallen, neu ist `get_building_avoidance_push()` gegen Häuser/Shop/Teich/
-      Gehege. **Offene Entscheidung:** `COMPANION_FOLLOW_SPEED` 6,6 → **9,0** ist ein
-      Vorschlag des `umsetzer`, vom Nutzer noch nicht bestätigt — er hatte den Wert am
-      selben Tag zweimal selbst festgelegt.
+      Gehege.
+      **Vier Befunde, alle am Schreibtisch nachgemessen (60-Hz-Simulation), keine
+      Vermutungen:**
+      1. *Schwer:* Das Tier streift **gar nicht frei** — beim Zweigwechsel werden `state`
+         und `target` nicht zurückgesetzt, ein altes Wanderziel hinter dem Spieler bleibt
+         gültig. Das Tier pendelt zwischen 1,4 und 9,0 m/s und klebt bei **5,9 m** statt bei
+         1,8 m. In 20 s Geradeauslauf **kein einziges Wanderziel erreicht**. Gebraucht wird
+         eine Hysterese: aufschließen bis deutlich unter den Radius, nicht bis exakt darauf.
+      2. *Schwer:* Die Gebäudekraft drückt das **gerufene** Tier aus Hof, Shop und Hügeln
+         heraus, weil der Spieler sich selbst in diesen Kreisen aufhält. Am Hof läuft der
+         Hund nach dem F-Druck **rückwärts weg**; am Hügel rennt er 252 m in 30 s, ohne
+         anzukommen. Nebenbefund: `occupied.radius` ist der Platzierungs-Sperrradius, kein
+         Bauwerksmaß — und der geplante Dorf-Umbau dreht genau an diesen Werten.
+      3. *Mittel:* Walk-Animation läuft bis zu 6 s weiter, während das Tier still steht.
+      4. *Mittel:* Der Idle-Timer friert beim Aufschließen ein — nach dem F-Druck passiert
+         bis zu 6 s lang sichtbar nichts. Das ist schlechter als der Stand in `main`.
+      **Offene Entscheidung:** `COMPANION_FOLLOW_SPEED` 6,6 → **9,0** ist ein Vorschlag des
+      `umsetzer`, vom Nutzer noch nicht bestätigt — er hatte den Wert am selben Tag zweimal
+      selbst festgelegt. Der `reviewer` hält die Zahl für rechnerisch stimmig, die
+      Begründung im Kommentar aber für falsch (9,0 m/s sind 32 km/h, also voller Lauf, kein
+      Trab) — und rät, sie erst nach Befund 1 zu beurteilen, weil man sonst nur das Zittern
+      sieht statt des Tempos.
 - [~] **Kamera sitzt über dem Kopf statt im Kopf** — siehe *Jetzt*, Punkt 1.
 - [~] **Manuelles Sammeln mit `F` statt automatisch** — siehe *Jetzt*, Punkt 2.
 - [~] **Asset-Quellen jenseits Kenney.nl** — Recherche beim `asset`-Agenten, siehe *Jetzt*,
@@ -389,12 +409,13 @@ Liste ab. **Am 2026-09-20 deutlich geschrumpft:** Der Nutzer hatte den Großteil
 gespielt, es war nur nie hier eingetragen.
 
 - [ ] **Begleittiere streifen frei statt zu folgen** (`feature/begleittier-frei-umherstreifen`)
-      — gezielt ansehen: Wirkt das Rumstreifen natürlich, oder bleibt der Hund doch
-      eigenartig oft direkt neben einem stehen? Schließt das Tier nach dem Sprengen des
-      Radius zügig genug auf? Fühlt sich `COMPANION_FOLLOW_SPEED = 9.0` richtig an? Läuft
-      ein Begleittier trotz `get_building_avoidance_push()` sichtbar in ein Haus, den Shop,
-      den Teich oder das Gehege? **Bleibt die Idle-Animation korrekt, wenn das Tier stehen
-      bleibt, oder läuft die Walk-Animation weiter?**
+      — **erst ansehen, wenn die vier Reviewer-Befunde behoben sind**, vorher sieht man nur
+      das Pendeln. Danach gezielt: Wirkt das Rumstreifen natürlich, oder bleibt der Hund
+      doch eigenartig oft direkt neben einem stehen? Schließt das Tier nach dem Sprengen des
+      Radius zügig genug auf? Fühlt sich `COMPANION_FOLLOW_SPEED` richtig an? Läuft ein
+      Begleittier sichtbar in ein Haus, den Shop, den Teich oder das Gehege?
+      *(Die Frage nach der Idle-Animation stand hier ebenfalls — sie ist am Schreibtisch
+      entschieden worden und gehörte nie auf die Spielerliste. Befund 3 des `reviewer`.)*
 - [ ] **Kamerahöhe** (siehe *Jetzt* Punkt 1) — nach dem Umbau gegenprüfen: Sitzt man jetzt
       auf Augenhöhe mit den Passanten? Sieht man in Ego-Sicht Teile des eigenen Kopfes
       (Cull-Mask)? Stimmt die Duck-Höhe?
