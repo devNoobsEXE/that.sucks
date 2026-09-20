@@ -9,6 +9,40 @@ Offene, noch nicht entschiedene Fragen stehen dagegen in [TASKS.md](TASKS.md).
 
 ---
 
+## 2026-09-20 — Vier Befunde des `reviewer` entschieden
+
+Der `reviewer` hatte nach dem Merge vier Verschiebungen gemeldet, die niemand bewusst
+entschieden hatte. Der Nutzer hat alle vier am selben Tag beantwortet.
+
+**1. Tiere sind relativ zum Spieler schneller geworden — bleibt so.** Durch `SPEED` 8.0 →
+6.0 jagt der Fuchs (6,5) jetzt schneller, als der Spieler geht. Der Nutzer: „Das ist okay,
+dass der Fuchs schneller jagt, das ist ja auch irgendwie der Sinn." Daraus wird ein
+**Maßstab für künftige Tiertempi: die Wirklichkeit**, nicht das Spielertempo. Ein Fuchs
+ist schneller als ein gehender Mensch, ein Reh auch — wer an diesen Werten dreht, setzt
+sie ins Verhältnis zur Realität.
+
+**2. Begleittier-Tempo 7,6 → 6,6.** 7,6 war einmal als „knapp unter dem Grundtempo"
+gewählt, als `SPEED` noch 8.0 war; danach lag es 27 % darüber, und das Tier klebte
+dauerhaft am Mindestabstand. 6,6 sind 10 % über dem Gehtempo — genug zum Aufschließen, zu
+wenig zum Kleben. Wer sprintet (8,4) oder Laufschuhe hat (7,2), hängt das Tier bewusst ab.
+
+**Das eigentliche Ziel ist aber kein Zahlenwert:** Der Nutzer will, dass Begleittiere „ein
+bisschen frei rumlaufen, auch um mich herum" und nur „in meiner Range" bleiben, statt
+direkt hinterherzulaufen. Das ist ein Verhaltensumbau und steht als eigene, freigegebene
+Aufgabe in [TASKS.md](TASKS.md). Damit ist auch der alte ⚠️-Punkt „Tiere helfen beim
+Sammeln" entschärft: Der Teil „im Radius mitlaufen" ist herausgelöst und freigegeben, der
+Teil „sammeln für dich" bleibt als Idle-Konflikt offen.
+
+**3. Ein Spielstand entsteht schon vom Startbildschirm aus — bleibt so.** Wer dort
+Einstellungen oder Charakter ändert, löst `save_game()` aus; beim nächsten Start bietet
+das Menü „Weiterspielen" für ein Spiel, das nie lief. Vorbestehendes Verhalten
+(`close_character_select()` macht das seit jeher), vom Nutzer als in Ordnung eingestuft.
+
+**4. Nur die UI-Größe überlebt einen Neustart — bleibt so.** Auflösung, Vollbild, V-Sync,
+Maus-Empfindlichkeit und Sichtfeld starten weiter auf ihren Voreinstellungen. Der Nutzer:
+„Der Neustart, da kann sich immer alles zurücksetzen." Der Mischzustand ist damit gewollt
+und kein Versehen — wichtig, weil er sonst beim nächsten Durchsehen wie ein Fehler aussieht.
+
 ## 2026-09-20 — Sprung: schnell hoch, langsamer runter; Grundtempo auf 6.0
 
 Der Nutzer nach dem ersten Blick: die Flugzeit von 1,02 s fühlte sich schwebend an, sie
