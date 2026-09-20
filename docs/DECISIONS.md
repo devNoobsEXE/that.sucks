@@ -23,8 +23,15 @@ sie ins Verhältnis zur Realität.
 
 **2. Begleittier-Tempo 7,6 → 6,6.** 7,6 war einmal als „knapp unter dem Grundtempo"
 gewählt, als `SPEED` noch 8.0 war; danach lag es 27 % darüber, und das Tier klebte
-dauerhaft am Mindestabstand. 6,6 sind 10 % über dem Gehtempo — genug zum Aufschließen, zu
-wenig zum Kleben. Wer sprintet (8,4) oder Laufschuhe hat (7,2), hängt das Tier bewusst ab.
+dauerhaft am Mindestabstand. 6,6 sind 10 % über dem Gehtempo.
+
+**Was die Senkung allein nicht löst** (vom `reviewer` nachgerechnet, ein erster Anlauf
+dieses Eintrags behauptete das Gegenteil): Ob das Tier klebt, hängt nicht an der Höhe des
+Überschusses, sondern nur an seinem Vorzeichen — `update_pet_follow()` klemmt den Schritt
+auf den Restabstand, das Tier überholt also nie und läuft bei jedem Wert über 6,0 am Ende
+exakt auf den Mindestabstand ein. Geändert hat sich die Dauer: aus 6 m Rufentfernung rund
+7 s statt 2,6 s. Zurück fällt es erst mit Laufschuhen (7,2), Sprint (8,4) oder beidem
+(10,08) — und holt auf, sobald man stehen bleibt.
 
 **Das eigentliche Ziel ist aber kein Zahlenwert:** Der Nutzer will, dass Begleittiere „ein
 bisschen frei rumlaufen, auch um mich herum" und nur „in meiner Range" bleiben, statt

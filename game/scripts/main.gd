@@ -67,15 +67,22 @@ const PET_SCALES = [0.56, 0.32, 0.41, 0.21, 0.71, 0.50]
 const PET_Y_OFFSETS = [0.0, 0.0, 0.0, 0.0, 0.30, 0.0]
 const PET_FOLLOW_DISTANCE = 6.0
 const PET_FOLLOW_STOP_DISTANCE = 1.8
-# Hund und Katze sollen mitkommen können, ohne am Spieler zu kleben. Der Wert lag bei 7,6,
-# gewählt als "knapp unter dem Grundtempo" - damals war SPEED = 8.0. Seit SPEED am
-# 2026-09-20 auf 6.0 gefallen ist, wäre das 27 % DARÜBER gewesen, und das Tier klebte
-# dauerhaft am Mindestabstand, statt mal zurückzufallen. Auf Wunsch des Nutzers gesenkt:
-# 6.6 liegt 10 % über dem Gehtempo - genug, um wieder aufzuschließen, zu wenig, um zu
-# kleben. Wer sprintet (8,4) oder Laufschuhe hat (7,2), hängt das Tier bewusst ab; es holt
-# auf, sobald man stehen bleibt.
-# Das eigentliche Ziel steht als Aufgabe in TASKS.md: nicht hinterherlaufen, sondern in
-# einem Radius um den Spieler herum frei unterwegs sein.
+# Hund und Katze sollen mitkommen können. Der Wert lag bei 7,6, gewählt als "knapp unter
+# dem Grundtempo" - damals war SPEED = 8.0. Seit SPEED am 2026-09-20 auf 6.0 gefallen ist,
+# lag er 27 % DARÜBER; auf Wunsch des Nutzers gesenkt auf 6.6, also 10 % darüber.
+#
+# Was diese Senkung NICHT löst (vom reviewer nachgerechnet, ein erster Kommentar hier
+# behauptete das Gegenteil): Ob das Tier am Spieler klebt, hängt nicht an der Höhe des
+# Überschusses, sondern nur an seinem Vorzeichen. Solange der Wert über dem Gehtempo liegt,
+# läuft das Tier beim normalen Gehen weiterhin exakt auf PET_FOLLOW_STOP_DISTANCE ein und
+# bleibt dort - update_pet_follow() klemmt den Schritt auf den Restabstand, überholt wird
+# also nie. Geändert hat sich nur die Dauer bis dahin: aus 6 m Rufentfernung rund 7 s statt
+# 2,6 s. Erst mit Laufschuhen (7,2), Sprint (8,4) oder beidem (10,08) fällt es überhaupt
+# zurück - und holt auf, sobald man stehen bleibt.
+#
+# Das eigentliche Ziel ist deshalb kein Zahlenwert, sondern ein Verhaltensumbau, und steht
+# als eigene Aufgabe in TASKS.md: nicht hinterherlaufen, sondern frei in einem Radius um
+# den Spieler herum unterwegs sein.
 const COMPANION_FOLLOW_SPEED = 6.6
 const DEER_FLEE_DISTANCE = 9.0
 const DEER_FLEE_SPEED = 5.5
