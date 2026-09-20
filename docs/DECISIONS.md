@@ -9,6 +9,68 @@ Offene, noch nicht entschiedene Fragen stehen dagegen in [TASKS.md](TASKS.md).
 
 ---
 
+## 2026-09-20 — Durchsprache der gesamten Aufgabenliste
+
+Der Nutzer ist die komplette Liste durchgegangen und hat sechs offene Punkte entschieden.
+Die Aufgabenliste ist daraufhin neu gegliedert worden (*Jetzt* / *Mittelfristig* /
+*Später* / *Langfristig*), weil die alte Gliederung an Terminen statt an Dringlichkeit hing.
+
+**1. Fallstricke kommen fortlaufend in CLAUDE.md, nicht vorab gesammelt.** Die Frage war,
+ob der Nutzer weitere Fallstricke aus dem Vorprojekt nachtragen soll. Seine Antwort: „Das
+finde ich Quatsch. Wir bauen jetzt einfach weiter, und falls wir irgendwo ein Missverständnis
+haben, das wir geklärt bekommen, würde ich es einfach dann da ergänzen — zum Beispiel für
+kommende Projekte."
+**Warum:** Ein Fallstrick, den niemand erlebt hat, ist eine Vermutung; die Liste in
+CLAUDE.md lebt davon, dass jeder Eintrag einen echten, bereits bezahlten Fehler beschreibt.
+**Folge:** Der eine konkrete offene Punkt — dass seit dem Sprint-/Duck-Umbau auch
+`player.gd:_ready()` an der Reihenfolge von `setup_player()` hängt — ist bereits geklärt
+und deshalb am selben Tag eingetragen worden. Weitere kommen, wenn sie auftreten.
+
+**2. Umweltverschmutzer verprügeln: kommt, als eigener großer Branch.** Vorher stand der
+Punkt als „geparkt" auf der Liste, mit dem Einwand, ein Kampfsystem verschiebe den Ton des
+Spiels. Der Nutzer hat den Einwand ausgeräumt: „Das soll ja ein bisschen den Frust loslassen
+können, finde ich irgendwie ganz witzig. Das soll ja ein Erwachsenen-Game werden, und
+Erwachsene können das ja relaten, dass das nicht richtig ist."
+**Warum:** Der Ton ist gewollt, nicht ein Versehen — die Zielgruppe kann die Satire
+einordnen. **Auflage bleibt:** eigener Branch, eigene Unterliste, und die Entscheidung
+gehört ins GDD, nicht als Nebenbei-Feature.
+
+**3. Sammeln wird manuell, die Automatik wird ein Upgrade.** „Ich würde das automatische
+Sammeln erstmal jetzt in manuelles Sammeln umändern. Vielleicht, dass man mit F die Dinger
+vom Boden aufhebt. Muss mal gucken, dass man die auch wirklich anschauen muss. Und dann ist
+der Automatismus quasi der erste Skill-Level, den man kaufen kann. Oder vielleicht sogar
+nicht der erste."
+**Warum:** Automatisches Einsammeln nimmt dem Laufen die Aufgabe und schiebt das Spiel
+Richtung Idle — genau die Richtung, die am 2026-09-19 ausgeschlossen wurde. Als *gekaufte*
+Bequemlichkeit bleibt sie dagegen eine Belohnung für Fortschritt statt der Grundzustand.
+**Noch offen:** Preis und Platz des Upgrades in der Shop-Liste.
+
+**4. Story-Elemente bekommen je einen eigenen Branch.** „Story-Elemente würde ich in eigene
+Branches packen." Die Form (Sprechblasen, Dialog auf `F`, welche Figuren) will der Nutzer
+noch selbst ausarbeiten. **Warum:** Erzählung ist kein Nebenbei-Feature; sie schnürt
+Assets, UI und Weltzustand zusammen.
+
+**5. Alle Figuren dürfen gleich groß sein.** „Sie können grundsätzlich erstmal alle gleich
+groß sein, das finde ich in Ordnung. Nur ich selbst bin halt viel größer." **Warum:** Der
+Eindruck, größer zu sein als alle anderen, kommt nicht von `CHARACTER_SCALE`, sondern von
+der Kamera, die 15 cm über dem Kopf sitzt. Damit ist der alte Punkt „Charaktergrößen wirken
+inkonsistent" **kein eigener Auftrag mehr**, sondern eine Messung innerhalb der
+Kamerakorrektur.
+
+**6. Sound und Hintergrundmusik sind ein Punkt, nicht zwei.** „Wir müssen auf jeden Fall den
+Sound angehen — dass die Hintergrundmusik in dem Punkt mit aufgegriffen ist, den [separaten
+Eintrag] kannst du erstmal rauslöschen." **Warum:** Beides hängt an derselben offenen
+Beschaffungsfrage; getrennt geführt hätte es zweimal dieselbe Entscheidung gebraucht.
+
+**Nebenbefund zur Prüflage:** Der Abschnitt *Ungeprüft* war deutlich zu lang. Der Nutzer
+hatte den Großteil längst gespielt, es war nur nie eingetragen worden — „das habe ich
+vielleicht dir nicht so richtig vermittelt". Bestätigt sind damit Sprint/Ausdauer/Ducken,
+UI-Skalierung, Sprung und Grundtempo, Wegwerf-Inszenierung, die Sprüche, Charakterwechsel,
+Müllursprung, Hügel-Kollision und Fuchs-jagt-Hase. **Nicht** in Ordnung sind die Rehe
+(staggern, finden im Wald ihren Weg nicht) — daraus ist eine eigene Aufgabe geworden.
+
+---
+
 ## 2026-09-20 — Vier Befunde des `reviewer` entschieden
 
 Der `reviewer` hatte nach dem Merge vier Verschiebungen gemeldet, die niemand bewusst

@@ -4,181 +4,296 @@ Einzige Aufgabenliste des Projekts. Die frühere `idle-game/TODO.md` ist hierin
 aufgegangen und wurde entfernt (Inhalt bleibt in der Git-Historie bis `prototyp-v1`).
 
 **Für Agenten:** Der `umsetzer` nimmt sich **genau eine** Aufgabe, arbeitet sie auf einem
-eigenen Branch ab, aktualisiert danach diese Datei und committet. Aufgaben unter
-*Wartet auf Entscheidung* werden **nicht** angefasst, bevor der Nutzer entschieden hat.
+eigenen Branch ab und berichtet. Aufgaben unter *Wartet auf Entscheidung* werden **nicht**
+angefasst, bevor der Nutzer entschieden hat.
 
 Status: `[ ]` offen · `[~]` in Arbeit · `[x]` erledigt ·
 ⚠️ = steht im Verdacht, gegen das Konzept zu arbeiten
 
-**Wer hier frisch einsteigt:** oben *Sofort dran* (gebaut, wartet auf den ersten Blick im
-Spiel), unten *Stand der Branches* (was gemergt ist und was noch offen wäre).
-
 > **⚠️ Seit dem Konzept-Interview am 2026-09-19 gilt: Das hier ist kein Idle-Game.**
 > Kern ist Erkunden; Sammeln ist Währung für Zugang zur Welt, kein Selbstzweck
-> (siehe [GDD.md](GDD.md)). Mehrere Aufgaben unten stammen aus der Zeit davor und zahlen
-> auf eine Idle-Wirtschaft ein, die es nicht geben soll. Sie sind mit ⚠️ markiert und
-> **vor der Umsetzung mit dem Nutzer zu klären** — nicht einfach abarbeiten.
+> (siehe [GDD.md](GDD.md)). Aufgaben, die auf eine Idle-Wirtschaft einzahlen, sind mit ⚠️
+> markiert und **vor der Umsetzung mit dem Nutzer zu klären** — nicht einfach abarbeiten.
+
+**Die Reihenfolge stammt aus der Durchsprache am 2026-09-20**, in der der Nutzer die
+gesamte Liste durchgegangen ist. Wörtliche Zitate unten sind seine.
 
 ---
 
-## Sofort dran — umgesetzt am 2026-09-20, noch nicht gespielt
+## Was gerade läuft
 
-**Alle fünf Punkte sind gebaut** (Branch `fix/playtest-ui-und-tempo`). Sie waren vom Nutzer
-freigegeben, es fehlte nur die Umsetzung. ⚠️ **Rein rechnerisch geprüft** — Syntaxprüfung,
-Headless-Lauf und Messungen am laufenden Szenenbaum sind sauber, gesehen hat es niemand.
-Siehe Abschnitt *Ungeprüft*.
+Gebaut, auf eigenen Branches, **noch nicht gemergt**. Merges gibt ausschließlich der
+Nutzer frei (Arbeitsregel 2), davor läuft der `reviewer`.
 
-- [x] **UI ist auf 4K zu klein** — `window/stretch/mode` stand tatsächlich auf dem Standard
-      `disabled` (per Headless-Lauf nachgemessen), jetzt `canvas_items`. Der Seitenverhältnis-
-      Standard `keep` bleibt: alle vier wählbaren Auflösungen sind 16:9. Alle HUD-Elemente
-      durchgesehen, ein echter Fund dabei — siehe Ausdaueranzeige unten.
-- [x] **UI-Größe im Menü einstellbar machen** — Dropdown 100 / 125 / 150 / 200 % direkt unter
-      der Auflösung, setzt `content_scale_factor`, liegt als `ui_scale_index` im Spielstand.
-      Alte Spielstände ohne das Feld laden weiter (Standard 100 %), ein verbogener Wert wird
-      geklemmt statt zu crashen — beides durchgespielt.
-- [x] **Ausdaueranzeige ist schwer zu erkennen** — zuerst mit der Beschriftung „Ausdauer"
-      neben dem Balken gelöst, **im zweiten Durchgang desselben Tages auf Wunsch des Nutzers
-      wieder entfernt**: Der Balken steht jetzt wortlos da, dafür direkt unter dem XP-Balken.
-      Dabei aufgefallen: Die Tastenzeile war 1180 px breit und lief bei 200 % rechts aus dem
-      Bild — auch das hat sich erledigt, sie ist aus dem HUD verschwunden (siehe zweiter
-      Durchgang unten).
-- [x] **„SHOP"-Schwebetext über dem Häuschen entfernt** — das `Label3D` ist raus, das
-      Brettschild an der Bude (`build_shop_sign()`) steht unverändert.
-- [x] **Laufschuhe von +50 % auf +20 %** — `speed_multiplier` 1,5 → 1,2, Shop-Text
-      mitgezogen. Das Grundtempo blieb in diesem Schritt unangetastet — es ist erst im
-      zweiten Durchgang von 8.0 auf 6.0 gefallen, siehe unten.
-
-**Dabei entstanden:**
-
-- [x] **Das Einstellungsmenü war bei 200 % UI-Größe randvoll** — 535 von 540 Einheiten.
-      Erledigt durch die Tabs weiter unten: mit `ScrollContainer` je Tab steht das Panel
-      wieder fest bei 500, der nächste Eintrag scrollt statt zu sprengen.
-- [ ] **Die rote Färbung des Ausdauerbalkens im Zwangs-Gehen erklärt sich nicht selbst** —
-      seit die Beschriftung wieder draußen ist, gibt es gar keinen Text mehr, an dem man es
-      erklären könnte. Offen bleibt, ob das überhaupt stört; erst im Spiel zu beurteilen.
+- [~] **Begleittiere streifen frei im Radius mit** (`feature/begleittier-frei-umherstreifen`)
+      — `update_pet_follow()` ruft innerhalb von `PET_FOLLOW_DISTANCE` (6,0 m) jetzt die
+      Wanderlogik auf und verschiebt deren Zonenzentrum jeden Frame auf den Spieler; erst
+      beim Sprengen des Radius wird gezielt aufgeschlossen. `PET_FOLLOW_STOP_DISTANCE` ist
+      ersatzlos entfallen, neu ist `get_building_avoidance_push()` gegen Häuser/Shop/Teich/
+      Gehege. **Offene Entscheidung:** `COMPANION_FOLLOW_SPEED` 6,6 → **9,0** ist ein
+      Vorschlag des `umsetzer`, vom Nutzer noch nicht bestätigt — er hatte den Wert am
+      selben Tag zweimal selbst festgelegt.
+- [~] **Kamera sitzt über dem Kopf statt im Kopf** — siehe *Jetzt*, Punkt 1.
+- [~] **Manuelles Sammeln mit `F` statt automatisch** — siehe *Jetzt*, Punkt 2.
+- [~] **Asset-Quellen jenseits Kenney.nl** — Recherche beim `asset`-Agenten, siehe *Jetzt*,
+      Punkt 4.
 
 ---
 
-## Zweiter Durchgang am 2026-09-20 — Sprung, Tempo, Steuerung
+## Jetzt
 
-Direkt aus der Rückmeldung des Nutzers, derselbe Branch. ⚠️ **Rein rechnerisch geprüft** —
-Syntax, Headless-Lauf, Simulation der Sprungbahn bei 60 Hz und Messungen am laufenden
-Szenenbaum sind sauber, gespielt hat es niemand.
+Vom Nutzer am 2026-09-20 als das Nächste benannt. Von oben nach unten.
 
-- [x] **Sprung war zu schwebend** — Aufstieg von 0,517 s auf **0,267 s** halbiert, die
-      Sprunghöhe bleibt praktisch gleich (1,318 m → 1,360 m; Absprung 5,0 → 10,0 **und**
-      Schwerkraft ×4, eines von beiden allein verschiebt zwangsläufig die Höhe). Die
-      Sprunganimation läuft mit doppeltem Tempo, sonst bricht die 0,50 s lange Geste im
-      0,267 s kurzen Aufstieg ab.
-- [x] **Fallen war danach zu schnell** — Schwerkraft ist getrennt: aufwärts ×4, abwärts ×2.
-      Abstieg **0,367 s** (vorher 0,533 s), Flugzeit gesamt 0,633 s statt 1,050 s. Gilt auch
-      für Stürze ohne Absprung: aus 3 m 0,553 s statt 0,391 s mit dem symmetrischen Wert.
-- [x] **Grundtempo gedrosselt** — `SPEED` 8.0 → **6.0** (−25 %), vom Nutzer aus drei
-      angebotenen Stufen gewählt. Sprint und Laufschuhe stapeln unverändert darauf.
-- [x] **Beschriftung „Ausdauer" wieder entfernt** — auf Wunsch. Der Balken rückt in die
-      Lücke der Hinweiszeile, direkt unter den XP-Balken.
-- [x] **Steuerungs-Hinweiszeile aus dem HUD entfernt, dafür ein Tab „Steuerung"** im
-      Einstellungsmenü. Erreichbar auch vom Startbildschirm, bevor man losläuft. Die neun
-      Belegungen stehen als `CONTROL_BINDINGS` an einer Stelle — Quelle und Platz für die
-      spätere freie Tastenbelegung.
+### 1. Kamera sitzt über dem Kopf statt im Kopf — **dringend**
 
-**Vom `reviewer` gefunden (2026-09-20) — vom Nutzer noch am selben Tag entschieden:**
+- [~] Der Nutzer: „Die Kamera ist generell über dem Kopf und nicht im Kopf. Das muss man
+      dringend beheben, weil man wirklich viel größer [wirkt] als alle anderen."
+      Nachgerechnet: Auge bei 1,55 m über dem Boden, Figur 1,40 m hoch, also **15 cm
+      darüber**; geduckt sind es 30 cm. `CAMERA_BASE_HEIGHT` müsste Richtung 0,6 statt 0,85
+      — **vorher die echte Modellhöhe messen**, nicht schätzen. Die Duck-Höhe
+      (`CROUCH_CAMERA_HEIGHT`) gehört in denselben Zug, sonst stimmt danach die eine und
+      die andere nicht.
+      **Miterledigt:** „Charaktergrößen wirken inkonsistent" hängt genau hier dran. Der
+      Nutzer hat entschieden: „Sie können grundsätzlich erstmal alle gleich groß sein, das
+      finde ich in Ordnung. Nur ich selbst bin halt viel größer — weil die Kamera über dem
+      Kopf hängt." `CHARACTER_SCALE` wird also **nicht** angefasst, nur nachgemessen.
 
-- [x] **Die Tiere sind relativ schneller geworden** (`SPEED` 8.0 → 6.0, an den Tieren selbst
-      nichts geändert). **Bleibt so.** Der Nutzer: „Das ist okay, dass der Fuchs schneller
-      jagt, das ist ja auch irgendwie der Sinn." Als Maßstab gilt ab jetzt die Wirklichkeit —
-      ein Fuchs ist schneller als ein gehender Mensch, ein Reh auch. Wer künftig an
-      Tiertempi dreht, setzt sie ins Verhältnis zur Realität, nicht zum Spielertempo.
-- [x] **Begleittier-Tempo gesenkt** — `COMPANION_FOLLOW_SPEED` 7,6 → **6,6**, also 10 % über
-      dem Gehtempo statt 27 %. Das eigentliche Ziel ist aber ein anderes und steht als
-      eigene Aufgabe unter *Mittelfristig*: frei im Radius mitlaufen statt hinterhertrotten.
-- [x] **Ein Spielstand entsteht schon vom Startbildschirm aus** — **bleibt so.**
-      Vorbestehend und vom Nutzer als in Ordnung eingestuft.
-- [x] **Nur `ui_scale_index` überlebt einen Neustart** — **bleibt so.** Der Nutzer: „Der
-      Neustart, da kann sich immer alles zurücksetzen." Auflösung, Vollbild, V-Sync,
-      Empfindlichkeit und Sichtfeld starten also weiter auf ihren Voreinstellungen, die
-      UI-Größe bleibt erhalten. Kein Mischzustand aus Versehen, sondern so gewollt.
+### 2. Manuelles Sammeln statt automatisch
+
+- [~] **Entschieden am 2026-09-20**, war vorher offen. Der Nutzer: „Ich würde das
+      automatische Sammeln erstmal jetzt in manuelles Sammeln umändern. Vielleicht, dass man
+      mit F die Dinger vom Boden aufhebt. Muss mal gucken, dass man die auch wirklich
+      anschauen muss. Vielleicht könnte die Hitbox von den Zigaretten ein bisschen größer
+      sein. Und dann ist der Automatismus quasi der erste Skill-Level, den man kaufen kann.
+      Oder vielleicht sogar nicht der erste."
+      Damit ist der Punkt *Automatisches vs. manuelles Sammeln* aus „Wartet auf
+      Entscheidung" heraus. **Noch offen bleibt:** Preis und Platz des Automatik-Upgrades
+      in der Shop-Liste.
+
+### 3. Passanten haben kein brauchbares Movement
+
+- [ ] Drei Befunde, die der Nutzer ausdrücklich zusammengezogen hat: „Die Passanten laufen
+      teilweise durch den Shop durch, die haben keine Kollision, auch nicht miteinander. Das
+      Movement von denen ist so kacke, dass wir wirklich hier arbeiten [müssen]."
+      1. **Sie laufen durch Gebäude.** Bewegung per `position +=` **ohne Physik**
+         (`update_walking_npcs`, ≈ `main.gd:1394`). Die Kapsel aus `add_capsule_collision()`
+         blockt nur den Spieler; der Passant selbst spürt nichts. Derselbe Fallstrick wie
+         „Tiere laufen durch Bäume". Zwei Wege: eine Ausweichkraft wie bei den Tieren, oder
+         Routen, die nie durch ein Gebäude führen. Ersteres ist ehrlicher, Letzteres billiger.
+         **Hinweis:** `get_building_avoidance_push()` existiert seit dem Begleittier-Branch
+         bereits — sie ist genau dieser Baustein.
+      2. **Sie laufen durcheinander hindurch.** Untereinander gibt es gar keine Prüfung.
+      3. **Alle 17 pendeln auf fester Strecke.** Jeder hängt an genau einer der
+         `walking_routes` und läuft sie endlos hin und her (≈ `main.gd:1382`); der äußere
+         Ring ist ein echter Kreis. Kein Routenwechsel, kein Ziel, kein Grund irgendwohin zu
+         gehen. Der Nutzer: „Die sollten eigentlich ein besseres Verhalten haben, vielleicht
+         so ein bisschen zufällig." Gehört mit „NPCs gehören zu einem Ort" zusammen gedacht.
+
+### 4. Asset-Quellen klären
+
+- [x] **Recherche erledigt am 2026-09-20** durch den `asset`-Agenten. Der Nutzer: „Das würde
+      ich tatsächlich jetzt als Nächstes erstmal angehen. Welche Möglichkeiten haben wir,
+      Assets da reinzubauen?" Zum Stil: „Vielleicht bleiben wir beim Stil, vielleicht auch
+      nicht, das ist mir eigentlich echt wurscht."
+- [ ] **Jetzt zu entscheiden: was wird beschafft?** Arbeitsregel 7 — nichts wird
+      heruntergeladen, bevor der Nutzer je Punkt zustimmt. Die fünf Lücken, nach Sicherheit
+      sortiert:
+      1. **Mülleimer — sicherster Fall.** Das **Kenney Furniture Kit** (CC0) enthält ein
+         Modell „Trashcan". Gleiche Familie, gleicher Look, kein Stilrisiko. Aufwand:
+         herunterladen, `License.txt` lesen, Ursprungshöhe messen wie bei `PET_Y_OFFSETS`.
+      2. **Häuser mit Wänden — braucht gar keinen Download.** Die Wandteile liegen schon
+         im Projekt (`assets/kenney_mini_market/`: `wall.glb`, `wall-corner.glb`,
+         `wall-door-rotate.glb`, `wall-window.glb`, `floor.glb`, `column.glb`). Reiner
+         Code- und Messaufwand. **Empfehlung: zuerst das, es kostet nichts.**
+      3. **Schild/Ladentresen — erst im vorhandenen Ordner nachsehen.** Das Mini-Market-Pack
+         hat 20 Objekte, die nirgends einzeln gelistet sind. Extern suchen erst bei echter
+         Lücke; das Kenney City Kit hätte Schilder, ist aber eine andere Sublinie mit
+         größerem Maßstab und knalligeren Farben — würde nebeneinander auffallen.
+      4. **Trage-Gegenstände/Werkzeug — machbar, aber teurer als es aussieht.** Kandidaten:
+         Kenney Survival Kit (CC0, bleibt in der Familie) oder Quaternius Survival Pack
+         (Axt, Schaufel, Rucksack, Messer — bestätigt). Der Aufwand steckt nicht im
+         Download: das Modell muss an die **Hand des Charakters** gebunden werden, also an
+         einen Bone. Das ist ein neuer Mechanismus, kein Platzieren in der Welt.
+      5. **Zigarettenstummel — Empfehlung: NICHT extern beschaffen.** Es gibt kostenlos
+         nichts Passendes; einzige Fundstelle sind einzelne Sketchfab-Uploads, meist
+         fotorealistisch und fremdlizenziert. Ausgerechnet das Sammelobjekt sieht man aus
+         nächster Nähe — hier fiele ein Stilbruch stärker auf als bei jedem anderen Asset.
+         Besser: das bestehende prozedurale Mesh in `main.gd` verfeinern (Filterband,
+         leichte Krümmung, echte Proportionen nachmessen).
+      **Lizenz-Warnung, neu und wichtig:** Quaternius steht **nicht mehr unter CC0**,
+      sondern unter einer eigenen „Quaternius Asset License" — kommerziell erlaubt, keine
+      Namensnennungspflicht, aber **kein Weiterverkauf als Einzel-Asset**. Für dieses
+      Projekt unproblematisch. Aggregatoren wie Poly Pizza zeigen für dieselben Modelle
+      teils noch „CC0" an; das ist veraltet. **Beim tatsächlichen Download gilt die
+      mitgelieferte Lizenzdatei, nicht der Ruf von früher.**
+
+### 5. Sounds — Platzhalter ersetzen und Ambiente dazu
+
+- [ ] **Zusammengelegt am 2026-09-20** auf Wunsch des Nutzers: „Wir müssen auf jeden Fall
+      den Sound angehen — dass die Hintergrundmusik in dem Punkt mit aufgegriffen ist, den
+      [separaten Eintrag] kannst du erstmal rauslöschen."
+      `create_pickup_sound()` und `create_levelup_sound()` (≈ `main.gd:505`) erzeugen ihre
+      Töne zur Laufzeit als `AudioStreamWAV` — der „8-Bit-Platzhalter" aus dem Playtest,
+      wörtlich. Es gibt nichts zu ersetzen, es muss beschafft werden. Dazu gehört
+      Hintergrundmusik und Ambiente (Wind, Atmosphäre). **Hängt an Punkt 4.**
+
+### 6. Gelände grundsätzlich verbessern
+
+- [ ] Der Nutzer: „Das sieht bis jetzt nur aus wie eine Art halbe Kugel, so Kuppeln halt.
+      Die müssen wir verbessern, also Gelände quasi grundsätzlich."
+      Deckt sich mit zwei früheren Rückmeldungen („Hügel wirken weird", „muss viel
+      dynamischer sein") — drei unabhängige Meldungen zum selben Ding. Inzwischen sind es
+      mehrere kleinere Hügel mit geglätteten Normalen, es reicht erkennbar nicht.
+      **Vorsicht:** Die Hügel haben eigene Kollision über `create_trimesh_collision()`, und
+      der Fallstrick „Meshes zeigen ein Karo-Muster" (`st.index()` + `generate_normals()`)
+      hängt direkt daran.
 
 ---
 
-## Dorf-Umbau — diagnostiziert, eingeplant, noch nicht angefangen
+## Mittelfristig
 
-Der Nutzer (2026-09-19): „ich wollte eigentlich so ein Dörfchen erschaffen. Die stehen
-irgendwie alle sehr weit weg voneinander, und da fehlen auch so ein bisschen die Wege dahin."
-Auf seinen Wunsch **nach** den Sofort-Punkten oben, als eigener Durchgang mit Plan.
+Größere, aber klar umrissene Bausteine. Nichts davon ist dringend, alles ist entschieden.
 
-- [ ] **Häuser stehen zu weit von der Straße** — `setup_map_layout()` versetzt sie über
-      `offset_house_beside_path()` / `offset_house_away_from()` um **10–15 m** von den
-      Wegpunkten weg, damit sie dem Schweinegehege und der Zaunlinie nicht in die Quere
+### Welt und Karte
+
+- [ ] **Dorf-Umbau: Häuser stehen zu weit von der Straße** — `setup_map_layout()` versetzt
+      sie über `offset_house_beside_path()` / `offset_house_away_from()` um **10–15 m** von
+      den Wegpunkten weg, damit sie dem Schweinegehege und der Zaunlinie nicht in die Quere
       kommen. Folge: kein Haus steht an der Straße, es entsteht kein Dorf. **Vorsicht** —
       diese Abstände sind per Debug-Ausgabe geprüft worden; wer sie verkleinert, muss
       Gehege, Zaun und Wegkacheln neu gegenprüfen.
+      Der Nutzer dazu (2026-09-19): „Ich wollte eigentlich so ein Dörfchen erschaffen. Die
+      stehen irgendwie alle sehr weit weg voneinander, und da fehlen auch so ein bisschen
+      die Wege dahin." Am 2026-09-20 bestätigt: „Generell, die Map kann man verbessern. Da
+      müssen wir noch eine gute Gelegenheit finden."
 - [ ] **Zu keiner Haustür führt ein Weg** — die `walking_routes` verbinden nur Rondell,
       Hofstraße, Dorfstraße, See und den äußeren Ring. Kurze Stichwege zu den Türen fehlen
-      vollständig.
+      vollständig. Gehört mit dem Punkt darüber in denselben Durchgang.
+- [ ] **Mülleimer als Ort, nicht als Automat** — ursprünglich als Idle-Sammler gedacht
+      (stationärer Magnet mit eigenem Zwischenzähler). **Entschieden am 2026-09-19:** Die
+      Entscheidung „kein Idle-Game" bleibt, der Mülleimer wird umgeformt — er sammelt
+      nichts von allein. Er ist ein **Grund, an einen Ort zurückzukehren**, und ein
+      sichtbares Zeichen, dass eine Zone gekippt ist: wo ein Eimer steht, liegt weniger
+      herum, weil die Passanten ihn benutzen. Das zahlt auf „Sauberkeit verändert die Welt"
+      ein statt auf eine Einkommensrate.
+      Der Nutzer am 2026-09-20: „Mülleimer als Ort, ja, stimmt — das würde ich gerne
+      angehen." Braucht ein Mülleimer-Modell, hängt also an *Jetzt* Punkt 4.
+- [ ] **Hütten mit echten Wänden statt offener „Outposts"** — `BUILDING_STRUCTURE` /
+      `PLATFORM` / `ROOF` sind offene Gerüstmodelle.
+      **Asset-Frage beantwortet (2026-09-19):** Es braucht **keine neuen Assets**. Im
+      Mini-Market-Pack liegen `wall.glb`, `wall-corner.glb`, `wall-door-rotate.glb` und
+      `wall-window.glb`, dazu `floor.glb` und `column.glb`. Vorbehalt: das sind Laden-Wände,
+      die Hütten kommen aus dem Forest-Pack — ob die Stile zusammenpassen, entscheidet erst
+      der Blick im Spiel. Maße aus den GLB-Daten messen, nicht schätzen (auch die
+      Pfostenpositionen von `BUILDING_STRUCTURE_MODEL`, damit die Wände zwischen die Stützen
+      passen). Fallback: Wände aus Box-Meshes selbst zusammensetzen wie beim Zaun-Fix.
+- [ ] **Organischere, verschlungenere Wege** — Wege bestehen aktuell aus quadratischen
+      Einzelkacheln (`PATCH_DIRT_MODEL`) und wirken dadurch wie ein Blocksystem. Für
+      wirklich fließende Kurven braucht es vermutlich eine andere Technik: ein
+      zusammenhängendes Straßen-Mesh entlang einer Kurve (`Path3D`/`Curve3D` +
+      prozedurale Extrusion) statt Einzelkacheln. **Braucht einen technischen Anlauf** —
+      mit den bisherigen Bausteinen nicht nachrüstbar.
+- [ ] **Man rutscht durch Bäume und Häuser** — `spawn_model()` gibt jedem Modell Kollision
+      per `create_trimesh_collision()` (≈ `main.gd:2289`), also **konkave Dreiecksnetze**.
+      Beim Baum ist die ganze Blätterkrone Kollision, und zwar als dünne Haut. Für einen
+      `CharacterBody3D` bei 8–11 m/s der schlechteste Fall: man schiebt sich durch Lücken
+      und wird wieder herausgedrückt. Einfache Formen wären robuster — Zylinder für den
+      Stamm, Box fürs Haus. **Vorsicht:** Die Tiere weichen Bäumen über eine eigene Kraft
+      aus, nicht über Kollision; wer die Formen tauscht, muss dort nachsehen.
+      Der Nutzer am 2026-09-20: „Ich hab es geschafft, dass ich so ein bisschen durch die
+      Häuser geflutscht bin, aber nicht wirklich. Das ist jetzt erstmal nebensächlich."
+- [ ] Kollisionsprüfung für Bäume/Hütten/Shop-Deko **gegeneinander** — aktuell wird nur
+      der Abstand zu Wegen und zu `occupied_positions` geprüft, Deko kann sich
+      untereinander noch leicht überlappen.
+
+### Tiere und NPCs
+
+- [ ] **Rehe staggern und finden ihren Weg nicht** — im Spiel bestätigt (2026-09-20): „Die
+      staggern immer noch so ein bisschen rum und kriegen ihr Pathfinding nicht hin, gerade
+      durch die Wälder — das ist ein bisschen schwierig." Tiere bewegen sich ohne Physik und
+      ohne Pathfinding, nur über die Ausweichkraft von Bäumen (≈ `main.gd:1419`); im dichten
+      Wald stehen die Kräfte mehrerer Bäume gegeneinander, das ist die vermutete Ursache.
+      Die Herdenkohäsion (Trennungskraft gegen Zusammenhalt) kommt als zweite Kraft dazu.
+- [ ] **Fuchs und Hase: der Ablauf sitzt, die Ausführung nicht** — im Spiel bestätigt und
+      grundsätzlich für gut befunden. Zwei Nachbesserungen: „Der Hase ist nicht richtig im
+      Fuchsmaul drin" (Trageposition messen, nicht schätzen — wie bei `PET_Y_OFFSETS`), und
+      „es passiert immer wieder das Gleiche, das könnte man noch ein bisschen ausbauen"
+      (Varianz im Ablauf: Pirschen, Fehlschläge, unterschiedliche Absetzorte).
+- [ ] **Wegwerf-Inszenierung ausbauen** — im Spiel bestätigt: „funktioniert, ist vielleicht
+      noch ein bisschen ausbaufähig, aber im Grunde genommen funktioniert es." Geste,
+      Spruch und fallender Müll stehen; was genau fehlt, muss der Nutzer noch benennen.
+- [ ] NPCs „gehören" zu einem Ort: fest zu einer Hütte, laufen ab und zu zu einem Ziel,
+      bleiben kurz und kehren zurück. Der Baustein „Pause an Wegenden" existiert schon.
+      Gehört mit *Jetzt* Punkt 3 zusammen gedacht.
+- [ ] **Zufallsevent: Zigarette entzündet einen Baum, NPCs bilden eine Löschkette.**
+      Playtest-Idee, ungefähr alle 30 Minuten. Passt zu „die Welt reagiert" und erzählt die
+      Folge des Wegwerfens ohne ein Wort Text. Braucht: Auslöser am liegenden Müll,
+      Brand-Zustand am Baum, ein Kettenverhalten der NPCs (die laufen bisher nur Routen ab)
+      und einen Endzustand. Eigenes System, nichts für nebenbei.
+- [ ] **Leute rekrutieren — als Zeichen, nicht als Arbeitskraft.** Playtest-Idee war:
+      Rekrutierte bringen selbst Müll weg. Das ist Automatisierung und damit ausgeschlossen
+      ([DECISIONS.md](DECISIONS.md), 2026-09-19). Umgeformt: Wer eine Zone sauber hat, zieht
+      Leute an, die **mitmachen statt wegwerfen** — sie sind die sichtbare Folge der
+      Sauberkeit, kein Einkommen. Gehört zu *Später* Punkt 1.
+- [ ] Partikel-/Sound-Feedback, wenn ein Tier zum ersten Mal gerufen wird.
+
+### Steuerung, Kamera, HUD
+
+- [ ] **`V`-Sicht taucht beim Aufwärtsblick unter den Boden** (`player.gd`, Third-Person-
+      Kamera) — vorbestehender Fehler, unabhängig vom Ducken: Die Third-Person-Kamera hat
+      weder Feder noch Raycast gegen den Boden. Schwelle für den Durchbruch liegt stehend
+      bei ca. 39° Blickwinkel nach oben, geduckt bei ca. 31°; bei voller Clamp-Grenze liegt
+      die Kamera geduckt 1,55 m unter der Bodenoberfläche, also **innerhalb** der 1,0
+      Einheiten dicken Bodenbox (Fallstrick „Spieler fällt durch den Boden" in
+      [CLAUDE.md](../CLAUDE.md)). **Achtung:** Eine tiefere Kamera aus *Jetzt* Punkt 1
+      senkt diese Schwelle weiter.
+- [ ] Tastenbelegung im Einstellungsmenü änderbar machen. **Der Ort steht seit 2026-09-20:**
+      der Tab „Steuerung" zeigt die neun Belegungen bereits an, `CONTROL_BINDINGS` in
+      `main.gd` ist die eine Liste dafür. Was fehlt: Die Tastenabfragen hängen noch fest in
+      `player.gd` (`_physics_process`, `_input`) und in `handle_interaction()` /
+      `handle_escape_key()` — die müssten sich ihren Wert aus der Liste holen, statt ihn zu
+      verdrahten. Godots `InputMap` wäre der saubere Weg, das Spiel fragt bisher aber roh
+      über `Input.is_key_pressed()` ab.
+- [ ] **Charakterwechsel genauer ansehen** — funktioniert laut Nutzer (2026-09-20) „in
+      sich", aber „da müsste man noch ein bisschen nachhaken". Was genau, muss er noch
+      benennen. Der Knopf „🧍 Charakter wählen" existiert im Startmenü **und** in den
+      Einstellungen (`open_character_select`).
+- [ ] **Die rote Färbung des Ausdauerbalkens im Zwangs-Gehen erklärt sich nicht selbst** —
+      seit die Beschriftung draußen ist, gibt es keinen Text mehr, an dem man es erklären
+      könnte. Ob das überhaupt stört, ist im Spiel noch nicht aufgefallen.
+- [ ] Tutorial-Hinweise beim ersten Mal, mit Skip-Button.
+- [ ] Minimap oder Kompasspfeil zum Shop.
+
+### Kleinkram
+
+- [ ] Achievements / Statistikbildschirm — braucht zuerst simples Stat-Tracking.
+- [ ] Wetter-Effekte (Regen, fallende Blätter) — rein optisch.
+- [ ] Tag/Nacht-Zyklus (aktuell feste `ProceduralSkyMaterial`-Beleuchtung).
+- [ ] Eigene Outfits/Farben für den gewählten Charakter statt nur Modellauswahl.
+- [ ] Schwimmen/Eintauchen am See (aktuell rein dekorativ, man geht nicht unter).
+- [ ] ⚠️ Tiere helfen beim Sammeln: Hund/Katze sammeln selbst Müll (sichtbar am Tier, bis zu
+      einer Kapazitätsgrenze), der Spieler kann es ihnen abnehmen. **Konflikt:** Helfer, die
+      für dich sammeln, sind Idle-Mechanik. Als *Begegnung* („der Hund bringt dir was")
+      dagegen passend — das ist ein Unterschied im Gefühl, nicht in der Technik. Erst klären.
+- [ ] ⚠️ Mehr Shop-Items / richtige kleine Wirtschaft (Kosten steigen mit Level).
+      **Konflikt:** Laut GDD zahlen Upgrades auf **Reichweite und Zugang** ein, nicht auf
+      Sammelgeschwindigkeit. „Mehr Wirtschaft" ist damit kein Ziel für sich — erst klären,
+      welche Upgrades dich weiter in die Welt bringen.
 
 ---
 
-## Als Nächstes dran
+## Später
 
-**Reihenfolge vom Nutzer festgelegt (2026-09-19).** Von oben nach unten abarbeiten, eine
-Aufgabe pro Branch. Die Logik dahinter: erst das, was man *fühlt*, dann das, was die Welt
-*verändert*.
+Große Brocken mit eigenem Charakter. Jeder bekommt **einen eigenen Branch und eine eigene
+Unterliste**, keiner wird nebenbei erledigt.
 
-Maßstab für alles hier: *Macht das Erkunden dadurch besser?* (GDD, Abschnitt 7)
-
-### 1. Wegwerfen der Passanten sichtbar inszenieren
-
-- [x] **Umgesetzt und in `main` enthalten** (entstanden auf `feature/wegwerfen-sichtbar`).
-      Alle drei Kandidaten sind drin:
-      - **Geste:** Der Passant hält an und spielt `interact-right` (0,67 s Armbewegung —
-        die einzige brauchbare Wegwerfgeste der 32 Modellanimationen, nachgesehen statt
-        geraten). Während der Geste steht er still, sonst wäre sie im Weiterlaufen kaum
-        zu erkennen.
-      - **Sichtbarer Wurf:** Der Müll fällt aus Handhöhe vor die Füße des Passanten,
-        statt lautlos mit zufälligem Versatz daneben zu erscheinen.
-      - **Kommentar:** Spruch über dem Kopf, nur in 16 m Hörweite und nur in 60 % der
-        Fälle, sonst schweben über der halben Karte Texte.
-      - **Reaktion:** Steht der Spieler näher als 6 m, dreht sich der Passant zu ihm und
-        nimmt einen anderen, direkt an ihn gerichteten Spruch.
-      ⚠️ **Rein rechnerisch geprüft** — Syntax und Headless-Lauf sind sauber, aber
-      niemand hat es gesehen. Siehe Abschnitt *Ungeprüft*.
-
-### 2. Sprint mit Ausdauer + Ducken
-
-- [x] **Umgesetzt** (auf `feature/sprint-ausdauer-ducken`). Sprint (`Shift`, Faktor 1,4 —
-      eigene Konstante `SPRINT_MULTIPLIER`, stapelt mit den Laufschuhen statt
-      `speed_multiplier` zu überschreiben) kostet Ausdauer: 8 s Vorrat, Verbrauch 1,0/s nur
-      beim tatsächlichen Sprinten, Regeneration 0,6/s, erst 0,8 s nach dem Loslassen der
-      Taste, bei leerem Vorrat Zwangs-Gehen bis wieder 25 % da sind. Ducken (`Strg`, Faktor
-      0,45) bremst deutlich, Begründung und alle Werte im entsprechenden Eintrag in
-      [DECISIONS.md](DECISIONS.md). Beide Tasten werden **gehalten**, nicht
-      umgeschaltet. Kapsel schrumpft beim Ducken samt Y-Versatz, Kamera senkt sich gelerpt
-      (~0,15 s) in Ego- **und** `V`-Sicht, Kopfwackeln wird dabei schwächer/langsamer.
-      HUD-Ausdauerbalken nur sichtbar, wenn der Vorrat nicht voll ist; F3-Overlay zeigt
-      Ausdauer und Duck-Zustand. Ausdauer wird **nicht** gespeichert (flüchtig).
-      Nebenbei behoben: Die Sprint-Animation lief mit gekauften Laufschuhen bisher
-      dauerhaft, auch im Schritttempo (`speed_multiplier > 1.2`-Check) — ersetzt durch den
-      echten Sprint-Zustand.
-      **Review-Runde (2026-09-19):** `is_on_floor()` als Bedingung für Tempo *und* Verbrauch
-      komplett entfernt (Hüpf-Exploit + Tempo-Einbruch im Sprintsprung), Kosten hängen jetzt
-      an der tatsächlichen Bewegung nach `move_and_slide()` statt am Eingabewunsch (Shift+W
-      gegen eine Wand kostete sonst umsonst), Regenerations-Timer wird nur bei echtem
-      Verbrauch aufgefrischt (sonst Dauer-Zwangsgehen bei gehaltener Taste), Duck-Versatz
-      wird jetzt aus Steh-/Duckhöhe hergeleitet statt als eigene Konstante verdrahtet,
-      Kapselhöhe-0-Absicherung ergänzt, `reset_progress()` setzt Ausdauer/Sperre jetzt
-      zurück, HUD-Balken farblich unterscheidbar (XP gold, Ausdauer blau/rötlich im
-      Zwangs-Gehen). Details siehe [DECISIONS.md](DECISIONS.md).
-      ⚠️ **Rein rechnerisch geprüft** — Syntax und Headless-Lauf sind sauber, aber niemand
-      hat es gespielt. Siehe Abschnitt *Ungeprüft*.
-
-### 3. Sauberkeit verändert die Welt
+### 1. Sauberkeit verändert die Welt
 
 - [ ] Der größte Baustein und der größte Beweis: Wird ein Gebiet sauberer, verändert sich
       **alles, was sich in echt auch verändern würde** (GDD, Abschnitte 3 und 6) —
       der Müll wird weniger, die Vegetation wächst besser, den Tieren geht es besser
       (mehr zeigen sich, sie lassen einen näher heran).
-      Zusammen mit dem Ducken aus Aufgabe 2 ergibt das:
+      Zusammen mit dem Ducken ergibt das:
       `Fluchtdistanz = f(Sauberkeit der Zone, duckt sich der Spieler, Tierart)`.
       Danach fühlt sich Sammeln anders an — es hat eine sichtbare Wirkung statt nur
       einen Zähler.
@@ -188,11 +303,10 @@ Maßstab für alles hier: *Macht das Erkunden dadurch besser?* (GDD, Abschnitt 7
       Einsiedlerhütte, Hügel), nicht global. Die Welt reagiert **in vielen kleinen Stufen**
       (etwa alle 10 %), nicht fließend und nicht an wenigen großen Schwellen. Ein Gebiet
       **verdreckt wieder, aber langsam** — deutlich langsamer, als der Spieler aufräumt.
-      Begründungen in [DECISIONS.md](DECISIONS.md).
       **Noch offen:** Wie stark darf sich Tierverhalten ändern — nur zutraulicher, oder
       tauchen wirklich neue Arten auf?
 
-### 4. Kippen-Händler als Figur etablieren
+### 2. Kippen-Händler als Figur etablieren
 
 - [ ] Die satirische Figur, die Zigarettenstummel als Zahlung annimmt, weil sie aus dem
       Resttabak neue Kippen dreht (GDD, Abschnitt 4). Etabliert Satire und Wirtschaft in
@@ -201,219 +315,32 @@ Maßstab für alles hier: *Macht das Erkunden dadurch besser?* (GDD, Abschnitt 7
       **Vorher klären:** der bestehende Shop-Verkäufer oder eine eigene Figur? Wann merkt
       der Spieler, was der Mann da tut?
 
----
+### 3. Story-NPCs — jede Geschichte ein eigener Branch
 
-## Aus dem Playtest mit dem Bruder (2026-09-19)
+- [ ] **Entschieden am 2026-09-20:** „Story-Elemente würde ich in eigene Branches packen."
+      Das GDD nennt „Leute und kleine Geschichten" als eine der vier Belohnungen fürs
+      Erkunden und will die Satire über Kommentare transportieren statt über Textwände.
+      Bisher ist davon **nichts angelegt** — NPCs laufen nur Wege ab.
+      **Erste konkrete Figur (Playtest 2026-09-19):** ein **Story-NPC am Outpost**, der
+      Geschichten erzählt. Das wäre „nur einzelne Figuren" statt „alle" — und gäbe dem
+      Outpost einen Grund, außer dass er da ist.
+      **Der Nutzer will die Form noch selbst ausarbeiten** („darauf würde ich später
+      eingehen, wenn ich das Gesamte erkläre"). Bis dahin nicht anfangen: Sprechblasen im
+      Vorbeigehen? Dialog auf `F`? Welche Figuren?
 
-Zwei Leute haben gespielt. Jeder Befund unten ist gegen den Code geprüft und hat eine
-nachgewiesene Ursache — keine Vermutung. **Die Reihenfolge ist mein Vorschlag, nicht deine
-Festlegung.** UI-Größe und der Müll-Ursprung sind schon abgearbeitet und stehen deshalb
-nicht mehr hier.
+### 4. Umweltverschmutzer verprügeln
 
-- [ ] **Passanten laufen durch den Shop und durch alles andere** — sie bewegen sich per
-      `position +=` **ohne Physik** (`update_walking_npcs`, ≈ `main.gd:1394`). Die Kapsel aus
-      `add_capsule_collision()` blockt nur den Spieler; der Passant selbst spürt nichts.
-      Derselbe Fallstrick wie „Tiere laufen durch Bäume" in CLAUDE.md, nur für Passanten.
-      Zwei Wege: eine Ausweichkraft wie bei den Tieren, oder Routen, die nie durch ein
-      Gebäude führen. Ersteres ist ehrlicher, Letzteres billiger.
-
-- [ ] **Man rutscht durch Bäume und Häuser** — `spawn_model()` gibt jedem Modell Kollision
-      per `create_trimesh_collision()` (≈ `main.gd:2289`), also **konkave Dreiecksnetze**.
-      Beim Baum ist die ganze Blätterkrone Kollision, und zwar als dünne Haut. Für einen
-      `CharacterBody3D` bei 8–11 m/s der schlechteste Fall: man schiebt sich durch Lücken
-      und wird wieder herausgedrückt. Einfache Formen wären robuster — Zylinder für den
-      Stamm, Box fürs Haus. **Vorsicht:** Die Tiere weichen Bäumen über eine eigene Kraft
-      aus, nicht über Kollision; wer die Formen tauscht, muss dort nachsehen.
-
-- [ ] **Alle 17 Passanten pendeln auf einer festen Strecke** — jeder hängt an genau einer
-      der `walking_routes` und läuft sie endlos hin und her (≈ `main.gd:1382`); der äußere
-      Ring ist ein echter Kreis. Kein Routenwechsel, kein Ziel, kein Grund irgendwohin zu
-      gehen. Gehört mit „NPCs gehören zu einem Ort" (Mittelfristig) zusammen gedacht.
-
-- [ ] **Kamera sitzt über dem Schädel** — nachgerechnet: Auge bei 1,55 m über dem Boden,
-      Figur 1,40 m hoch, also **15 cm darüber**; geduckt sind es 30 cm (eigener Eintrag
-      unter Mittelfristig). Der `reviewer` hatte es gefunden, ich hatte es als folgenlos
-      zurückgestellt, der Playtest sagt: nicht folgenlos. `CAMERA_BASE_HEIGHT` müsste
-      Richtung 0,6 statt 0,85 — **vorher die echte Modellhöhe messen**, nicht schätzen.
-
-- [ ] **Charaktergrößen wirken inkonsistent** — `CHARACTER_SCALE = 2.0` gilt für alle
-      Figuren, `PLAYER_CAPSULE_HEIGHT = 1.4` nur für den Spieler. Ob Spieler, Passanten,
-      Verkäufer und Einsiedler zueinander passen, ist nie gemessen worden. Messen, dann
-      entscheiden — hängt direkt am Punkt darüber.
-
-- [ ] **Pickup- und Levelup-Sound sind synthetisierte Töne** — `create_pickup_sound()` und
-      `create_levelup_sound()` (≈ `main.gd:505`) erzeugen sie zur Laufzeit als
-      `AudioStreamWAV`. Das ist der „8-Bit-Platzhalter" aus dem Playtest, wörtlich. Es gibt
-      nichts zu ersetzen, es muss beschafft werden — braucht eine CC0-Quelle und damit die
-      Asset-Entscheidung. Mit „Hintergrundmusik / Ambiente-Sound" (Mittelfristig) zusammen.
-
-- [ ] **Hügel-Geometrie wirkt „weird"** — deckt sich mit dem älteren Punkt „Hügel
-      dynamischer" unter *Später*. Zwei unabhängige Rückmeldungen zum selben Ding heben die
-      Dringlichkeit.
-
----
-
-## Später, aber schon ausformuliert
-
-Stand vor dem Konzept-Interview. Nicht vergessen, aber auch nicht vorziehen.
-
-- [ ] **Mülleimer als Ort, nicht als Automat** — ursprünglich als Idle-Sammler gedacht
-      (stationärer Magnet mit eigenem Zwischenzähler). **Entschieden am 2026-09-19:** Die
-      Entscheidung „kein Idle-Game" bleibt, der Mülleimer wird umgeformt — er sammelt
-      nichts von allein. Er ist ein **Grund, an einen Ort zurückzukehren**, und ein
-      sichtbares Zeichen, dass eine Zone gekippt ist: wo ein Eimer steht, liegt weniger
-      herum, weil die Passanten ihn benutzen. Das zahlt auf „Sauberkeit verändert die Welt"
-      (Aufgabe 3) ein statt auf eine Einkommensrate. Begründung in
-      [DECISIONS.md](DECISIONS.md).
-
-- [ ] **Organischere, verschlungenere Wege** — Wege bestehen aktuell aus quadratischen
-      Einzelkacheln (`PATCH_DIRT_MODEL`) und wirken dadurch wie ein Blocksystem. Für
-      wirklich fließende Kurven braucht es vermutlich eine andere Technik: ein
-      zusammenhängendes Straßen-Mesh entlang einer Kurve (`Path3D`/`Curve3D` +
-      prozedurale Extrusion) statt Einzelkacheln. **Braucht einen technischen Anlauf** —
-      mit den bisherigen Bausteinen nicht nachrüstbar.
-
-- [ ] **Hütten mit echten Wänden statt offener „Outposts"** — `BUILDING_STRUCTURE` /
-      `PLATFORM` / `ROOF` sind offene Gerüstmodelle.
-      **Asset-Frage beantwortet (2026-09-19):** Es braucht **keine neuen Assets**. Im
-      Mini-Market-Pack liegen `wall.glb`, `wall-corner.glb`, `wall-door-rotate.glb` und
-      `wall-window.glb`, dazu `floor.glb` und `column.glb`. Vorbehalt: das sind Laden-Wände,
-      die Hütten kommen aus dem Forest-Pack — ob die Stile zusammenpassen, entscheidet erst
-      der Blick im Spiel. Maße aus den GLB-Daten messen, nicht schätzen (auch die
-      Pfostenpositionen von `BUILDING_STRUCTURE_MODEL`, damit die Wände zwischen die Stützen
-      passen). Fallback bleibt: Wände aus Box-Meshes selbst zusammensetzen wie beim Zaun-Fix.
-
-- [ ] **Hügel dynamischer** — Feedback war „muss viel dynamischer sein". Inzwischen sind es
-      mehrere kleinere Hügel mit geglätteten Normalen; ob das reicht, muss erst im Spiel
-      beurteilt werden.
-
----
-
-## Wartet auf Entscheidung
-
-Nicht anfangen, bevor der Nutzer entschieden hat. Ergebnis gehört nach
-[DECISIONS.md](DECISIONS.md).
-
-- [ ] **CLAUDE.md-Fallstrick ergänzen?** Der Eintrag „Spieler ohne Kollisionsform" nennt nur
-      `setup_player()`. Seit Aufgabe 2 hängt auch `player.gd:_ready()` an dieser Reihenfolge —
-      es liest die Steh-Kapselhöhe aus der dort bereits gesetzten Form. Im Code ist das gegen
-      Höhe 0 abgesichert, die Abhängigkeit steht aber nirgends in CLAUDE.md. Agenten fassen
-      CLAUDE.md nicht eigenmächtig an, deshalb deine Entscheidung.
-
-- [ ] **Geparkt: Umweltverschmutzer verprügeln / Schlägertrupp** — Playtest-Idee als Ventil
-      („zynischer Humor erlaubt"). **Am 2026-09-19 geparkt — nicht verworfen, aber auch
-      nicht gebaut.** Das GDD trägt die Satire bisher rein über Kommentare; ein Kampfsystem
-      ist ein eigenes System (Treffererkennung, NPC-Reaktionen, Folgen) und verschiebt den
-      Ton des Spiels spürbar. Die Modelle könnten es: `attack-melee-right/left` und
-      `attack-kick-right/left` sind unter den 32 Animationen. Wenn es kommt, gehört es als
-      Entscheidung ins GDD, nicht als Nebenbei-Feature.
-
-- [ ] **Automatisches vs. manuelles Sammeln** — aktuell sammelt man beim Vorbeilaufen
-      automatisch ein. Idee aus dem Brainstorming: am Anfang muss man wirklich
-      interagieren/klicken, und erst ab einer gewissen Menge (z. B. 20 Stück) kann man
-      sich einen Magneten / „Ballon mit statischer Ladung" kaufen, der danach automatisch
-      einsammelt. Das ist ein spürbarer Eingriff ins Grundgefühl.
-      *Neu bewertet nach dem GDD:* Automatisches Einsammeln nimmt dem Laufen die Aufgabe
-      und schiebt das Spiel Richtung Idle — genau die Richtung, die ausgeschlossen wurde.
-      Umgekehrt ist manuelles Klicken auf jede Kippe Fleißarbeit, wenn Erkunden der Kern
-      ist. Vermutlich ist die richtige Frage nicht „automatisch oder nicht", sondern
-      wie *wenig* Müll es braucht, damit ein Ort sich „gemacht" anfühlt.
-
-- [ ] **Was haben NPCs zu sagen?** Das GDD nennt „Leute und kleine Geschichten" als
-      eine der vier Belohnungen fürs Erkunden und will die Satire über Kommentare
-      transportieren statt über Textwände. Bisher ist davon **nichts angelegt** — NPCs
-      laufen nur Wege ab. Braucht eine Grundsatzentscheidung: Sprechblasen im
-      Vorbeigehen? Dialog auf `F`? Nur der Einsiedler und der Verkäufer, oder alle?
-      **Erste konkrete Antwort aus dem Playtest (2026-09-19):** ein **Story-NPC am
-      Outpost**, der Geschichten erzählt. Das wäre „nur einzelne Figuren" statt „alle" —
-      und es gäbe dem Outpost einen Grund, außer dass er da ist.
-
-- [ ] **Asset-Quellen jenseits Kenney.nl** — für Trage-Gegenstände (Mülleimer, Werkzeug),
-      ein detaillierteres Zigarettenstummel-Modell, ein richtiges Schild/Ladentisch und
-      Häuser mit Wänden gibt es in den vorhandenen Packs nichts Passendes. Gezielt suchen
-      (weitere Kenney-Packs, Poly Pizza, Quaternius)? Siehe [ASSETS.md](ASSETS.md).
-
----
-
-## Mittelfristig
-
-Größere, aber klar umrissene Bausteine.
-
-- [ ] **Leute rekrutieren — als Zeichen, nicht als Arbeitskraft.** Playtest-Idee war:
-      Rekrutierte bringen selbst Müll weg. Das ist Automatisierung und damit ausgeschlossen
-      ([DECISIONS.md](DECISIONS.md), 2026-09-19). Umgeformt: Wer eine Zone sauber hat, zieht
-      Leute an, die **mitmachen statt wegwerfen** — sie sind die sichtbare Folge der
-      Sauberkeit, kein Einkommen. Gehört zu Aufgabe 3.
-- [ ] **Zufallsevent: Zigarette entzündet einen Baum, NPCs bilden eine Löschkette.**
-      Playtest-Idee, ungefähr alle 30 Minuten. Passt zu „die Welt reagiert" und erzählt die
-      Folge des Wegwerfens ohne ein Wort Text. Braucht: Auslöser am liegenden Müll,
-      Brand-Zustand am Baum, ein Kettenverhalten der NPCs (die laufen bisher nur Routen ab)
-      und einen Endzustand. Eigenes System, nichts für nebenbei.
-- [ ] NPCs „gehören" zu einem Ort: fest zu einer Hütte, laufen ab und zu zu einem Ziel,
-      bleiben kurz und kehren zurück. Der Baustein „Pause an Wegenden" existiert schon.
-- [ ] Kollisionsprüfung für Bäume/Hütten/Shop-Deko **gegeneinander** — aktuell wird nur
-      der Abstand zu Wegen und zu `occupied_positions` geprüft, Deko kann sich
-      untereinander noch leicht überlappen.
-- [ ] Tutorial-Hinweise beim ersten Mal, mit Skip-Button.
-- [ ] Hintergrundmusik / Ambiente-Sound (Wind, Atmosphäre) — aktuell nur Pickup- und
-      Level-up-Effekte.
-- [ ] Tastenbelegung im Einstellungsmenü änderbar machen. **Der Ort steht seit 2026-09-20:**
-      der Tab „Steuerung" zeigt die neun Belegungen bereits an, `CONTROL_BINDINGS` in
-      `main.gd` ist die eine Liste dafür. Was fehlt: Die Tastenabfragen hängen noch fest in
-      `player.gd` (`_physics_process`, `_input`) und in `handle_interaction()` /
-      `handle_escape_key()` — die müssten sich ihren Wert aus der Liste holen, statt ihn zu
-      verdrahten. Godots `InputMap` wäre der saubere Weg, das Spiel fragt bisher aber roh
-      über `Input.is_key_pressed()` ab.
-- [ ] **Begleittiere laufen frei in einem Radius mit, statt hinterherzutrotten** —
-      **vom Nutzer freigegeben am 2026-09-20:** „Die sollen ja auch ein bisschen frei
-      rumlaufen, dass sie auch um mich herumlaufen können. Die müssen ja nur in meiner
-      Range sein, nicht direkt hinter mir herlaufen."
-      Heute läuft `update_pet_follow()` stur auf den Spieler zu und klemmt den Schritt auf
-      den Restabstand — das Tier steht dadurch dauerhaft genau auf
-      `PET_FOLLOW_STOP_DISTANCE` hinter einem. Gewollt ist: innerhalb von
-      `PET_FOLLOW_DISTANCE` frei umherstreifen (die Bausteine dafür stecken schon in
-      `update_wandering_pet()`), und erst beim Sprengen des Radius gezielt aufschließen.
-      **Vorsicht:** Tiere bewegen sich ohne Physik und ohne Pathfinding, nur mit der
-      Ausweichkraft von Bäumen (Fallstrick in [CLAUDE.md](../CLAUDE.md)) — wer sie frei
-      umherlaufen lässt, schickt sie durch Häuser, wenn er das nicht bedenkt. Das Tempo
-      (`COMPANION_FOLLOW_SPEED`, seit dem 2026-09-20 bei 6,6) gehört mit auf den Prüfstand:
-      Wer frei umherstreift, braucht kurzzeitig mehr, um wieder aufzuschließen.
-- [ ] ⚠️ Tiere helfen beim Sammeln: Hund/Katze sammeln selbst Müll (sichtbar am Tier, bis zu einer Kapazitätsgrenze),
-      der Spieler kann es ihnen abnehmen. **Konflikt:** Helfer, die für dich sammeln,
-      sind Idle-Mechanik. Als *Begegnung* („der Hund bringt dir was") dagegen passend —
-      das ist ein Unterschied im Gefühl, nicht in der Technik. Erst klären.
-- [ ] Achievements / Statistikbildschirm — braucht zuerst simples Stat-Tracking.
-- [ ] Wetter-Effekte (Regen, fallende Blätter) — rein optisch.
-- [ ] Tag/Nacht-Zyklus (aktuell feste `ProceduralSkyMaterial`-Beleuchtung).
-- [ ] ⚠️ Mehr Shop-Items / richtige kleine Wirtschaft (Kosten steigen mit Level).
-      **Konflikt:** Laut GDD zahlen Upgrades auf **Reichweite und Zugang** ein, nicht auf
-      Sammelgeschwindigkeit. „Mehr Wirtschaft" ist damit kein Ziel für sich — erst klären,
-      welche Upgrades dich weiter in die Welt bringen.
-- [ ] Eigene Outfits/Farben für den gewählten Charakter statt nur Modellauswahl.
-- [ ] Minimap oder Kompasspfeil zum Shop.
-- [ ] Partikel-/Sound-Feedback, wenn ein Tier zum ersten Mal gerufen wird.
-- [ ] Schwimmen/Eintauchen am See (aktuell rein dekorativ, man geht nicht unter).
-- [x] Aufräumen: übrig gebliebene `pack.zip` in den Kenney-Asset-Ordnern entfernt
-      (2026-09-19, fünf Archive, 12 MB). `License.txt` liegt in jedem Pack ausgepackt
-      daneben — verloren gehen nur FBX-Dubletten der bereits vorhandenen GLB-Modelle,
-      bei Kenney jederzeit wieder herunterladbar.
-- [ ] **Ego-Kamera sitzt geduckt 0,30 über der Kapsel-Oberkante** (`player.gd`) — Kapsel-
-      Oberkante geduckt 0,90 m über dem Boden, Kamera bei `CROUCH_CAMERA_HEIGHT` liegt bei
-      1,20 m; stehend sind es nur 0,15 m Abstand. Heute folgenlos, weil es keine niedrigen
-      Durchgänge gibt, unter die man sich ducken müsste. Wird scharf, sobald es welche gibt —
-      und genau darauf zahlt das Ducken laut GDD (Abschnitt 5) ein. **Auflage:** Wer
-      Durchgänge baut, unter die man sich duckt, muss Kamerahöhe und Kapsel-Oberkante
-      zusammenbringen, sonst schaut man durch die Decke des Durchgangs.
-      Aus dem Review von Aufgabe 2 (2026-09-19).
-- [ ] **`V`-Sicht taucht beim Aufwärtsblick unter den Boden** (`player.gd`, Third-Person-
-      Kamera) — vorbestehender Fehler, unabhängig vom Ducken: Die Third-Person-Kamera hat
-      weder Feder noch Raycast gegen den Boden. Schwelle für den Durchbruch liegt stehend
-      bei ca. 39° Blickwinkel nach oben, geduckt bei ca. 31°; bei voller Clamp-Grenze liegt
-      die Kamera geduckt 1,55 m unter der Bodenoberfläche, also **innerhalb** der 1,0 Einheiten
-      dicken Bodenbox (siehe Fallstrick „Spieler fällt durch den Boden" in der
-      [CLAUDE.md](../CLAUDE.md)). Das Ducken verschärft den Fehler nur (niedrigere Schwelle),
-      es verursacht ihn nicht. Eigener Fehler, unabhängig von Aufgabe 2 zu beheben.
-      Aus dem Review von Aufgabe 2 (2026-09-19).
+- [ ] **Entschieden am 2026-09-20: kommt, aber als eigener großer Branch mit eigener
+      Unterliste.** Vorher stand der Punkt als „geparkt, Ton-Frage" auf der Liste — der
+      Nutzer hat den Einwand ausgeräumt: „Das soll ja ein bisschen den Frust loslassen
+      können, finde ich irgendwie ganz witzig. Das soll ja ein Erwachsenen-Game werden, und
+      Erwachsene können das ja relaten, dass das nicht richtig ist, dass man da nur
+      verprügelt." Der Ton ist also **gewollt**, nicht ein Versehen.
+      „Das würde ich tatsächlich dann irgendwann als eigenen Branch entwickeln. Das kann
+      einfach auch eine große To-Do-Liste sein, mit eigenen Funktionen."
+      Die Modelle könnten es schon: `attack-melee-right/left` und `attack-kick-right/left`
+      sind unter den 32 Animationen. Braucht Treffererkennung, NPC-Reaktionen und Folgen.
+      **Wenn es kommt, gehört es als Entscheidung ins GDD**, nicht als Nebenbei-Feature.
 
 ---
 
@@ -429,108 +356,91 @@ Größere, aber klar umrissene Bausteine.
 
 ---
 
+## Wartet auf Entscheidung
+
+Nicht anfangen, bevor der Nutzer entschieden hat. Ergebnis gehört nach
+[DECISIONS.md](DECISIONS.md).
+
+- [ ] **Welche Assets werden beschafft?** Die Recherche liegt vor (*Jetzt* Punkt 4), die
+      Freigabe fehlt — **je Punkt einzeln**, weil sie unterschiedlich sicher sind:
+      Mülleimer (sehr sicher, CC0) · Wände (kein Download nötig) · Schild (erst nachsehen) ·
+      Werkzeug (Bone-Attachment nötig) · Zigarettenstummel (Empfehlung: nicht extern).
+      Dazu die **Sounds** aus *Jetzt* Punkt 5, für die noch keine Quelle gesucht wurde.
+- [ ] **Begleittier-Tempo `COMPANION_FOLLOW_SPEED`** — der `umsetzer` schlägt **9,0** statt
+      6,6 vor, weil die Konstante seit dem Umbau etwas anderes bedeutet: nicht mehr das
+      Dauer-Folgetempo, sondern nur noch das Aufschließen nach dem Sprengen des Radius.
+      9,0 wären rund 50 % über dem Grundtempo (6,0), aber unter dem maximalen Spielertempo
+      mit Laufschuhen und Sprint (10,08) — wer wegsprintet, hängt sein Tier ab.
+      Der Nutzer hatte den Wert am 2026-09-20 selbst festgelegt, deshalb seine Entscheidung.
+- [ ] **Preis und Platz des Automatik-Upgrades** im Shop (siehe *Jetzt* Punkt 2). Der
+      Nutzer: „Der Automatismus könnte der erste Skill-Level sein, den man kaufen kann. Oder
+      vielleicht sogar nicht der erste. Mal gucken, welcher."
+- [ ] **Was fehlt der Wegwerf-Inszenierung?** Sie funktioniert, der Nutzer nennt sie
+      „ausbaufähig" — woran genau, muss er benennen.
+- [ ] **Was genau klemmt am Charakterwechsel?** „Funktioniert in sich, aber da müsste man
+      noch ein bisschen nachhaken."
+
+---
+
 ## Ungeprüft
 
-Gebaut, aber im laufenden Spiel noch nicht angesehen. Beim nächsten Playtest gezielt
-gegenchecken — der `playtest`-Agent arbeitet diese Liste ab.
+Gebaut, aber im laufenden Spiel noch nicht angesehen. Der `playtest`-Agent arbeitet diese
+Liste ab. **Am 2026-09-20 deutlich geschrumpft:** Der Nutzer hatte den Großteil längst
+gespielt, es war nur nie hier eingetragen.
 
-- [ ] **Sprung, Grundtempo und der Steuerungs-Tab** (Branch `fix/playtest-ui-und-tempo`) —
-      gezielt ansehen: Fühlt sich der Sprung jetzt richtig an, oder ist der Aufstieg zu
-      abgehackt? Ist der Abstieg mit 0,350 s das richtige Maß, oder darf er noch langsamer?
-      Achtung, derselbe Wert gilt beim Herunterlaufen von Hügeln — dort merkt man ihn ohne
-      Absprung am deutlichsten. Wirkt `SPEED = 6.0` beim Erkunden angenehm oder zäh,
-      besonders mit Laufschuhen und Sprint zusammen? Und: Findet man die Steuerung im Menü,
-      oder fehlt die Hinweiszeile im HUD doch? Sitzt die Tabelle im Tab sauber, auch bei
-      200 % UI-Größe?
-
-- [ ] **UI-Skalierung und die vier Sofort-Punkte** (Branch `fix/playtest-ui-und-tempo`) —
-      gezielt ansehen: Ist das HUD auf dem 4K-Schirm jetzt in normaler Größe da, oder ist es
-      auf einmal **zu** groß? Welche der vier Stufen (100 / 125 / 150 / 200 %) ist die
-      richtige Voreinstellung — bisher startet das Spiel auf 100 %. Bleibt die Wahl nach
-      einem Neustart erhalten? Sitzt bei 200 % noch alles im Bild: Einstellungsmenü mit
-      seinen beiden Tabs, Shop-Fenster, Level-up-Popup, F3-Overlay? **Besonders hinsehen:**
-      ob die Aufklapplisten (Auflösung, UI-Größe) bei 200 % an der richtigen Stelle und in
-      der richtigen Größe erscheinen — eingebettete Popups sind in Godot bei aktivem
-      Content-Scaling eine bekannte Schwachstelle und headless nicht prüfbar (Befund des
-      `reviewer` vom 2026-09-20).
-      Fehlt der Schwebetext über dem Shop, also findet man den Laden trotzdem noch?
-      Und fühlen sich die Laufschuhe mit +20 % noch nach einem Kauf an oder nach nichts?
-
-- [ ] **Müll kommt jetzt nur noch von den Passanten** (Branch
-      `fix/muell-kommt-von-passanten`) — gezielt nachsehen: Siehst du jemanden werfen,
-      inklusive Spruch über dem Kopf? Reichen ~11 Stück pro Minute, oder wirkt die Welt zu
-      schnell wieder zugemüllt bzw. zu leer? Fühlen sich 50 Stück Grundbestand richtig an?
-      Bleibt eine aufgeräumte Ecke lange genug aufgeräumt, dass es sich lohnt? Und: wird die
-      110er-Obergrenze im Spiel überhaupt je erreicht — wenn ja, wirft niemand mehr, und das
-      muss auffallen.
-
-- [ ] **Charakterwechsel** — im Playtest berichtet: „im Preview-Build noch nicht nutzbar".
-      Der Knopf „🧍 Charakter wählen" existiert im Startmenü **und** in den Einstellungen
-      (`open_character_select`). Nachsehen, was genau nicht ging: Knopf ohne Wirkung, Panel
-      öffnet sich nicht, oder greift der Wechsel erst nach einem Neustart?
-
-- [ ] **Die 16 neuen Wegwerf-Sprüche** (Branch `feature/wegwerf-spruche-fieser`) — gezielt
-      hinhören: Sitzt der Ton, oder kippt einer der spitzeren Sätze ins Gehässige statt ins
-      Beiläufige? Besonders die konfrontativen, die den Spieler direkt ansprechen
-      („Bück dich, ist gut für den Rücken.", „Machst du das ehrenamtlich? Traurig.").
-      Passen sie noch zur Figur, die das Wegwerfen *nicht als Thema* empfindet?
-      Nebenbei: Die Auswahl ist reines `randi()` ohne Wiederholungsschutz — bei 14 bzw. 12
-      Sprüchen fällt ein doppelter direkt hintereinander seltener auf als bei zehn, ganz
-      ausgeschlossen ist er nicht.
-
-- [ ] **Sprint/Ausdauer/Ducken** (Branch `feature/sprint-ausdauer-ducken`) — gezielt
-      ansehen: Fühlen sich Sprint (1,4×) und Ducken (0,45×) richtig an, oder sind die
-      Faktoren zu stark/schwach? Reicht der 8s-Ausdauer-Vorrat für einen 20–30-Minuten-Lauf,
-      oder nervt das Zwangs-Gehen zu oft? Wirkt der gelerpte Kamera-Übergang beim Ducken
-      (~0,15 s) sauber oder ruckelt er? Rutscht der Charakter in `V`-Sicht beim
-      Ducken-in-Bewegung störend sichtbar über den Boden (keine eigene Duck-Lauf-Animation
-      vorhanden)? Steckt die geschrumpfte Kapsel irgendwo fest oder ragt sie durch den
-      Boden?
-      Nach dem Review-Durchgang zusätzlich gezielt prüfen: Hält das Tempo beim
-      **Sprintsprung** jetzt durch (Tempo/Verbrauch hängen nicht mehr an `is_on_floor()`),
-      statt in der Luft einzubrechen und beim Aufsetzen zurückzuschnappen? Ergibt eine
-      **dauerhaft gehaltene Shift-Taste** bei leerem Vorrat jetzt einen Zyklus
-      (regenerieren bis 25 %, kurz sprinten, wieder gesperrt) statt eines Dauer-Zwangsgehens?
-      Und: Sind die beiden HUD-Balken (Gold für XP, Blau/Rötlich für Ausdauer) im Spiel
-      tatsächlich klar unterscheidbar, oder wirkt die Färbung zu ähnlich/zu grell?
-
-- [ ] **Wegwerf-Inszenierung** (Branch `feature/wegwerfen-sichtbar`) — gezielt ansehen:
-      Ist die Geste als Wegwerfen **erkennbar**, oder sieht sie nach etwas anderem aus?
-      Fällt der Müll plausibel, oder schwebt er? Steht der Spruch in der richtigen Höhe
-      und ist er lesbar (Label3D hängt am doppelt skalierten NPC-Node und wird
-      gegengerechnet — genau da geht so etwas gern schief)? Kommt der Ton als trocken
-      an oder als aufdringlich? Sind 60 % Sprechwahrscheinlichkeit zu viel oder zu wenig?
-      Und: Bleibt in der Nähe eines Passanten mal ein Spruch hängen?
-
-- [ ] Kartenlayout (Hof, Dorf, Fuchs-Zone, Einsiedlerhütte, Hügel) ist rechnerisch
-      überlappungsfrei, aber nicht live angesehen. Falls Häuser/Bäume/Hügel zu nah
-      beieinander stehen: Koordinaten in `setup_map_layout()`, `FOX_ZONE_CENTER`,
-      `HERMIT_HUT_POS` in `main.gd` anpassen.
-- [ ] Hügel-Kollision (`create_trimesh_collision()` auf dem prozeduralen Kuppel-Mesh)
-      sollte funktionieren, ist aber noch nie erklettert worden.
-- [ ] Reh-Herdenkohäsion und Hasen-Timing sind nach Gefühl gewählt, nicht getestet —
-      ggf. `DEER_FLEE_HOP_DISTANCE`, `RABBIT_FLEE_DISTANCE` nachjustieren.
-- [ ] Fuchs-jagt-Hase (Pirschen, Tragen, Absetzen) — **vom Nutzer am 2026-09-19 im Spiel
-      gesehen.** Sein Urteil: „eigentlich geht's … der ist halt immer an derselben Stelle und
-      läuft dann nochmal hin. Lass es erstmal so." Also **nicht anfassen**, bis er etwas
-      anderes sagt. Notiert bleibt der Befund: der Fuchs beginnt jede Jagd an derselben Stelle.
+- [ ] **Begleittiere streifen frei statt zu folgen** (`feature/begleittier-frei-umherstreifen`)
+      — gezielt ansehen: Wirkt das Rumstreifen natürlich, oder bleibt der Hund doch
+      eigenartig oft direkt neben einem stehen? Schließt das Tier nach dem Sprengen des
+      Radius zügig genug auf? Fühlt sich `COMPANION_FOLLOW_SPEED = 9.0` richtig an? Läuft
+      ein Begleittier trotz `get_building_avoidance_push()` sichtbar in ein Haus, den Shop,
+      den Teich oder das Gehege? **Bleibt die Idle-Animation korrekt, wenn das Tier stehen
+      bleibt, oder läuft die Walk-Animation weiter?**
+- [ ] **Kamerahöhe** (siehe *Jetzt* Punkt 1) — nach dem Umbau gegenprüfen: Sitzt man jetzt
+      auf Augenhöhe mit den Passanten? Sieht man in Ego-Sicht Teile des eigenen Kopfes
+      (Cull-Mask)? Stimmt die Duck-Höhe?
+- [ ] **Manuelles Sammeln** (siehe *Jetzt* Punkt 2) — nach dem Umbau gegenprüfen: Fühlt
+      sich Aufheben gut an oder nach Arbeit? Ist der Blickwinkel-Kegel zu eng? Kommt man
+      versehentlich ans Tier statt an die Kippe?
+- [ ] **UI bei 200 %** — die Aufklapplisten (Auflösung, UI-Größe) bei 200 % UI-Größe:
+      erscheinen sie an der richtigen Stelle und in der richtigen Größe? Eingebettete Popups
+      sind in Godot bei aktivem Content-Scaling eine bekannte Schwachstelle und headless
+      nicht prüfbar (Befund des `reviewer` vom 2026-09-20). Der Rest der UI-Skalierung ist
+      bestätigt.
+- [ ] **Welche UI-Stufe ist die richtige Voreinstellung?** Das Spiel startet auf 100 %.
+- [ ] **Müll-Nachschub im Gleichgewicht?** Die Passanten werfen ~11 Stück pro Minute, der
+      Grundbestand liegt bei 50, die Obergrenze bei 110. Bestätigt ist, *dass* es
+      funktioniert; ob die Zahlen sich richtig anfühlen, ist nicht beurteilt. Wird die
+      110er-Grenze je erreicht, wirft niemand mehr — das müsste auffallen.
+- [ ] **Wiederholen sich die Wegwerf-Sprüche spürbar?** Die Auswahl ist reines `randi()`
+      ohne Wiederholungsschutz. Ein paar Sprüche sind im Spiel gesehen und für gut befunden.
+- [ ] Kartenlayout (Hof, Dorf, Fuchs-Zone, Einsiedlerhütte, Hügel) ist rechnerisch geprüft,
+      aber nie als Ganzes im Spiel beurteilt worden.
+- [ ] Hasen-Timing ist nach Gefühl gewählt, nicht getestet.
 - [ ] Food-Deko-Platzierung am Marktstand ist grob geschätzt (Tischgröße nicht vermessen).
+
+**Am 2026-09-20 vom Nutzer im Spiel bestätigt und hier gestrichen:** Sprint/Ausdauer/Ducken,
+UI-Skalierung, Sprung und Grundtempo, Wegwerf-Inszenierung (funktioniert, siehe
+*Mittelfristig*), die 16 Wegwerf-Sprüche, Charakterwechsel (funktioniert in sich, siehe
+*Mittelfristig*), Müllursprung bei den Passanten, Hügel-Kollision (man läuft sauber
+darüber), Fuchs-jagt-Hase (funktioniert, zwei Nachbesserungen unter *Mittelfristig*).
+Rehe wurden geprüft und sind **nicht** in Ordnung — eigener Eintrag unter *Mittelfristig*.
 
 ---
 
 ## Stand der Branches (2026-09-20)
 
-**`main` ist auf dem aktuellen Stand, es ist nichts mehr offen.** `git branch --no-merged
-main` ist leer. Zuletzt gemergt (vom Nutzer freigegeben):
-`fix/playtest-ui-und-tempo` — die fünf Sofort-Punkte plus den zweiten Durchgang
-(Sprung, Grundtempo, Steuerungs-Tab), neun Commits.
+Offen, noch nicht gemergt — jeder wartet auf den `reviewer` und danach auf den Nutzer:
+
+- `feature/begleittier-frei-umherstreifen` — Begleittiere streifen frei im Radius
+- Kamerahöhe und manuelles Sammeln entstehen gerade, Branchnamen folgen
+
+Zuletzt in `main` gemergt: `fix/playtest-ui-und-tempo` — die fünf Sofort-Punkte plus den
+zweiten Durchgang (Sprung, Grundtempo, Steuerungs-Tab), neun Commits.
 
 `feature/multiplayer` und `feature/hintergrundmusik` liegen noch herum, sind aber nur
 ältere Stände: beide Konzeptnotizen sind in `main` enthalten. Löschen darf sie der Nutzer.
 
-Merges gibt weiterhin ausschließlich der Nutzer frei (Arbeitsregel 2). Alles Gemergte ist
-per Syntaxprüfung, Headless-Lauf, Simulation und Messungen geprüft; **gespielt ist nichts
-davon** — siehe *Ungeprüft*.
+Merges gibt weiterhin ausschließlich der Nutzer frei (Arbeitsregel 2).
 
 ---
 

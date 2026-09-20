@@ -121,6 +121,12 @@ Zeilennummern sind Anhaltspunkte, die Funktionsnamen sind verlässlicher.
 (`radius 0.32`, `PLAYER_CAPSULE_HEIGHT = 1.4`) wird erst in `setup_player()` gesetzt.
 Wer diese Funktion umbaut, hat sofort einen Spieler, der durch alles fällt.
 
+Seit dem Sprint-/Duck-Umbau hängt auch `player.gd:_ready()` an dieser Reihenfolge: Es liest
+die Steh-Kapselhöhe aus der Form, die `setup_player()` vorher gesetzt hat. Gegen Höhe 0 ist
+es im Code abgesichert, die Abhängigkeit selbst bleibt aber — wer `setup_player()` später
+aufruft oder die Form woanders setzt, bekommt eine Duckhöhe, die aus einer Null gerechnet
+ist.
+
 ### Spielstand lädt, dann crasht das Spiel
 Godots JSON-Parser liefert Zahlen **immer als float**. Ohne `int()`-Cast wird
 `selected_character` zu einem float und `cycle_character()` crasht am `%`-Operator
