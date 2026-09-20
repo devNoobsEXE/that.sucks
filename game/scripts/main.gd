@@ -224,7 +224,7 @@ var shop_items = [
 	{
 		"id": "boots",
 		"name": "Laufschuhe",
-		"desc": "Bewegt dich 50% schneller",
+		"desc": "Bewegt dich 20% schneller",
 		"cost": 45,
 		"bought": false,
 	},
@@ -419,7 +419,10 @@ func apply_upgrade(item_id: String):
 		"quiver":
 			pickup_shape.shape.radius = 3.5
 		"boots":
-			player.speed_multiplier = 1.5
+			# Playtest 2026-09-20: 1.5 war "viel zu krass" - das Grundtempo SPEED = 8.0 ist schon
+			# schnell, und der Sprint (SPRINT_MULTIPLIER 1.4) stapelt obendrauf. 1.2 bleibt
+			# spürbar, ohne die Welt an einem vorbeirauschen zu lassen.
+			player.speed_multiplier = 1.2
 		"magnet":
 			pass  # wird in _process ausgewertet
 		"gloves":
