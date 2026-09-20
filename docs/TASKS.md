@@ -308,6 +308,14 @@ Größere, aber klar umrissene Bausteine.
 Gebaut, aber im laufenden Spiel noch nicht angesehen. Beim nächsten Playtest gezielt
 gegenchecken — der `playtest`-Agent arbeitet diese Liste ab.
 
+- [ ] **Müll kommt jetzt nur noch von den Passanten** (Branch
+      `fix/muell-kommt-von-passanten`) — gezielt nachsehen: Siehst du jemanden werfen,
+      inklusive Spruch über dem Kopf? Reichen ~11 Stück pro Minute, oder wirkt die Welt zu
+      schnell wieder zugemüllt bzw. zu leer? Fühlen sich 50 Stück Grundbestand richtig an?
+      Bleibt eine aufgeräumte Ecke lange genug aufgeräumt, dass es sich lohnt? Und: wird die
+      110er-Obergrenze im Spiel überhaupt je erreicht — wenn ja, wirft niemand mehr, und das
+      muss auffallen.
+
 - [ ] **Charakterwechsel** — im Playtest berichtet: „im Preview-Build noch nicht nutzbar".
       Der Knopf „🧍 Charakter wählen" existiert im Startmenü **und** in den Einstellungen
       (`open_character_select`). Nachsehen, was genau nicht ging: Knopf ohne Wirkung, Panel

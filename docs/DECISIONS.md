@@ -9,6 +9,50 @@ Offene, noch nicht entschiedene Fragen stehen dagegen in [TASKS.md](TASKS.md).
 
 ---
 
+## 2026-09-19 — Müll entsteht nur noch dadurch, dass Passanten ihn wegwerfen
+
+Der Nutzer hat beim Spielen gemeldet, dass er niemanden wegwerfen sieht und der Müll
+„einfach so in der Welt gespawnt" wird. Beides stimmte, und die Ursache war doppelt:
+
+1. `_process()` legte **alle 1,5 Sekunden** ein Stück Müll irgendwo auf der Karte ab, bis 50
+   erreicht waren. Dazu 30 beim Start.
+2. Der Wurf eines Passanten war an `active_cigarettes < MAX_CIGARETTES` gekoppelt. Weil der
+   Auto-Spawner die Welt binnen einer halben Minute ans Limit füllte, **hat nach dem Start
+   kein Passant mehr ein einziges Mal geworfen**. Die komplette Inszenierung — Anhalten,
+   Wurfgeste, Müll aus Handhöhe, Spruch über dem Kopf — lief praktisch nie.
+
+Die zwei Fehler haben sich gegenseitig versteckt: Müll war da, also fiel nicht auf, dass
+niemand warf; und weil niemand warf, fiel nicht auf, woher er kam.
+
+**Entschieden:**
+
+| | |
+|---|---|
+| Auto-Spawner | **entfernt**, samt `SPAWN_INTERVAL` und `spawn_timer` |
+| Grundbestand | **50** Stück beim Start und nach „Neues Spiel" (`INITIAL_LITTER_COUNT`) |
+| Obergrenze | 50 → **110** (`MAX_CIGARETTES`) |
+| Wurfintervall | 6–15 s → **60–120 s** pro Passant (`NPC_DROP_INTERVAL_MIN/MAX`) |
+| Erster Wurf | über 15–120 s gestreut statt 2–10 s |
+| Spruch | **immer** in 16 m Hörweite statt in 60 % der Fälle |
+| „Neues Spiel" | räumt allen liegenden Müll weg und legt 50 neue aus |
+
+**Warum die Obergrenze mit hoch musste:** Bei 50 Grundbestand und Obergrenze 50 startet die
+Welt genau am Limit — und die Passanten wären vom ersten Moment an wieder blockiert, also
+derselbe Fehler nochmal. 110 lässt vom Grundbestand aus etwa fünf Minuten Nachschub zu, auch
+wenn der Spieler nichts aufsammelt. Die Grenze ist ein **Sicherheitsventil, kein
+Normalzustand** — wird sie im Spiel regelmäßig erreicht, ist das Intervall falsch, nicht die
+Grenze.
+
+**Warum 60–120 s:** 17 Passanten laufen auf der Karte, das ergibt zusammen etwa **11 Stück
+pro Minute**. Vorher waren es bei 6–15 s gut 100 pro Minute — dagegen kommt kein Spieler an.
+11 pro Minute ist die Zahl zur Entscheidung „verdreckt wieder, aber langsam": Aufräumen
+kommt sichtbar voran, und ein sauberer Ort bleibt eine Sitzung lang sauber.
+
+**Warum der Spruch jetzt immer kommt:** Die 60 % waren gegen Textwände gedacht, als alle
+6–15 s jemand warf. Bei einem Wurf pro Minute und Passant muss jeder einzelne ankommen —
+sonst bleibt der Zusammenhang „der Müll kommt von denen" unsichtbar, und genau der war das
+Problem.
+
 ## 2026-09-19 — Zielgruppe ist 16–18+, nicht Kinder
 
 Aus dem Playtest mit dem Bruder. Die kindliche Low-Poly-Optik bleibt, ist aber **kein

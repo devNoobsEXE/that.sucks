@@ -3,8 +3,13 @@ extends Node3D
 const CIGARETTE_SCENE = preload("res://scenes/cigarette.tscn")
 const PLAYER_SCENE = preload("res://scenes/player.tscn")
 const WORLD_SIZE = 100.0
-const MAX_CIGARETTES = 50
-const SPAWN_INTERVAL = 1.5
+## Sicherheitsventil, kein Normalzustand: ab hier werfen die Passanten nichts mehr weg. Lag
+## früher bei 50 und war zusammen mit dem alten Auto-Spawner dauernd erreicht - dadurch hat
+## kein Passant mehr geworfen und die ganze Wegwerf-Inszenierung blieb unsichtbar. 110 lässt
+## vom Grundbestand aus rund fünf Minuten Nachschub zu, ohne dass der Spieler etwas aufsammelt.
+const MAX_CIGARETTES = 110
+## Grundbestand beim Start und nach "Neues Spiel" - alles Weitere kommt von den Passanten.
+const INITIAL_LITTER_COUNT = 50
 
 const TREE_MODEL = preload("res://assets/models/tree.glb")
 const TREE_HIGH_MODEL = preload("res://assets/models/tree-high.glb")
@@ -156,7 +161,6 @@ var ui_canvas
 var ui_shop_prompt
 var cigarette_collected = 0
 var active_cigarettes = 0
-var spawn_timer = 0.0
 var current_level = 0
 
 var shop_position: Vector3
@@ -277,11 +281,6 @@ func _ready():
 	show_start_menu()
 
 func _process(delta):
-	spawn_timer += delta
-	if spawn_timer >= SPAWN_INTERVAL and active_cigarettes < MAX_CIGARETTES:
-		spawn_single_cigarette()
-		spawn_timer = 0.0
-
 	if not start_menu_open:
 		autosave_timer += delta
 		if autosave_timer >= AUTOSAVE_INTERVAL:
@@ -684,6 +683,13 @@ func reset_progress():
 		player.stamina = player.STAMINA_MAX
 		player.stamina_locked = false
 		player.stamina_regen_delay_timer = 0.0
+	# Nach "Neues Spiel" lag der alte Müll sonst genau so herum wie vorher - aufgesammelt hat
+	# man ihn ja nicht, nur den Zähler verloren. Also alles weg und den Grundbestand neu
+	# auslegen, damit ein neues Spiel auch eine neue Welt ist.
+	for litter in get_tree().get_nodes_in_group("litter"):
+		litter.queue_free()
+	active_cigarettes = 0
+	spawn_initial_cigarettes()
 	update_ui()
 
 func update_ui():
@@ -1256,7 +1262,13 @@ const NPC_DROP_FALL_TIME = 0.45
 const NPC_COMMENT_RADIUS = 16.0
 ## Steht der Spieler direkt daneben, ist er sichtbar gemeint statt bloß zufällig dabei
 const NPC_COMMENT_CONFRONT_RADIUS = 6.0
-const NPC_COMMENT_CHANCE = 0.6
+## 17 Passanten laufen auf der Karte. Bei 60-120 s pro Person kommen daraus etwa 11 Stück
+## Müll pro Minute zusammen - langsam genug, dass Aufräumen sichtbar vorankommt (Entscheidung
+## "verdreckt wieder, aber langsam", siehe docs/DECISIONS.md), und selten genug, dass jeder
+## einzelne Wurf ein Ereignis ist statt Dauerregen. Vorher waren es 6-15 s, also gut 100
+## Stück pro Minute - dagegen kam niemand an.
+const NPC_DROP_INTERVAL_MIN = 60.0
+const NPC_DROP_INTERVAL_MAX = 120.0
 const NPC_COMMENT_DURATION = 2.4
 ## Knapp über dem Kopf der größten Variante (1.55 Welt-Einheiten, s.o.) - hing vorher
 ## auf 2.1 und damit einen halben Körper zu hoch über den kleineren Figuren
@@ -1332,7 +1344,9 @@ func spawn_walking_npc(route: Array, index: int):
 		"target": min(start_index + 1, route.size() - 1),
 		"direction": 1,
 		"speed": randf_range(2.2, 3.4),
-		"drop_timer": randf_range(2.0, 10.0),
+		# Der erste Wurf ist über das ganze Intervall gestreut - ohne das werfen alle 17
+		# Passanten in den ersten Sekunden nach dem Start fast gleichzeitig.
+		"drop_timer": randf_range(NPC_DROP_INTERVAL_MIN * 0.25, NPC_DROP_INTERVAL_MAX),
 		"state": "walking",
 		"pause_timer": 0.0,
 		"gesture_timer": 0.0,
@@ -1397,7 +1411,10 @@ func update_walking_npcs(delta: float):
 
 		npc_data.drop_timer -= delta
 		if npc_data.drop_timer <= 0.0:
-			npc_data.drop_timer = randf_range(6.0, 15.0)
+			npc_data.drop_timer = randf_range(NPC_DROP_INTERVAL_MIN, NPC_DROP_INTERVAL_MAX)
+			# Die Obergrenze ist ein Sicherheitsventil und darf nicht der Normalfall werden:
+			# solange sie erreicht ist, wirft niemand mehr - genau daran war die ganze
+			# Wegwerf-Inszenierung vorher unsichtbar.
 			if active_cigarettes < MAX_CIGARETTES:
 				start_npc_drop(npc_data)
 
@@ -1434,7 +1451,10 @@ func start_npc_drop(npc_data):
 	var hand_pos = node.position + forward * 0.35 + Vector3(0, NPC_DROP_HAND_HEIGHT, 0)
 	drop_litter_from_hand(ground_pos, hand_pos)
 
-	if distance_to_player <= NPC_COMMENT_RADIUS and randf() < NPC_COMMENT_CHANCE:
+	# Früher nur in 60 % der Fälle, weil bei einem Wurf alle 6-15 s die halbe Karte voller
+	# Texte hing. Jetzt wirft ein Passant nur noch alle 60-120 s - da soll jeder einzelne
+	# Wurf ankommen, sonst bleibt der Zusammenhang "der Müll kommt von denen" unsichtbar.
+	if distance_to_player <= NPC_COMMENT_RADIUS:
 		show_npc_comment(npc_data, confronting)
 
 ## Erzeugt den Müll an seiner endgültigen Bodenposition und lässt ihn von Handhöhe
@@ -2547,8 +2567,11 @@ func place_food_prop(model: PackedScene, pos: Vector3, item_scale: float):
 	prop.rotation.y = randf_range(0, TAU)
 	add_child(prop)
 
+## Der Grundbestand beim Start und nach "Neues Spiel". Alles Weitere entsteht ausschließlich
+## dadurch, dass Passanten etwas wegwerfen - es gibt keinen Spawner mehr, der Müll aus dem
+## Nichts nachlegt.
 func spawn_initial_cigarettes():
-	for i in range(30):
+	for i in range(INITIAL_LITTER_COUNT):
 		spawn_single_cigarette()
 
 ## Müll landet meist dort, wo Leute langlaufen - also an den Wegen.
@@ -2597,6 +2620,10 @@ func spawn_single_cigarette(at_position = null) -> Area3D:
 		build_cigarette_visual(cigarette, ground_pos)
 
 	cigarette.collected.connect(_on_cigarette_collected)
+	# Gruppe, damit reset_progress() allen liegenden Müll wieder einsammeln kann, ohne eine
+	# eigene Liste mitzuführen - die Nodes hängen sonst unsortiert zwischen Bäumen, Häusern
+	# und Wegkacheln am Hauptknoten.
+	cigarette.add_to_group("litter")
 	add_child(cigarette)
 	active_cigarettes += 1
 	return cigarette
