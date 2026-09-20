@@ -10,8 +10,8 @@ eigenen Branch ab, aktualisiert danach diese Datei und committet. Aufgaben unter
 Status: `[ ]` offen · `[~]` in Arbeit · `[x]` erledigt ·
 ⚠️ = steht im Verdacht, gegen das Konzept zu arbeiten
 
-**Wer hier frisch einsteigt:** oben *Sofort dran* (freigegeben, aber noch nicht gebaut),
-unten *Stand der Branches* (was gepusht ist und was noch auf einen Merge wartet).
+**Wer hier frisch einsteigt:** oben *Sofort dran* (gebaut, wartet auf den ersten Blick im
+Spiel), unten *Stand der Branches* (was auf einen Merge wartet).
 
 > **⚠️ Seit dem Konzept-Interview am 2026-09-19 gilt: Das hier ist kein Idle-Game.**
 > Kern ist Erkunden; Sammeln ist Währung für Zugang zur Welt, kein Selbstzweck
@@ -21,34 +21,38 @@ unten *Stand der Branches* (was gepusht ist und was noch auf einen Merge wartet)
 
 ---
 
-## Sofort dran — vom Nutzer freigegeben, aber noch nicht gebaut
+## Sofort dran — umgesetzt am 2026-09-20, noch nicht gespielt
 
-**Stand 2026-09-20.** Diese Punkte sind besprochen und freigegeben, es fehlt nur die
-Umsetzung. Sie gehören zusammen auf einen Branch (`fix/playtest-ui-und-tempo`).
+**Alle fünf Punkte sind gebaut** (Branch `fix/playtest-ui-und-tempo`). Sie waren vom Nutzer
+freigegeben, es fehlte nur die Umsetzung. ⚠️ **Rein rechnerisch geprüft** — Syntaxprüfung,
+Headless-Lauf und Messungen am laufenden Szenenbaum sind sauber, gesehen hat es niemand.
+Siehe Abschnitt *Ungeprüft*.
 
-- [ ] **UI ist auf 4K zu klein** — Ursache ist **eine fehlende Projekteinstellung**, nicht
-      30 Schriftgrößen: `project.godot` hat keinen `window/stretch/mode`, Godot bleibt also
-      bei „disabled" und zeichnet die UI in 1080p-Pixeln, die auf einem 4K-Schirm halb so
-      groß erscheinen. Auf **`canvas_items`** umstellen (Basis 1920×1080 steht schon im
-      `[display]`-Block). **Achtung:** danach jedes HUD-Element im Spiel nachsehen — das
-      Layout ist prozedural mit festen Pixelwerten gebaut, Anker und Ränder können
-      verrutschen.
-- [ ] **UI-Größe im Menü einstellbar machen** — Wunsch aus dem Playtest. Ein Regler oder
-      Dropdown (100 / 125 / 150 / 200 %), der `get_window().content_scale_factor` setzt.
-      Gehört in `setup_settings_panel()` neben Auflösung, VSync, Maus und FOV, und in den
-      Spielstand, damit die Wahl bleibt.
-- [ ] **Ausdaueranzeige ist schwer zu erkennen** — 320 × 18 px, unbeschriftet. Farben
-      unterscheiden sich inzwischen vom XP-Balken (rötlich im Zwangs-Gehen), aber eine
-      Beschriftung fehlt ganz. Mit der UI-Skalierung zusammen ansehen.
-- [ ] **„SHOP"-Schwebetext über dem Häuschen entfernen** — `Label3D` mit Schriftgröße 96
-      über dem Dach, `setup_shop()` (≈ `main.gd:2507-2513`). Der Nutzer will ihn weg.
-      **Das Brettschild an der Bude (`build_shop_sign()`) bleibt** — das ist ausdrücklich in
-      Ordnung.
-- [ ] **Laufschuhe von +50 % auf +20 %** — `apply_upgrade()` setzt
-      `player.speed_multiplier = 1.5` (≈ `main.gd:421`); der Nutzer nennt das „viel zu
-      krass", 20 % sollen reichen. **Der Shop-Text muss mit**: `"desc": "Bewegt dich 50%
-      schneller"` (≈ `main.gd:227`). Grundtempo `SPEED = 8.0` bleibt unangetastet — darüber
-      wollte der Nutzer erst nach dem nächsten Spielen entscheiden.
+- [x] **UI ist auf 4K zu klein** — `window/stretch/mode` stand tatsächlich auf dem Standard
+      `disabled` (per Headless-Lauf nachgemessen), jetzt `canvas_items`. Der Seitenverhältnis-
+      Standard `keep` bleibt: alle vier wählbaren Auflösungen sind 16:9. Alle HUD-Elemente
+      durchgesehen, ein echter Fund dabei — siehe Ausdaueranzeige unten.
+- [x] **UI-Größe im Menü einstellbar machen** — Dropdown 100 / 125 / 150 / 200 % direkt unter
+      der Auflösung, setzt `content_scale_factor`, liegt als `ui_scale_index` im Spielstand.
+      Alte Spielstände ohne das Feld laden weiter (Standard 100 %), ein verbogener Wert wird
+      geklemmt statt zu crashen — beides durchgespielt.
+- [x] **Ausdaueranzeige ist schwer zu erkennen** — Beschriftung „Ausdauer" rechts neben dem
+      Balken, teilt Sichtbarkeit und Farbe mit ihm. Dabei aufgefallen und mitbehoben: Die
+      Tastenzeile ist 1180 px breit und lief bei 200 % rechts aus dem Bild; sie bricht jetzt
+      um, weshalb der Ausdauerbalken 24 px tiefer sitzt.
+- [x] **„SHOP"-Schwebetext über dem Häuschen entfernt** — das `Label3D` ist raus, das
+      Brettschild an der Bude (`build_shop_sign()`) steht unverändert.
+- [x] **Laufschuhe von +50 % auf +20 %** — `speed_multiplier` 1,5 → 1,2, Shop-Text
+      mitgezogen. Grundtempo `SPEED = 8.0` unangetastet.
+
+**Dabei entstanden, noch offen:**
+
+- [ ] **Das Einstellungsmenü ist bei 200 % UI-Größe randvoll** — 535 von 540 verfügbaren
+      Einheiten hoch (gemessen). Es passt, aber **jede weitere Zeile dort sprengt es**. Wer
+      dort etwas ergänzt, braucht vorher einen `ScrollContainer`.
+- [ ] **Die rote Färbung des Ausdauerbalkens im Zwangs-Gehen erklärt sich nicht selbst** —
+      ein Zusatz wie „Ausdauer (Zwangs-Gehen)" wäre möglich, ist aber eine Textentscheidung
+      des Nutzers und wurde deshalb nicht einfach gebaut.
 
 ---
 
@@ -366,6 +370,16 @@ Größere, aber klar umrissene Bausteine.
 Gebaut, aber im laufenden Spiel noch nicht angesehen. Beim nächsten Playtest gezielt
 gegenchecken — der `playtest`-Agent arbeitet diese Liste ab.
 
+- [ ] **UI-Skalierung und die vier Sofort-Punkte** (Branch `fix/playtest-ui-und-tempo`) —
+      gezielt ansehen: Ist das HUD auf dem 4K-Schirm jetzt in normaler Größe da, oder ist es
+      auf einmal **zu** groß? Welche der vier Stufen (100 / 125 / 150 / 200 %) ist die
+      richtige Voreinstellung — bisher startet das Spiel auf 100 %. Bleibt die Wahl nach
+      einem Neustart erhalten? Sitzt bei 200 % noch alles im Bild: umgebrochene Tastenzeile,
+      Einstellungsmenü (das ist dort randvoll), Shop-Fenster, Level-up-Popup, F3-Overlay?
+      Ist die Beschriftung „Ausdauer" an der richtigen Stelle, oder klebt sie zu nah am
+      Balken? Fehlt der Schwebetext über dem Shop, also findet man den Laden trotzdem noch?
+      Und fühlen sich die Laufschuhe mit +20 % noch nach einem Kauf an oder nach nichts?
+
 - [ ] **Müll kommt jetzt nur noch von den Passanten** (Branch
       `fix/muell-kommt-von-passanten`) — gezielt nachsehen: Siehst du jemanden werfen,
       inklusive Spruch über dem Kopf? Reichen ~11 Stück pro Minute, oder wirkt die Welt zu
@@ -430,25 +444,23 @@ gegenchecken — der `playtest`-Agent arbeitet diese Liste ab.
 
 ## Stand der Branches (2026-09-20)
 
-**Nichts ist gemerged, `main` ist unverändert.** Merges gibt ausschließlich der Nutzer frei
-(Arbeitsregel 2). Die Branches liegen **linear aufeinander**, weil sie sich alle in
-`TASKS.md` und `DECISIONS.md` treffen — **wer die Spitze mergt, hat alles drin**:
+**Alles Frühere steckt inzwischen in `main`** — `git branch --no-merged main` ist leer.
+Die Kette aus der vorigen Fassung dieser Liste (`docs/stand-nach-github` bis
+`docs/offene-punkte`) ist damit erledigt; die Zweige sind aufgeräumt. `feature/multiplayer`
+und `feature/hintergrundmusik` liegen noch herum, sind aber nur ältere Stände: beide
+Konzeptnotizen sind in `main` enthalten.
+
+Offen ist nur:
 
 ```
 main
- └─ docs/stand-nach-github            Repo-Doku, Merge-Stand richtiggestellt
-     └─ feature/sprint-ausdauer-ducken   Aufgabe 2, inkl. Review-Korrekturen
-         └─ docs/entscheidungen-sauberkeit   3 Sauberkeits-Entscheidungen
-             └─ refactor/ungenutzte-addons-raus   105 MB raus (sky_3d, terrain_3d, demo/, zips)
-                 └─ feature/wegwerf-spruche-fieser   16 neue Sprüche
-                     └─ docs/playtest-mit-bruder        Playtest-Auswertung, 3 Entscheidungen
-                         └─ fix/muell-kommt-von-passanten   Müll kommt von Passanten
-                             └─ docs/offene-punkte            diese Liste
+ └─ fix/playtest-ui-und-tempo   die fünf Sofort-Punkte (UI-Skalierung, Ausdauer-
+                                beschriftung, SHOP-Schild, Laufschuhe)
 ```
 
-Einzeln mergen geht auch, dann **in dieser Reihenfolge** von oben nach unten. Jeder Branch
-ist per Syntaxprüfung und Headless-Lauf geprüft; gespielt ist noch nichts davon — siehe
-*Ungeprüft*.
+Merges gibt weiterhin ausschließlich der Nutzer frei (Arbeitsregel 2). Der Branch ist per
+Syntaxprüfung, Headless-Lauf und Messungen am laufenden Szenenbaum geprüft; gespielt ist er
+nicht — siehe *Ungeprüft*.
 
 ---
 
