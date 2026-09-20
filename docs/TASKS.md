@@ -82,27 +82,22 @@ Szenenbaum sind sauber, gespielt hat es niemand.
       Belegungen stehen als `CONTROL_BINDINGS` an einer Stelle — Quelle und Platz für die
       spätere freie Tastenbelegung.
 
-**Vom `reviewer` gefunden (2026-09-20), Entscheidung liegt beim Nutzer.** Keiner dieser
-Punkte ist ein Fehler, alle vier sind Verschiebungen, die niemand bewusst entschieden hat:
+**Vom `reviewer` gefunden (2026-09-20) — vom Nutzer noch am selben Tag entschieden:**
 
-- [ ] **Die Tiere sind relativ schneller geworden** — durch `SPEED` 8.0 → 6.0 ohne dass an
-      ihnen etwas geändert wurde. Der Fuchs (6,5) jagt jetzt schneller, als der Spieler
-      geht; das Reh (5,5) liegt nur noch knapp darunter. Kann sich gut anfühlen (Flucht
-      wirkt ernster) oder frustrierend (man holt nichts mehr ein) — erst im Spiel zu
-      beurteilen, erst dann anfassen.
-- [ ] **`COMPANION_FOLLOW_SPEED = 7.6` liegt jetzt 27 % über dem Spielertempo** — war einmal
-      knapp *darunter* gewählt. Folgenlos, weil `update_pet_follow()` den Schritt auf den
-      Restabstand klemmt; das Tier klebt dadurch enger am Spieler statt zurückzufallen.
-      Angleichen oder so lassen?
-- [ ] **Ein Spielstand entsteht schon vom Startbildschirm aus** — wer dort die Einstellungen
-      öffnet und UI-Größe oder Charakter ändert, löst `save_game()` aus. Beim nächsten Start
-      bietet das Menü „Weiterspielen" und „Neues Spiel (Fortschritt löschen)" für ein Spiel,
-      das nie lief. **Vorbestehend**, nicht neu: `close_character_select()` macht das seit
-      jeher. Die UI-Größe macht es nur leichter erreichbar. Stört es?
-- [ ] **`ui_scale_index` ist die einzige Einstellung, die einen Neustart überlebt** —
-      Auflösung, Vollbild, V-Sync, Maus-Empfindlichkeit und Sichtfeld stehen beim nächsten
-      Öffnen wieder auf ihren Voreinstellungen. Entweder alle in den Spielstand oder keine;
-      der jetzige Mischzustand ist das, was auffällt.
+- [x] **Die Tiere sind relativ schneller geworden** (`SPEED` 8.0 → 6.0, an den Tieren selbst
+      nichts geändert). **Bleibt so.** Der Nutzer: „Das ist okay, dass der Fuchs schneller
+      jagt, das ist ja auch irgendwie der Sinn." Als Maßstab gilt ab jetzt die Wirklichkeit —
+      ein Fuchs ist schneller als ein gehender Mensch, ein Reh auch. Wer künftig an
+      Tiertempi dreht, setzt sie ins Verhältnis zur Realität, nicht zum Spielertempo.
+- [x] **Begleittier-Tempo gesenkt** — `COMPANION_FOLLOW_SPEED` 7,6 → **6,6**, also 10 % über
+      dem Gehtempo statt 27 %. Das eigentliche Ziel ist aber ein anderes und steht als
+      eigene Aufgabe unter *Mittelfristig*: frei im Radius mitlaufen statt hinterhertrotten.
+- [x] **Ein Spielstand entsteht schon vom Startbildschirm aus** — **bleibt so.**
+      Vorbestehend und vom Nutzer als in Ordnung eingestuft.
+- [x] **Nur `ui_scale_index` überlebt einen Neustart** — **bleibt so.** Der Nutzer: „Der
+      Neustart, da kann sich immer alles zurücksetzen." Auflösung, Vollbild, V-Sync,
+      Empfindlichkeit und Sichtfeld starten also weiter auf ihren Voreinstellungen, die
+      UI-Größe bleibt erhalten. Kein Mischzustand aus Versehen, sondern so gewollt.
 
 ---
 
@@ -369,8 +364,21 @@ Größere, aber klar umrissene Bausteine.
       `handle_escape_key()` — die müssten sich ihren Wert aus der Liste holen, statt ihn zu
       verdrahten. Godots `InputMap` wäre der saubere Weg, das Spiel fragt bisher aber roh
       über `Input.is_key_pressed()` ab.
-- [ ] ⚠️ Tiere helfen beim Sammeln: Hund/Katze laufen in einem Radius mit statt stur
-      hinterher, sammeln selbst Müll (sichtbar am Tier, bis zu einer Kapazitätsgrenze),
+- [ ] **Begleittiere laufen frei in einem Radius mit, statt hinterherzutrotten** —
+      **vom Nutzer freigegeben am 2026-09-20:** „Die sollen ja auch ein bisschen frei
+      rumlaufen, dass sie auch um mich herumlaufen können. Die müssen ja nur in meiner
+      Range sein, nicht direkt hinter mir herlaufen."
+      Heute läuft `update_pet_follow()` stur auf den Spieler zu und klemmt den Schritt auf
+      den Restabstand — das Tier steht dadurch dauerhaft genau auf
+      `PET_FOLLOW_STOP_DISTANCE` hinter einem. Gewollt ist: innerhalb von
+      `PET_FOLLOW_DISTANCE` frei umherstreifen (die Bausteine dafür stecken schon in
+      `update_wandering_pet()`), und erst beim Sprengen des Radius gezielt aufschließen.
+      **Vorsicht:** Tiere bewegen sich ohne Physik und ohne Pathfinding, nur mit der
+      Ausweichkraft von Bäumen (Fallstrick in [CLAUDE.md](../CLAUDE.md)) — wer sie frei
+      umherlaufen lässt, schickt sie durch Häuser, wenn er das nicht bedenkt. Das Tempo
+      (`COMPANION_FOLLOW_SPEED`, seit dem 2026-09-20 bei 6,6) gehört mit auf den Prüfstand:
+      Wer frei umherstreift, braucht kurzzeitig mehr, um wieder aufzuschließen.
+- [ ] ⚠️ Tiere helfen beim Sammeln: Hund/Katze sammeln selbst Müll (sichtbar am Tier, bis zu einer Kapazitätsgrenze),
       der Spieler kann es ihnen abnehmen. **Konflikt:** Helfer, die für dich sammeln,
       sind Idle-Mechanik. Als *Begegnung* („der Hund bringt dir was") dagegen passend —
       das ist ein Unterschied im Gefühl, nicht in der Technik. Erst klären.
