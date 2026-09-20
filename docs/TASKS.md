@@ -66,9 +66,23 @@ Nutzer frei (Arbeitsregel 2), davor läuft der `reviewer`.
       Trab) — und rät, sie erst nach Befund 1 zu beurteilen, weil man sonst nur das Zittern
       sieht statt des Tempos.
 - [~] **Kamera sitzt über dem Kopf statt im Kopf** — siehe *Jetzt*, Punkt 1. In Arbeit.
-- [~] **Manuelles Aufheben mit `F`** (`feature/manuelles-aufheben`) — **gebaut, vom
-      `reviewer` geprüft, wird nachgebessert.** Handwerklich sauber, aber zwei schwere
-      Befunde:
+- [~] **Manuelles Aufheben mit `F`** (`feature/manuelles-aufheben`, drei Commits) — **gebaut,
+      geprüft, nachgebessert, liegt in der Nachprüfung.**
+      **Behoben:** Die Magnetkraft wirkt nur noch zusammen mit dem Ladungsballon (Vorschlag,
+      siehe Entscheidungsliste). Der Blicktest misst jetzt die **Gier-Drehung des Spielers**
+      statt der Kamerarichtung und projiziert auf die Waagerechte — dadurch verhalten sich
+      Ego- und `V`-Sicht gleich; neuer Vorschlagswert **40°** statt 35°. Die `F`-Rangfolge
+      gilt nur noch für den Tastendruck, die Aufforderungen stapeln sich zeilenweise im HUD.
+      `CONTROL_BINDINGS` nennt das Aufheben. Der Ballon sammelt beim Kauf auch schon
+      überlappenden Müll ein. Fallender Müll lässt sich nicht mehr aus der Luft pflücken.
+      **Neu zu bewerten und deshalb in der Nachprüfung:** Der Test läuft jetzt **rein
+      horizontal** — ob man nach unten schaut, spielt keine Rolle mehr, man muss nur in die
+      richtige Richtung *gedreht* stehen. Der Auftrag lautete wörtlich „dass man die auch
+      wirklich anschauen muss". Ob das noch Anschauen ist oder nur noch Danebenstehen, ist
+      die Frage — und ob damit der Unterschied zum alten Automatik-Verhalten auf einen
+      Tastendruck zusammenschrumpft.
+      **Die Befunde, die dazu geführt haben** — handwerklich war der Bau sauber, aber zwei
+      davon waren schwer:
       1. **Magnet und manuelles Aufheben arbeiten gegeneinander.** `apply_magnet_pull()`
          zieht Müll an die Kapselmitte auf 0,7 m und stoppt erst bei 0,1 m — bisher
          folgenlos, weil die Automatik ihn bei 1,3 m eingesammelt hat. Jetzt klebt bei jedem,
