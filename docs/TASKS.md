@@ -65,7 +65,27 @@ Nutzer frei (Arbeitsregel 2), davor läuft der `reviewer`.
       Begründung im Kommentar aber für falsch (9,0 m/s sind 32 km/h, also voller Lauf, kein
       Trab) — und rät, sie erst nach Befund 1 zu beurteilen, weil man sonst nur das Zittern
       sieht statt des Tempos.
-- [~] **Kamera sitzt über dem Kopf statt im Kopf** — siehe *Jetzt*, Punkt 1. In Arbeit.
+- [~] **Kamera sitzt über dem Kopf statt im Kopf** (`fix/kamera-augenhoehe`, ein Commit) —
+      **gebaut, liegt beim `reviewer`.** Nur `player.gd`.
+      **Gemessen statt geschätzt:** Die Charaktermodelle haben keine gezeichneten Gesichter,
+      aber die Augen existieren als echte Geometrie im `head-mesh` — erkennbar an ihrer
+      blaugrauen/weißen Vertexfarbe gegen die warme Hautfarbe drumherum. Die Wolke liegt bei
+      **0,4832** Modell-Einheiten, bei zwei unbedeckten Modellen identisch.
+      `CAMERA_BASE_HEIGHT` 0,85 → **0,266** (0,4832 × `CHARACTER_SCALE` 2,0 = 0,9664 m ab
+      Boden, minus Spielerursprung 0,7). `CROUCH_CAMERA_HEIGHT` 0,5 → **0,093**, hergeleitet
+      aus der gemessenen Kopf-Bone-Absenkung der `crouch`-Animation.
+      **Das ist eine Absenkung um 58 cm** — deutlich mehr als der Richtwert „Richtung 0,6"
+      aus der Aufgabe. Der `umsetzer` hat das von sich aus hervorgehoben, statt es
+      stillschweigend so zu lassen. Richtig ist es rechnerisch; wie es sich anfühlt, kann
+      nur das Spielen zeigen.
+      **Nebenbei:** `player.tscn` hatte noch `y=0.85` als Node-Default stehen — der
+      allererste Frame hätte den alten Wert gezeigt. `_ready()` setzt die Höhe jetzt aktiv,
+      ohne Hand-Edit an der `.tscn`.
+      **Miterledigt, wenn die Prüfung es bestätigt:** Zwischen Spieler, Passanten, Verkäufer
+      und Einsiedler gibt es **keine** Größeninkonsistenz — gleiche Modelle, gleiche
+      Skalierung, gleiche Fuß-auf-Boden-Konvention. Die Streuung von 1,343 bis 1,586 m kommt
+      allein von den Frisuren und gilt für Spieler wie NPCs. Das „viel größer wirken" kam
+      ausschließlich von der freischwebenden Kamera.
 - [~] **Manuelles Aufheben mit `F`** (`feature/manuelles-aufheben`, drei Commits) — **gebaut,
       geprüft, nachgebessert, liegt in der Nachprüfung.**
       **Behoben:** Die Magnetkraft wirkt nur noch zusammen mit dem Ladungsballon (Vorschlag,
@@ -453,6 +473,13 @@ Nicht anfangen, bevor der Nutzer entschieden hat. Ergebnis gehört nach
       9,0 wären rund 50 % über dem Grundtempo (6,0), aber unter dem maximalen Spielertempo
       mit Laufschuhen und Sprint (10,08) — wer wegsprintet, hängt sein Tier ab.
       Der Nutzer hatte den Wert am 2026-09-20 selbst festgelegt, deshalb seine Entscheidung.
+- [ ] **Bleibt Ducken noch Ducken?** Durch die neue Kamerahöhe fällt der Kamerahub beim
+      Ducken von 0,35 m auf **0,173 m** — halbiert. Die Kapsel schrumpft weiterhin um 0,5 m.
+      Die Herleitung ist sauber (gemessene Absenkung des Kopf-Bones in der `crouch`-
+      Animation), aber eine richtige Rechnung kann ein schlechtes Ergebnis liefern: Ducken
+      ist ein Kernstück aus Aufgabe 2 und zahlt laut GDD aufs Anschleichen an Tiere ein.
+      Wenn der Blick kaum noch sinkt, fehlt dem Ducken das Gefühl. **Nur im Spiel zu
+      beurteilen.**
 - [ ] **Wofür ist der Magnet jetzt da?** Seit das Sammeln manuell ist, hat das Item seinen
       Sinn verloren: Es zieht Müll an einen heran, damit die Automatik ihn einsammelt — und
       die Automatik ist jetzt ein *anderes*, teureres Item. Als Zwischenlösung wirkt die
@@ -500,9 +527,13 @@ gespielt, es war nur nie hier eingetragen.
       Begleittier sichtbar in ein Haus, den Shop, den Teich oder das Gehege?
       *(Die Frage nach der Idle-Animation stand hier ebenfalls — sie ist am Schreibtisch
       entschieden worden und gehörte nie auf die Spielerliste. Befund 3 des `reviewer`.)*
-- [ ] **Kamerahöhe** (siehe *Jetzt* Punkt 1) — nach dem Umbau gegenprüfen: Sitzt man jetzt
-      auf Augenhöhe mit den Passanten? Sieht man in Ego-Sicht Teile des eigenen Kopfes
-      (Cull-Mask)? Stimmt die Duck-Höhe?
+- [ ] **Kamerahöhe** (`fix/kamera-augenhoehe`) — **der wichtigste Punkt auf dieser Liste**,
+      weil die Absenkung 58 cm beträgt und die ganze Welt danach anders wirkt. Gezielt:
+      Sitzt man jetzt auf Augenhöhe mit den Passanten, oder schaut man ihnen plötzlich auf
+      die Brust? Wirkt die Welt zu groß? Sieht man in Ego-Sicht Teile des eigenen Kopfes
+      (Cull-Mask)? Und vor allem: **Fühlt sich Ducken noch nach Ducken an**, wo der Blick nur
+      noch halb so weit sinkt wie vorher? Hilft die tiefere Kamera beim Müllaufheben, oder
+      schaut man dem Boden jetzt zu nah entgegen?
 - [ ] **Manuelles Aufheben** (`feature/manuelles-aufheben`) — gezielt ansehen: Fühlt sich
       Aufheben gut an oder nach Arbeit? Ist der 70°-Kegel zu eng — muss man den Blick
       unnatürlich weit senken, weil der Müll am Boden liegt? Reicht Reichweite 2,0, oder
@@ -544,8 +575,10 @@ Offen, noch nicht gemergt — jeder wartet auf den `reviewer` und danach auf den
   nachgetragenen CLAUDE.md-Fallstrick
 - `feature/begleittier-frei-umherstreifen` — Begleittiere streifen frei im Radius.
   **Vom `reviewer` durchfallen lassen**, wird gerade nachgebessert
-- `feature/manuelles-aufheben` — Müll mit `F` aufheben. Gebaut, liegt beim `reviewer`
-- Kamerahöhe entsteht gerade, Branchname folgt
+- `feature/manuelles-aufheben` — Müll mit `F` aufheben. Gebaut, nachgebessert, in der
+  Nachprüfung
+- `fix/kamera-augenhoehe` — Kamera auf die gemessene Augenhöhe. Gebaut, liegt beim
+  `reviewer`
 
 **Achtung beim Mergen:** `docs/aufgabenliste-neu` und `feature/begleittier-frei-umherstreifen`
 fassen beide `docs/TASKS.md` und `docs/DECISIONS.md` an — das gibt einen Konflikt. Er ist
