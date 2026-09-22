@@ -47,7 +47,32 @@ const GRAVITY_MULTIPLIER_FALLING = 2.0
 var mouse_sensitivity = 0.003
 const BOB_FREQUENCY = 7.0
 const BOB_AMPLITUDE = 0.06
-const CAMERA_BASE_HEIGHT = 0.85
+## Playtest 2026-09-19: "man ist wirklich viel größer als alle anderen" - die Kamera saß
+## 15 cm über dem eigenen Schädel (stehend), geduckt sogar 30 cm über der Kapsel-Oberkante.
+## 0.85 war nie gemessen, sondern geschätzt.
+##
+## Nachgemessen an der GLB-Geometrie von character-male-a.glb (per Wegwerfskript, siehe
+## Commit-Beschreibung), weil das colormap.png der Charaktere eine reine Farbpalette ohne
+## gezeichnetes Gesicht ist (kein Foto-Auge zum Nachschlagen) - die Augen existieren aber
+## sehr wohl als echte 3D-Geometrie im head-mesh, erkennbar an ihrer blaugrauen/weißen
+## Vertexfarbe (Iris/Lidweiß) statt der warmen Hautfarbe drumherum:
+##   Augen-Vertex-Wolke (Kugelsegment aus 82 Vertices) y = [0.435, 0.531] Modell-Einheiten,
+##   Mittelpunkt 0.4832. Identisch bei character-male-e nachgemessen (2. Stichprobe, exakt
+##   dieselben Werte) - beide Male ohne Kopfbedeckung; bei Modellen mit Kappe/Kapuze
+##   verunreinigen deren Stoff-/Fellfarben dieselbe Blau-Heuristik, deshalb keine 13-fache
+##   Stichprobe. Das "head"-Bone sitzt bei allen vier stichprobenartig geprüften Modellen
+##   (male-a, male-c, female-a, character-employee) exakt gleich (0.34325) - das Grundskelett
+##   und damit vermutlich auch die Augenposition sind über die ganze Charakterreihe hinweg
+##   geteilt, nur Frisur/Kopfbedeckung variieren obendrauf.
+##   Weltmaß: 0.4832 * CHARACTER_SCALE(2.0) = 0.9664 m ab Boden. Der Spieler-Ursprung liegt
+##   bei stehender Kapsel PLAYER_CAPSULE_HEIGHT/2 = 0.7 m über dem Boden (Kapselmitte ==
+##   Spielerursprung, siehe setup_player() in main.gd) - camera.position.y wird direkt darauf
+##   addiert, also: 0.9664 - 0.7 = 0.2664.
+## Die Augen dieses sehr blockig-großköpfigen Charaktermodells sitzen damit bei nur ~72 % der
+## Gesamtfigurgröße (Kopf allein ist fast die Hälfte der Körperhöhe) statt der ~93 % eines
+## real proportionierten Menschen - kein Rechenfehler, sondern die tatsächliche Anatomie
+## dieses Low-Poly-Modells.
+const CAMERA_BASE_HEIGHT = 0.266
 
 const THIRD_PERSON_DISTANCE = 3.2
 const THIRD_PERSON_HEIGHT = 1.3
@@ -75,7 +100,23 @@ const STAMINA_REGEN_DELAY = 0.8
 # entsteht Stotter-Sprinten (Taste halten, Sprint schaltet jeden Frame kurz ab und wieder an).
 const STAMINA_SPRINT_UNLOCK_RATIO = 0.25
 
-const CROUCH_CAMERA_HEIGHT = 0.5
+## Wie CAMERA_BASE_HEIGHT gemessen statt geschätzt: Die "crouch"-Animation senkt das
+## head-Bone tatsächlich ab (per AnimationPlayer.seek() ausgelesen, an vier verschiedenen
+## Modellen identisch: male-a, male-c, female-a, character-employee) - idle y=0.34325,
+## crouch y=0.256989, Delta 0.086261 Modell-Einheiten = 0.172522 m bei CHARACTER_SCALE.
+## Dieser gemessene Kamerahub wird von der neuen CAMERA_BASE_HEIGHT abgezogen statt (wie
+## vorher) eine eigene, unabhängig geschätzte Zahl zu verdrahten:
+##   0.266 - 0.172522 = 0.093 (gerundet)
+## Ergebnis geduckt: Kamera bei 0.7 + 0.093 = 0.793 m Welthöhe, satte 10,7 cm UNTER der
+## geduckten Kapsel-Oberkante (0.9 m, CROUCH_CAPSULE_HEIGHT) - vorher lag sie 30 cm DARÜBER.
+## Der Kamerahub beim Ducken fällt dadurch kleiner aus als vorher (0.173 statt 0.35 m) - das
+## ist eine Folge des echten Messwerts, keine gewollte Abschwächung des Duckens. Die
+## Kollisionskapsel schrumpft weiterhin um 0.5 m, nur die Kamera hebt sich nicht mehr so
+## deutlich davon ab. Nebeneffekt geprüft: Die Schwelle des vorbestehenden `V`-Sicht-Fehlers
+## (Kamera taucht beim Aufwärtsblick unter den Boden) wird dadurch beim Ducken nicht
+## schlimmer, sondern minimal entschärft - crouch_drop in update_camera() fällt jetzt kleiner
+## aus (0.173 statt 0.35), die dritte-Person-Kamera sitzt geduckt also höher als vorher.
+const CROUCH_CAMERA_HEIGHT = 0.093
 # ~0.15s bis zur Zielhöhe - ein harter Sprung beim Ducken wirkt wie ein Ruck.
 const CROUCH_CAMERA_LERP_SPEED = 20.0
 # Geduckt schleicht man, man marschiert nicht - Kopfwackeln also schwächer und langsamer.
@@ -174,6 +215,10 @@ func _ready():
 	if collision_shape.shape is CapsuleShape3D:
 		standing_capsule_height = collision_shape.shape.height
 		standing_shape_offset_y = collision_shape.position.y
+	# player.tscn hat als Node-Default noch y=0.85 stehen (der alte, ungemessene Wert) - ohne
+	# diese Zeile stünde die Kamera für den allerersten Frame dort, bevor update_camera() sie
+	# erstmals auf camera_height korrigiert. Kein Tscn-Edit nötig, das hier reicht.
+	camera.position.y = camera_height
 
 func _input(event):
 	if not input_enabled:

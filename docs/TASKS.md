@@ -364,20 +364,36 @@ Größere, aber klar umrissene Bausteine.
       `handle_escape_key()` — die müssten sich ihren Wert aus der Liste holen, statt ihn zu
       verdrahten. Godots `InputMap` wäre der saubere Weg, das Spiel fragt bisher aber roh
       über `Input.is_key_pressed()` ab.
-- [ ] **Begleittiere laufen frei in einem Radius mit, statt hinterherzutrotten** —
-      **vom Nutzer freigegeben am 2026-09-20:** „Die sollen ja auch ein bisschen frei
-      rumlaufen, dass sie auch um mich herumlaufen können. Die müssen ja nur in meiner
-      Range sein, nicht direkt hinter mir herlaufen."
-      Heute läuft `update_pet_follow()` stur auf den Spieler zu und klemmt den Schritt auf
-      den Restabstand — das Tier steht dadurch dauerhaft genau auf
-      `PET_FOLLOW_STOP_DISTANCE` hinter einem. Gewollt ist: innerhalb von
-      `PET_FOLLOW_DISTANCE` frei umherstreifen (die Bausteine dafür stecken schon in
-      `update_wandering_pet()`), und erst beim Sprengen des Radius gezielt aufschließen.
-      **Vorsicht:** Tiere bewegen sich ohne Physik und ohne Pathfinding, nur mit der
-      Ausweichkraft von Bäumen (Fallstrick in [CLAUDE.md](../CLAUDE.md)) — wer sie frei
-      umherlaufen lässt, schickt sie durch Häuser, wenn er das nicht bedenkt. Das Tempo
-      (`COMPANION_FOLLOW_SPEED`, seit dem 2026-09-20 bei 6,6) gehört mit auf den Prüfstand:
-      Wer frei umherstreift, braucht kurzzeitig mehr, um wieder aufzuschließen.
+- [x] **Begleittiere laufen frei in einem Radius mit, statt hinterherzutrotten** —
+      **umgesetzt auf `feature/begleittier-frei-umherstreifen` (2026-09-20), nach einer
+      Review-Runde mit zwei schweren und zwei mittleren Befunden nachgebessert.** Innerhalb
+      von `PET_FOLLOW_DISTANCE` (6 m) nutzt ein gerufenes Tier dieselbe Wander-Logik wie in
+      seiner Heimatzone (`update_wandering_pet()`, wie vorgeschlagen), nur mit dem Spieler
+      statt eines festen Punkts als Zentrum. Aufschließen beginnt bei `PET_FOLLOW_DISTANCE`,
+      endet aber erst bei `PET_FOLLOW_RESUME_DISTANCE` (Hysterese, neuer Wert, 3,0) — der
+      erste Anlauf ohne diese Hysterese und ohne Reset von `state`/`target` beim Zweigwechsel
+      klebte laut 1:1-Simulation des `reviewer` bei ~5,9 m fest, statt frei zu wandern.
+      `PET_FOLLOW_STOP_DISTANCE` ist komplett entfallen, es gibt keinen direkten Ersatzwert
+      dafür — das Tier bleibt nicht mehr auf einer festen Distanz kleben.
+      **Häuser:** `get_building_avoidance_push()` (analog zur Baum-Ausweichkraft, nutzt die
+      vorhandene `occupied_positions`-Liste) — **im ersten Anlauf zu grob geprüft:** sie
+      drückte auch das gerufene Tier aus Bereichen, in denen der Spieler selbst gerade steht
+      (Hof beim Rufen, Shop-Rondell, Hügelfuß), weil beim Folgen `zone_center` auf dem
+      Spieler liegt und `occupied.radius` ein pauschaler Platzierungs-Sperrradius ist, kein
+      gemessenes Bauwerksmaß. Jetzt auf höchstens den Abstand geklemmt, den der Spieler
+      selbst gerade zu einem Sperrpunkt hat — wo der Spieler stehen darf, darf auch sein
+      Begleittier hin. Details in [DECISIONS.md](DECISIONS.md).
+      **Tempo:** `COMPANION_FOLLOW_SPEED` bedeutet jetzt „Aufschließ-Tempo" statt „Dauer-Folge-
+      Tempo", vorgeschlagen und auf **9,0** angehoben (Begründung im Kommentar über der Konstante
+      und in DECISIONS.md) — **das ist ein Vorschlag, keine Festlegung**, der Nutzer hatte diesen
+      Wert erst am selben Tag zweimal selbst entschieden und sollte ihn nach dem Spielen
+      bestätigen oder korrigieren.
+      ⚠️ **Teilweise simuliert geprüft, gespielt hat es niemand.** Die erste Fassung dieser
+      Zeile behauptete, eine 1:1-Simulation durch den `reviewer` sei „sauber" — das war zum
+      Commit-Zeitpunkt falsch: Die Simulation hatte vier Befunde erzeugt, und den
+      nachgebesserten Stand hatte noch niemand nachgerechnet. Inzwischen gilt: Befunde 1, 2
+      und 4 sind nachsimuliert und behoben; die zweite Hälfte von Befund 3 (Sackgasse im
+      Aufschließ-Zweig) ist behoben, aber **nicht** nachsimuliert. Siehe *Ungeprüft*.
 - [ ] ⚠️ Tiere helfen beim Sammeln: Hund/Katze sammeln selbst Müll (sichtbar am Tier, bis zu einer Kapazitätsgrenze),
       der Spieler kann es ihnen abnehmen. **Konflikt:** Helfer, die für dich sammeln,
       sind Idle-Mechanik. Als *Begegnung* („der Hund bringt dir was") dagegen passend —
@@ -433,6 +449,16 @@ Größere, aber klar umrissene Bausteine.
 
 Gebaut, aber im laufenden Spiel noch nicht angesehen. Beim nächsten Playtest gezielt
 gegenchecken — der `playtest`-Agent arbeitet diese Liste ab.
+
+- [ ] **Begleittiere streifen frei statt zu folgen** (Branch
+      `feature/begleittier-frei-umherstreifen`) — gezielt ansehen: Wirkt das Rumstreifen
+      natürlich, oder bleibt der Hund/die Katze doch eigenartig oft direkt neben einem stehen?
+      Kommt das Aufschließen nach dem Sprengen des Radius zügig genug, wenn man wegsprintet, oder
+      wirkt es zu behäbig oder zu schnell/unnatürlich? Fühlt sich `COMPANION_FOLLOW_SPEED = 9.0`
+      (Vorschlag, noch nicht vom Nutzer bestätigt) richtig an? Läuft ein Begleittier trotz der
+      neuen `get_building_avoidance_push()` sichtbar in ein Haus, den Shop, den Teich oder das
+      Schweinegehege hinein? Bleibt die Idle-Animation korrekt, wenn das Tier stehen bleibt, oder
+      läuft die Walk-Animation weiter?
 
 - [ ] **Sprung, Grundtempo und der Steuerungs-Tab** (Branch `fix/playtest-ui-und-tempo`) —
       gezielt ansehen: Fühlt sich der Sprung jetzt richtig an, oder ist der Aufstieg zu

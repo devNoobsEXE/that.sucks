@@ -65,25 +65,50 @@ const PET_SCALES = [0.56, 0.32, 0.41, 0.21, 0.71, 0.50]
 # Schwein starten alle schon bei Y=0 - der bisherige EINE gemeinsame Wert hat sie fälschlich
 # angehoben. Reihenfolge passend zu PET_MODELS: dog, cat, fox, bunny, deer, pig
 const PET_Y_OFFSETS = [0.0, 0.0, 0.0, 0.0, 0.30, 0.0]
+# Doppelte Rolle (Nutzer, 2026-09-20: "Die müssen ja nur in meiner Range sein"): Rufweite für
+# find_nearby_pet() (F drücken) UND Radius, in dem ein gerufenes Tier frei um den Spieler
+# herumstreifen darf, statt stur hinterherzulaufen - siehe update_pet_follow().
 const PET_FOLLOW_DISTANCE = 6.0
-const PET_FOLLOW_STOP_DISTANCE = 1.8
-# Hund und Katze sollen mitkommen können. Der Wert lag bei 7,6, gewählt als "knapp unter
-# dem Grundtempo" - damals war SPEED = 8.0. Seit SPEED am 2026-09-20 auf 6.0 gefallen ist,
-# lag er 27 % DARÜBER; auf Wunsch des Nutzers gesenkt auf 6.6, also 10 % darüber.
+# Hysterese zu PET_FOLLOW_DISTANCE (reviewer-Befund 2026-09-20, "schwer"): Ohne einen
+# niedrigeren Rückkehr-Schwellwert kippte update_pet_follow() sofort wieder in den
+# Aufschließ-Zweig, sobald ein frisch gewähltes Wanderziel (bis zu wander_radius = 5.0 vom
+# GERADE AKTUELLEN Spielerstandort entfernt) beim Ablaufen den inzwischen weitergelaufenen
+# Spieler wieder aus PET_FOLLOW_DISTANCE trug - gemessen pendelte sich der Abstand bei 5,9 m
+# ein statt frei zu wandern. Deutlich niedriger als PET_FOLLOW_DISTANCE (hier: die Hälfte),
+# damit ein frisches Wanderziel Luft hat, bevor der nächste Aufschließ-Zyklus ausgelöst wird.
+# VORSCHLAG, vom Nutzer noch zu bestätigen - siehe COMPANION_FOLLOW_SPEED weiter unten.
+const PET_FOLLOW_RESUME_DISTANCE = 3.0
+# Hund und Katze sollen mitkommen können, aber jetzt als freies Umherstreifen um den Spieler
+# statt als starres Hinterhertrotten (Nutzer, 2026-09-20: "Die sollen ja auch ein bisschen frei
+# rumlaufen, dass sie auch um mich herumlaufen können.").
 #
-# Was diese Senkung NICHT löst (vom reviewer nachgerechnet, ein erster Kommentar hier
-# behauptete das Gegenteil): Ob das Tier am Spieler klebt, hängt nicht an der Höhe des
-# Überschusses, sondern nur an seinem Vorzeichen. Solange der Wert über dem Gehtempo liegt,
-# läuft das Tier beim normalen Gehen weiterhin exakt auf PET_FOLLOW_STOP_DISTANCE ein und
-# bleibt dort - update_pet_follow() klemmt den Schritt auf den Restabstand, überholt wird
-# also nie. Geändert hat sich nur die Dauer bis dahin: aus 6 m Rufentfernung rund 7 s statt
-# 2,6 s. Erst mit Laufschuhen (7,2), Sprint (8,4) oder beidem (10,08) fällt es überhaupt
-# zurück - und holt auf, sobald man stehen bleibt.
+# Vorher lief update_pet_follow() JEDEN Frame auf den Spieler zu und klemmte den Schritt auf
+# den Restabstand zu einer festen Stopp-Distanz (1,8 m) - das Tier blieb dadurch dauerhaft
+# exakt auf dieser Distanz kleben, egal wie hoch dieser Wert hier gewählt war (vom reviewer
+# nachgerechnet: die Klebrigkeit hing nur am VORZEICHEN des Überschusses über dem Gehtempo,
+# nicht an seiner Höhe - ein früherer Kommentar hier behauptete fälschlich das Gegenteil).
+# Die feste Stopp-Distanz ist mit diesem Umbau komplett entfallen, es gibt keinen Ersatzwert.
 #
-# Das eigentliche Ziel ist deshalb kein Zahlenwert, sondern ein Verhaltensumbau, und steht
-# als eigene Aufgabe in TASKS.md: nicht hinterherlaufen, sondern frei in einem Radius um
-# den Spieler herum unterwegs sein.
-const COMPANION_FOLLOW_SPEED = 6.6
+# COMPANION_FOLLOW_SPEED bedeutet jetzt etwas anderes: nur noch die Aufschließ-Geschwindigkeit,
+# wenn ein Begleittier den Radius PET_FOLLOW_DISTANCE gesprengt hat (Spieler sprintet los, oder
+# das Tier war gerade zu einem eigenen Wanderziel unterwegs, das jetzt zu weit weg liegt) -
+# siehe update_pet_follow(). Innerhalb des Radius wandert es stattdessen mit seiner eigenen,
+# gemütlichen Wander-Geschwindigkeit (pet_data.speed, 1,0-1,8) frei umher, siehe
+# update_wandering_pet().
+#
+# Der bisherige Wert 6,6 (10 % über dem Grundtempo SPEED = 6.0) war fürs Dauer-Hinterherlaufen
+# gedacht und dafür richtig bemessen - fürs seltenere, zügige Aufschließen ist er zu behäbig.
+# VORSCHLAG, vom Nutzer noch zu bestätigen: 9.0, rund 50 % über dem Grundtempo. Richtigstellung
+# (reviewer-Befund 2026-09-20): 9,0 m/s sind 32 km/h, also voller Lauf, KEIN Trab - ein Hundetrab
+# liegt bei 3-4 m/s. Die Zahl bleibt vertretbar (ein aufgeregt zum Halter zurückrennendes Tier),
+# nur die vorherige Begründung "trabender Hund" war falsch. Bleibt unter dem maximal möglichen
+# Spielertempo mit Laufschuhen+Sprint (10,08): wer aktiv wegsprintet, hängt sein Tier damit
+# durchaus ab, wie im echten Leben. Läuft weiterhin mit der "walk"-Animation (siehe
+# update_pet_follow()) - beide Tiermodelle haben zwar eine "run"-Animation, die ist hier
+# absichtlich NICHT nachgerüstet: spawn_pet() setzt LOOP_LINEAR bisher nur für idle/walk, "run"
+# bräuchte das zusätzlich (Fallstrick "Animationen laufen nur einmal"), und das Aussehen bei
+# vollem Tempo war nicht Teil dieser Aufgabe.
+const COMPANION_FOLLOW_SPEED = 9.0
 const DEER_FLEE_DISTANCE = 9.0
 const DEER_FLEE_SPEED = 5.5
 const DEER_FLEE_HOP_DISTANCE = 11.0
@@ -160,7 +185,26 @@ const PATH_TILE_THICKNESS = 0.10
 const PATH_SURFACE_HEIGHT = 0.03
 const PATH_CLEARANCE = 5.0
 
-const PICKUP_RADIUS_BASE = 1.3
+## Entscheidung 2026-09-20: Sammeln ist nicht mehr automatisch beim Vorbeilaufen, sondern
+## bewusstes Aufheben mit F (siehe find_nearby_litter()/handle_interaction()). Dieselbe
+## Kugel (pickup_shape auf der PickupArea des Spielers) bleibt der Ansatzpunkt für die
+## Reichweite - sie hieß vorher "Sammelradius", jetzt ist sie die "Aufheb-Reichweite".
+## Der Nutzer wollte sie großzügiger als vorher, weil man ja jetzt zusätzlich noch hinschauen
+## und F drücken muss - die Enge von 1.3 war fürs bloße Durchlaufen gedacht. 2.0 ist ein
+## Vorschlag (ca. +54%), keine gemessene Größe - zur Bestätigung an den Nutzer gemeldet.
+const PICKUP_RADIUS_BASE = 2.0
+## Blickkegel-Test fürs manuelle Aufheben: Ohne ihn könnte man Müll aus dem Augenwinkel
+## mitnehmen, während man in eine ganz andere Richtung schaut - genau das sollte die
+## Umstellung von automatisch auf manuell verhindern (siehe docs/TASKS.md, Entscheidung
+## vom Nutzer 2026-09-20: "Muss mal gucken, dass man die auch wirklich anschauen muss").
+## Reviewer-Befund 2026-09-20 (schwer): Ursprünglich als voller 3D-Winkel ab der Kamera
+## gedacht, dabei aber in Ego- und V-Sicht komplett unterschiedlich streng (siehe
+## find_nearby_litter() für die Herleitung und den Fix - jetzt reine Gier-Drehung des
+## Spielers, auf die Waagerechte projiziert). 40° Halbwinkel (80° Kegel) sind der neu bewertete
+## Vorschlag dafür: großzügiger als die ursprünglichen 35°, weil ohne Kopf-Neigung schon das
+## bloße Hindrehen zur Kippe reichen soll. Gefühlswert, nicht gemessen - Vorschlag, keine
+## Festlegung.
+const PICKUP_LOOK_ANGLE_MAX_DEG = 40.0
 const SHOP_INTERACT_RANGE = 7.0
 const MAGNET_RANGE = 9.0
 const MAGNET_PULL_SPEED = 7.0
@@ -233,10 +277,14 @@ const RESOLUTIONS = [
 ]
 
 var shop_items = [
+	# Reviewer-Hinweis 2026-09-20: 2.0/3.5 sind Kugelradien um die Spielerkapsel (ungefähr
+	# Brusthöhe), keine Bodenreichweiten - am Boden entspricht das real ca. 1,895 -> 3,441 m.
+	# Der Köcher ist durch die neue Basis (1.3 -> 2.0) rechnerisch schwächer geworden
+	# (+82% statt vorher +169%). Balance-Hinweis, nicht eigenmächtig nachjustiert.
 	{
 		"id": "quiver",
 		"name": "Köcher",
-		"desc": "Sammel-Reichweite 1.3 → 3.5",
+		"desc": "Aufheb-Reichweite 2.0 → 3.5",
 		"cost": 20,
 		"bought": false,
 	},
@@ -247,10 +295,17 @@ var shop_items = [
 		"cost": 45,
 		"bought": false,
 	},
+	# Reviewer-Befund 2026-09-20: Ohne Ballon zog der Magnet Müll bis auf 0,1 m an die
+	# Kapselmitte heran und ließ ihn dort liegen (kein Automatismus mehr, der ihn aufnimmt,
+	# und der Blickwinkel zu einem Haufen auf Brusthöhe liegt 83-86° unter der Achse - manuell
+	# nicht mehr erreichbar). Der Haufen wuchs bis MAX_CIGARETTES, ab dem Passanten nichts
+	# mehr werfen. Deshalb wirkt der Magnet jetzt nur noch zusammen mit dem Ballon (siehe
+	# apply_magnet_pull()) - Vorschlag, keine Festlegung. Was der Magnet ohne Ballon einmal
+	# tun soll, ist offen und steht beim Nutzer auf der Entscheidungsliste.
 	{
 		"id": "magnet",
 		"name": "Magnet",
-		"desc": "Zieht Stummel aus der Ferne an",
+		"desc": "Zieht Müll heran (nur mit Ladungsballon)",
 		"cost": 90,
 		"bought": false,
 	},
@@ -259,6 +314,23 @@ var shop_items = [
 		"name": "Greifzange",
 		"desc": "Jeder Stummel zählt doppelt",
 		"cost": 160,
+		"bought": false,
+	},
+	# Der alte Automatismus (Einsammeln beim bloßen Vorbeilaufen, ohne F) kommt als teuerstes
+	# Upgrade zurück - Idee aus dem Brainstorming war ein "Ballon mit statischer Ladung".
+	# ACHTUNG: Sowohl Preis als auch Listenplatz sind ein Vorschlag, keine Festlegung des
+	# Nutzers (siehe Bericht). Der Platz am Ende ist aber nicht nur Geschmackssache: gekaufte
+	# Upgrades landen in save_game() als reines Bool-Array nach INDEX (shop_items_bought,
+	# siehe apply_loaded_upgrades()) - ein Item mittendrin einzufügen hätte alte Spielstände
+	# falsch zugeordnet. Anhängen ist die einzige Position, die alte Spielstände nicht verschiebt.
+	{
+		"id": "balloon",
+		"name": "Ladungsballon",
+		# Kurz gehalten wie die anderen desc-Texte - die Zeile läuft in einer schmalen,
+		# fix breiten Spalte im Shop-Panel (siehe build_shop_panel()), eine lange Erklärung
+		# würde dort über den Rand hinauslaufen statt umzubrechen.
+		"desc": "Sammelt Müll automatisch beim Gehen ein",
+		"cost": 300,
 		"bought": false,
 	},
 ]
@@ -336,9 +408,18 @@ func handle_escape_key():
 	elif not start_menu_open:
 		open_settings()
 
-## F hat je nach Situation eine andere Bedeutung, in dieser Reihenfolge:
-## Shop-Menü offen -> schließen. Tier folgt schon -> loslassen. Nah am Shop -> öffnen.
-## Tier in Ruf-Reichweite -> rufen. Sonst passiert nichts.
+## F hat je nach Situation eine andere Bedeutung. Für den TASTENDRUCK gilt eine feste
+## Rangfolge (Vorschlag, siehe Bericht): Shop-Menü offen -> schließen. Sonst: Müll aufheben
+## (häufigste Aktion) -> Tier loslassen -> Shop öffnen -> Tier rufen. Die letzten drei bleiben
+## untereinander exklusiv wie bisher, das war nicht Teil eines Befunds.
+##
+## Reviewer-Befund 4 (schwer): Die erste Fassung endete im Müll-Zweig mit einem harten
+## `return`, bevor Tier/Shop überhaupt geprüft wurden. Lag ständig Müll in Reichweite+Blick
+## (z.B. weil der Magnet ohne Ballon unaufhörlich welchen heranzog, siehe apply_magnet_pull()),
+## verschwand die Aufforderung fürs Tier-Loslassen komplett aus dem HUD, und man konnte sein
+## Tier nicht mehr loslassen, ohne zu erfahren, warum. Jetzt gilt die Rangfolge nur noch dafür,
+## WAS F tatsächlich auslöst - die ANZEIGE stapelt alle zutreffenden Aufforderungen als
+## eigene Zeile, auch wenn F gerade etwas anderes täte.
 func handle_interaction():
 	if player == null or settings_open or start_menu_open:
 		return
@@ -352,30 +433,44 @@ func handle_interaction():
 			close_shop()
 		return
 
+	var nearby_litter = find_nearby_litter()
+	var near_shop = player.global_position.distance_to(shop_position) <= SHOP_INTERACT_RANGE
+	var nearby_pet = find_nearby_pet() if followed_pet == null else null
+
+	# Reviewer-Nachprüfung Punkt 3: Steht Müll UND eine der selteneren Aktionen zugleich zur
+	# Wahl, gewinnt beim Tastendruck immer der Müll (Rangfolge oben) - ohne diesen Zusatz würde
+	# die zweite Zeile "F drücken zum ..." etwas versprechen, das die Taste gerade nicht tut.
+	# Ein Text-Zusatz statt optischer Abschwächung (kleiner/blasser), weil ein einzelnes Label
+	# nicht zwei Stile in einer Zeile mischen kann, ohne auf RichTextLabel umzusteigen.
+	var secondary_suffix = " (zuerst Müll aufheben)" if nearby_litter != null else ""
+
+	var prompt_lines = []
+	if nearby_litter != null:
+		prompt_lines.append("🗑️ F drücken zum Aufheben")
 	if followed_pet != null:
-		ui_shop_prompt.visible = true
-		ui_shop_prompt.text = "🐾 F drücken, um %s loszulassen" % followed_pet.name
-		if f_just_pressed:
-			release_pet()
+		prompt_lines.append("🐾 F drücken, um %s loszulassen%s" % [followed_pet.name, secondary_suffix])
+	elif near_shop:
+		prompt_lines.append("🏪 F drücken zum Einkaufen%s" % secondary_suffix)
+	elif nearby_pet != null:
+		prompt_lines.append("🐾 F drücken, um %s zu rufen%s" % [nearby_pet.name, secondary_suffix])
+
+	if prompt_lines.is_empty():
+		ui_shop_prompt.visible = false
+		return
+	ui_shop_prompt.visible = true
+	ui_shop_prompt.text = "\n".join(prompt_lines)
+
+	if not f_just_pressed:
 		return
 
-	var dist = player.global_position.distance_to(shop_position)
-	if dist <= SHOP_INTERACT_RANGE:
-		ui_shop_prompt.visible = true
-		ui_shop_prompt.text = "🏪 F drücken zum Einkaufen"
-		if f_just_pressed:
-			open_shop()
-		return
-
-	var nearby_pet = find_nearby_pet()
-	if nearby_pet != null:
-		ui_shop_prompt.visible = true
-		ui_shop_prompt.text = "🐾 F drücken, um %s zu rufen" % nearby_pet.name
-		if f_just_pressed:
-			follow_pet(nearby_pet)
-		return
-
-	ui_shop_prompt.visible = false
+	if nearby_litter != null:
+		nearby_litter.collect()
+	elif followed_pet != null:
+		release_pet()
+	elif near_shop:
+		open_shop()
+	elif nearby_pet != null:
+		follow_pet(nearby_pet)
 
 func open_shop():
 	shop_open = true
@@ -450,6 +545,32 @@ func apply_upgrade(item_id: String):
 			pass  # wird in _process ausgewertet
 		"gloves":
 			value_per_cigarette = 2
+		"balloon":
+			# Der eigentliche Automatismus steckt in cigarette.gd (_on_area_entered prüft
+			# auto_collect_enabled). Schon liegender Müll bekommt das Flag hier sofort
+			# nachgereicht, sonst müsste man erst abwarten, bis neuer Müll nachkommt - neu
+			# gespawnter Müll liest has_upgrade("balloon") ohnehin direkt in
+			# spawn_single_cigarette().
+			for node in get_tree().get_nodes_in_group("cigarette"):
+				if is_instance_valid(node):
+					node.auto_collect_enabled = true
+			# Reviewer-Befund 7: area_entered feuert nur beim EINTRETEN in die PickupArea.
+			# Müll, der beim Kauf schon drin liegt (typischerweise vom Magnet dorthin
+			# gezogen), hätte das Flag zwar bekommen, aber nie erneut "eintreten" können und
+			# wäre für immer dort liegen geblieben. Deshalb wird bereits überlappender Müll
+			# hier einmalig direkt eingesammelt statt auf das nächste Area-Signal zu warten.
+			# Reviewer-Nachprüfung: pickup_shape existiert erst nach setup_player() (siehe
+			# CLAUDE.md, "Upgrades aus dem Spielstand wirken nicht") - mit diesem Zweig hängt
+			# jetzt ein ZWEITES Upgrade (neben dem Köcher) an dieser Reihenfolge. In der
+			# regulären Aufrufkette (apply_loaded_upgrades() nach setup_player(), buy_item()
+			# nur bei existierendem Spieler) ist das immer erfüllt, die Absicherung hier ist
+			# trotzdem billig und verhindert einen stillen Crash, falls das je nicht mehr gilt.
+			if pickup_shape == null:
+				return
+			var pickup_area = pickup_shape.get_parent()
+			for area in pickup_area.get_overlapping_areas():
+				if area.is_in_group("cigarette"):
+					area.collect()
 
 func has_upgrade(item_id: String) -> bool:
 	for item in shop_items:
@@ -457,8 +578,17 @@ func has_upgrade(item_id: String) -> bool:
 			return item.bought
 	return false
 
+## Reviewer-Befund 2026-09-20 (schwer): Ohne diese Kopplung zog der Magnet Müll bis auf 0,1 m
+## an die Kapselmitte heran und ließ ihn dort liegen - ohne den Ballon sammelt niemand ihn dort
+## automatisch ein, und manuell ist ein Haufen auf Brusthöhe kaum noch erreichbar (Blickwinkel
+## 83-86° unter der Kamera-Achse). Der Haufen wuchs bis MAX_CIGARETTES, ab dem die Passanten
+## nichts mehr werfen - die ganze Wegwerf-Inszenierung stirbt. Der Magnet wirkt deshalb jetzt
+## nur noch zusammen mit dem Ballon: er zieht zusammen, die Automatik sammelt ein - das war
+## vermutlich ohnehin die ursprüngliche Idee. VORSCHLAG, keine Festlegung: was der Magnet ohne
+## Ballon tun soll (falls überhaupt etwas), ist eine Spielentscheidung und steht beim Nutzer
+## auf der Entscheidungsliste.
 func apply_magnet_pull(delta: float):
-	if not has_upgrade("magnet") or player == null:
+	if not has_upgrade("magnet") or not has_upgrade("balloon") or player == null:
 		return
 	for node in get_tree().get_nodes_in_group("cigarette"):
 		if not is_instance_valid(node):
@@ -701,6 +831,13 @@ func reset_progress():
 	cigarette_collected = 0
 	current_level = 0
 	value_per_cigarette = 1
+	# Reviewer-Hinweis: item.bought muss VOR dem Neuauslegen unten (spawn_initial_cigarettes())
+	# zurückgesetzt sein. auto_collect_enabled (Ladungsballon-Upgrade) braucht dadurch KEINEN
+	# eigenen Reset hier - jeder frisch gespawnte Müll liest has_upgrade("balloon") in
+	# spawn_single_cigarette() direkt neu aus, und der ist zu diesem Zeitpunkt schon false. Der
+	# gesamte alte Müll wird ohnehin weiter unten gelöscht, es bleibt also nichts mit einem noch
+	# gesetzten Flag übrig. Wer diese Funktion mal so "optimiert", dass liegender Müll bei
+	# "Neues Spiel" erhalten bleibt, reißt genau diese Reihenfolge-Abhängigkeit auf.
 	for item in shop_items:
 		item.bought = false
 	if pickup_shape != null:
@@ -797,7 +934,10 @@ func setup_ui():
 	ui_shop_prompt.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	ui_shop_prompt.offset_left = -300
 	ui_shop_prompt.offset_right = 300
-	ui_shop_prompt.offset_top = -110
+	# Reviewer-Nachprüfung: War für eine Zeile bemessen (40px), handle_interaction() zeigt seit
+	# der Aufheben-Umstellung aber bis zu zwei gestapelte Zeilen gleichzeitig (Müll + Shop/Tier).
+	# Zwei Zeilen bei Schriftgröße 22 brauchen ca. 56-60px - der Kasten ist jetzt entsprechend höher.
+	ui_shop_prompt.offset_top = -130
 	ui_shop_prompt.offset_bottom = -70
 	ui_shop_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	ui_shop_prompt.visible = false
@@ -990,7 +1130,7 @@ const CONTROL_BINDINGS = [
 	["Sprinten", "Shift halten"],
 	["Ducken", "Strg halten"],
 	["Ansicht wechseln", "V"],
-	["Interagieren (Shop, Tier rufen)", "F"],
+	["Aufheben, Shop, Tier rufen", "F"],
 	["Menü / zurück", "ESC"],
 	["Debug-Infos", "F3"],
 ]
@@ -1702,7 +1842,71 @@ func spawn_pet(spawn_pos: Vector3, model_index: int, pet_name: String, behavior:
 		"carrying_pet": null,
 		"caught_by": null,
 		"hunt_timer": 0.0,
+		# Nur für "companion" genutzt (siehe update_pet_follow) - hält die Hysterese zwischen
+		# Aufschließen und freiem Umherstreifen fest, damit der Zweigwechsel nicht bei jedem
+		# Frame um PET_FOLLOW_DISTANCE herum neu entscheidet.
+		"catching_up": false,
 	})
+
+## Manuelles Aufheben (Entscheidung 2026-09-20, siehe PICKUP_RADIUS_BASE/-ANGLE oben): nur
+## Müll, der sowohl in Reichweite liegt ALS AUCH im Blickkegel liegt, lässt sich mit F aufheben.
+##
+## Reviewer-Befund 2026-09-20 (schwer): Die erste Fassung maß den Winkel ab der KAMERA in
+## voller 3D - das verhielt sich in Ego- und V-Sicht völlig unterschiedlich. In Ego liegt sogar
+## der äußerste Müll am Rand der Reichweite so weit unter der waagerechten Blickachse, dass er
+## außerhalb jedes vernünftigen Kegels lag (nachgerechnet: 38° bei geradem Blick, nötig wären
+## Neigungen bis ~50° kurz vor den Füßen) - mit geradem Blick ließ sich nichts aufheben. In
+## V-Sicht dagegen sitzt die Kamera schräg hinter und über dem Charakter, wodurch derselbe
+## Kegel bei geradem Blick den kompletten Nahbereich um die Füße mit abdeckt - der Blicktest
+## war dort wirkungslos, praktisch wieder Automatik mit zusätzlichem Tastendruck.
+##
+## Fix: Blickrichtung ist die reine Gier-Drehung (Yaw) des SPIELERS, nicht die Kamera - die
+## Kamera dreht nur lokal (Pitch, siehe player.gd), der Spieler-Node selbst trägt die Gier-
+## Drehung, unabhängig von Kamerawinkel und Sichtmodus. Zusätzlich wird sowohl diese
+## Blickrichtung als auch die Richtung zum Müll auf die Waagerechte projiziert (y = 0) - der
+## Test fragt damit nur noch "dreht er sich zu der Kippe hin", nicht mehr "neigt er den Kopf
+## exakt genug nach unten". Das macht das Verhalten in Ego- und V-Sicht identisch. Direkt unter/
+## auf dem Spieler ist die waagerechte Richtung undefiniert (Nullvektor) - dort zählt "steht
+## man drauf" statt "schaut man hin", der Winkeltest entfällt in diesem Fall.
+##
+## Reviewer-Nachprüfung (Vorschlag angenommen): Die Nullvektor-Ausnahme lag zunächst bei 5 cm -
+## deutlich enger als die Spielerkapsel (Radius 0.32, siehe setup_player()). Dazwischen gäbe es
+## einen Ring, in dem man sichtbar auf dem Müll steht, ihn aber nur mit passender Drehung
+## aufheben könnte - das widerspricht "steht man drauf" oben. Die Ausnahme greift jetzt bis zum
+## Kapselradius, deckt also die ganze Standfläche ab, nicht nur ihre Mitte.
+##
+## PICKUP_LOOK_ANGLE_MAX_DEG war für den alten (zu strengen) 3D-Test kalibriert; mit dem neuen,
+## rein waagerechten Test schlage ich 40° vor (etwas großzügiger, weil ohne Kopf-Neigung schon
+## das bloße Drehen zur Kippe hin reicht) - Vorschlag, keine Festlegung.
+func find_nearby_litter():
+	if player == null or pickup_shape == null:
+		return null
+	var reach = pickup_shape.shape.radius
+	var max_angle = deg_to_rad(PICKUP_LOOK_ANGLE_MAX_DEG)
+	var forward = -player.global_transform.basis.z
+	forward.y = 0.0
+	forward = forward.normalized()
+	var closest = null
+	var closest_dist = reach
+	for node in get_tree().get_nodes_in_group("cigarette"):
+		if not is_instance_valid(node):
+			continue
+		# Reviewer-Befund 8: mitten im Wurf hängender Müll ist kein gültiges Ziel - dieselbe
+		# Bedingung, mit der auch apply_magnet_pull() fallenden Müll in Ruhe lässt.
+		if node.has_meta("falling"):
+			continue
+		var dist = player.global_position.distance_to(node.global_position)
+		if dist > closest_dist:
+			continue
+		var to_item_flat = node.global_position - player.global_position
+		to_item_flat.y = 0.0
+		# 0.32 = Kapselradius aus setup_player() - innerhalb der eigenen Standfläche zählt
+		# "steht man drauf", nicht die Drehung (siehe Funktionskommentar, Vorschlag angenommen).
+		if to_item_flat.length() >= 0.32 and forward.angle_to(to_item_flat) > max_angle:
+			continue
+		closest = node
+		closest_dist = dist
+	return closest
 
 ## Nur Hund und Katze (companion) lassen sich rufen - Reh, Hase, Schwein & Fuchs ignorieren F.
 func find_nearby_pet():
@@ -1722,12 +1926,24 @@ func find_nearby_pet():
 	return closest
 
 func follow_pet(pet_data):
+	# Ob ein Tier gerade gerufen ist, steht einzig in followed_pet (siehe update_pets()) - ein
+	# eigener "follow"-Zustand in pet_data.state würde die Wander-State-Machine blockieren, die
+	# update_pet_follow() beim freien Umherstreifen wiederverwendet (die kennt nur idle/walk/flee).
+	#
+	# state/timer/catching_up trotzdem aktiv zurücksetzen (reviewer-Befund 2026-09-20, "mittel"):
+	# Traf der F-Druck das Tier mitten in einer Ruhepause (state idle, timer bis zu 6 s), passierte
+	# vorher bis zu 6 s lang sichtbar nichts - eine Verschlechterung gegenüber main, wo das Tier
+	# sofort losgelaufen ist. timer = 0.0 sorgt dafür, dass update_wandering_pet() im selben Frame
+	# noch, in dem gerufen wird, sofort ein neues Ziel um den Spieler würfelt.
+	pet_data.state = "idle"
+	pet_data.timer = 0.0
+	pet_data.catching_up = false
 	followed_pet = pet_data
-	pet_data.state = "follow"
 
 func release_pet():
 	if followed_pet == null:
 		return
+	followed_pet.catching_up = false
 	followed_pet.state = "idle"
 	followed_pet.timer = randf_range(1.0, 3.0)
 	# Wandert ab jetzt von der Stelle aus weiter, an der es losgelassen wurde
@@ -1744,7 +1960,7 @@ func update_pets(delta: float):
 		if pet_data.state == "caught":
 			continue
 
-		if pet_data.state == "follow":
+		if pet_data == followed_pet:
 			update_pet_follow(pet_data, delta)
 		elif pet_data.behavior == "hunter":
 			update_hunting_fox(pet_data, delta)
@@ -1780,6 +1996,36 @@ func get_tree_avoidance_push(position: Vector3) -> Vector3:
 			push += to_pos.normalized() * (margin - dist) * 2.0
 	return push
 
+## Wie get_tree_avoidance_push(), nur für Gebäude/Shop/Teich/Gehege - occupied_positions ist
+## die Liste, die setup_map_layout() beim Platzieren der Häuser selbst schon pflegt, damit sich
+## Deko nicht mit ihnen überlappt (siehe mark_occupied()). Erst relevant geworden, seit
+## Begleittiere frei um den Spieler herumstreifen (update_pet_follow()) und dabei auch mal quer
+## durchs Dorf laufen, statt wie bisher nur brav hinterherzutrotten oder in ihrer eigenen,
+## hindernisfreien Heimatzone zu bleiben. NICHT in update_wandering_pet() fest eingebaut, siehe
+## Kommentar dort - wird nur gezielt von update_pet_follow() übergeben.
+##
+## allowed_pos (reviewer-Befund 2026-09-20, "schwer"): occupied.radius ist der
+## Platzierungs-Sperrradius aus is_placement_free()/mark_occupied(), also grob und pauschal
+## bemessen (ein kleines Haus bekommt denselben 6-m-Kreis wie ein großes), KEIN gemessenes
+## Bauwerksmaß. Ohne Korrektur drückt die Kraft ein gerufenes Begleittier aus genau den
+## Bereichen heraus, in denen sich der Spieler selbst aufhält - dem Hof beim Rufen, dem
+## Shop-Rondell, dem Fuß eines Hügels. Deshalb wird der wirksame Sperrradius je Punkt nie
+## größer gesetzt als der Abstand, den der Spieler selbst GERADE zu diesem Punkt hat: Wo der
+## Spieler stehen darf, darf auch sein Begleittier hin. Steht der Spieler weiter weg als
+## occupied.radius, ändert sich nichts am bisherigen Verhalten.
+func get_building_avoidance_push(position: Vector3, allowed_pos: Vector3) -> Vector3:
+	var push = Vector3.ZERO
+	for occupied in occupied_positions:
+		var to_pos = position - occupied.pos
+		to_pos.y = 0
+		var dist = to_pos.length()
+		var allowed_to_pos = allowed_pos - occupied.pos
+		allowed_to_pos.y = 0
+		var margin = min(occupied.radius, allowed_to_pos.length())
+		if dist < margin and dist > 0.01:
+			push += to_pos.normalized() * (margin - dist) * 2.0
+	return push
+
 ## Liefert Position und Distanz der nächstgelegenen "Bedrohung" (Spieler oder ein Passant) -
 ## Rehe/Hasen sollen nicht nur vor dem Spieler wegrennen, sondern auch vor NPCs auf den Wegen.
 func find_nearest_threat(from_pos: Vector3) -> Dictionary:
@@ -1795,13 +2041,30 @@ func find_nearest_threat(from_pos: Vector3) -> Dictionary:
 	return {"pos": closest_pos, "dist": closest_dist}
 
 ## Normales Wandern: Ruhepause, dann ein zufälliges Ziel innerhalb der eigenen Zone ansteuern.
-func update_wandering_pet(pet_data, delta: float):
+## extra_push kommt optional von außen dazu (aktuell nur von update_pet_follow(): Gebäude-
+## Ausweichkraft für frei umherstreifende Begleittiere). Absichtlich ein Parameter statt fest
+## eingebaut: Dieselbe Funktion läuft auch für Schwein/Reh/Hase/Fuchs, deren Zonenmittelpunkt
+## teils SELBST ein eingetragener "occupied"-Punkt ist (Schweinegehege, Hof-Haus der
+## Begleittiere) - eine fest eingebaute Gebäude-Ausweichkraft würde z.B. das Schwein aus seinem
+## eigenen Gehege drücken, weil dessen gesamter Wanderkreis innerhalb des Ausweichradius um
+## PIG_PEN_CENTER liegt.
+func update_wandering_pet(pet_data, delta: float, extra_push: Vector3 = Vector3.ZERO):
 	var node = pet_data.node
 	pet_data.timer -= delta
-	if pet_data.state == "idle" and pet_data.timer <= 0.0:
-		pet_data.target = random_point_in_circle(pet_data.zone_center, pet_data.wander_radius)
-		pet_data.state = "walk"
-		play_pet_animation(pet_data, "walk")
+	if pet_data.state == "idle":
+		# Sicherheitsnetz (reviewer-Befund 2026-09-20, "mittel"): Kommt pet_data mit state ==
+		# "idle" und einem noch nicht abgelaufenen Timer hier an - z.B. weil update_pet_follow()
+		# gerade eben noch im Aufschließ-Zweig war, der die Animation jeden Frame auf "walk"
+		# setzt -, griff vorher weder dieser Zweig (Timer > 0) noch der walk/flee-Zweig (State
+		# passt nicht): keine Bewegung, aber die zuletzt gesetzte Walk-Animation lief einfach
+		# weiter (gemessen: bis zu 5,57 s "Laufen" im Stehen). play_pet_animation() ist
+		# idempotent (der Aufschließ-Zweig setzt "walk" ebenfalls jeden Frame neu), die
+		# Absicherung hier kostet also nichts.
+		play_pet_animation(pet_data, "idle")
+		if pet_data.timer <= 0.0:
+			pet_data.target = random_point_in_circle(pet_data.zone_center, pet_data.wander_radius)
+			pet_data.state = "walk"
+			play_pet_animation(pet_data, "walk")
 	elif pet_data.state == "walk" or pet_data.state == "flee":
 		pet_data.state = "walk"
 		var to_target = pet_data.target - node.position
@@ -1812,11 +2075,22 @@ func update_wandering_pet(pet_data, delta: float):
 			play_pet_animation(pet_data, "idle")
 		else:
 			var direction = to_target.normalized()
-			var push = get_tree_avoidance_push(node.position)
-			if push.length() > 0.01:
-				direction = (direction + push).normalized()
-			node.position += direction * pet_data.speed * delta
-			face_direction(node, direction, delta)
+			var push = get_tree_avoidance_push(node.position) + extra_push
+			var combined = direction + push
+			if combined.length() > 0.01:
+				direction = combined.normalized()
+				node.position += direction * pet_data.speed * delta
+				face_direction(node, direction, delta)
+			else:
+				# Ausweichkraft hebt die Zielrichtung fast exakt auf (reviewer-Befund
+				# 2026-09-20, "mittel"): ohne Sonderfall bliebe der Zustand für immer "walk",
+				# das Tier stände unbeweglich mit laufender Walk-Animation da ("gegen eine
+				# unsichtbare Wand"). Statt stur weiterzuversuchen: Ziel aufgeben wie beim
+				# normalen Erreichen, kurz idlen, dann neu würfeln - vom nächsten Punkt aus
+				# ist die Sackgasse in aller Regel weg.
+				pet_data.state = "idle"
+				pet_data.timer = randf_range(1.0, 2.0)
+				play_pet_animation(pet_data, "idle")
 
 ## Reh-Verhalten: solange Spieler oder ein Passant nah ist, weit und schnell weglaufen (aber im
 ## Wald bleiben). Rehe ziehen sich dabei leicht zueinander (einfache Herden-Kohäsion), damit sie
@@ -1985,22 +2259,92 @@ func update_hunting_fox(pet_data, delta: float):
 
 	update_wandering_pet(pet_data, delta)
 
-## Trottet hinter dem Spieler her, bleibt in etwas Abstand stehen statt reinzulaufen.
-## Nutzt eine feste, spielernahe Geschwindigkeit statt der langsamen Wander-Geschwindigkeit,
-## damit Hund/Katze beim Erkunden nicht meterweit zurückbleiben.
+## Läuft nicht mehr stur hinter dem Spieler her, sondern innerhalb von PET_FOLLOW_DISTANCE frei
+## um ihn herum (dieselbe Wander-Logik wie ein Tier in seiner Heimatzone, update_wandering_pet() -
+## nur dass sich das "Zonenzentrum" hier jeden Frame mit dem Spieler mitverschiebt statt fest zu
+## sein). Erst wenn der Abstand den Radius sprengt - Spieler sprintet los, oder das Tier war
+## gerade zu einem eigenen Wanderziel unterwegs, das jetzt zu weit weg liegt - schließt es
+## gezielt mit COMPANION_FOLLOW_SPEED auf, statt weiter durch die Gegend zu bummeln.
+##
+## Hysterese über pet_data.catching_up (reviewer-Befund 2026-09-20, "schwer"): Aufschließen
+## beginnt bei PET_FOLLOW_DISTANCE, endet aber erst bei PET_FOLLOW_RESUME_DISTANCE - ohne diesen
+## Puffer kippte die Funktion sofort wieder zurück, sobald ein frisches Wanderziel den (inzwischen
+## weitergelaufenen) Spieler erneut aus PET_FOLLOW_DISTANCE trug, und der Abstand pendelte sich
+## bei ~5,9 m ein statt frei zu wandern. Beim Verlassen des Aufschließ-Zweigs werden state UND
+## target hart zurückgesetzt: Ein Wanderziel, das beim Aufschließen weit hinter dem Spieler
+## liegengeblieben war, blieb sonst gültig und wurde sofort wieder angelaufen - genau das war der
+## Kern von Befund 1, nicht nur die fehlende Hysterese allein.
 func update_pet_follow(pet_data, delta: float):
 	var node = pet_data.node
-	var to_player = player.global_position - node.position
+	var player_pos = player.global_position
+	var to_player = player_pos - node.position
 	to_player.y = 0
 	var dist = to_player.length()
 
-	if dist > PET_FOLLOW_STOP_DISTANCE:
+	if dist > PET_FOLLOW_DISTANCE:
+		pet_data.catching_up = true
+	elif dist <= PET_FOLLOW_RESUME_DISTANCE and pet_data.catching_up:
+		pet_data.catching_up = false
+		# Sofort neu würfeln statt das alte (evtl. weit entfernte) Ziel weiterzuverfolgen -
+		# timer = 0.0 lässt update_wandering_pet() im selben Frame noch ein frisches Ziel um
+		# die aktuelle Spielerposition wählen.
+		pet_data.state = "idle"
+		pet_data.timer = 0.0
+
+	if pet_data.catching_up:
 		var direction = to_player.normalized()
-		node.position += direction * min(COMPANION_FOLLOW_SPEED * delta, dist - PET_FOLLOW_STOP_DISTANCE)
-		node.rotation.y = atan2(direction.x, direction.z)
+		# Dieselben Ausweichkräfte wie beim freien Umherstreifen unten - beim Aufschließen quer
+		# über die Karte sind Bäume und Häuser genauso im Weg wie beim gemütlichen Wandern.
+		var push = get_tree_avoidance_push(node.position) + get_building_avoidance_push(node.position, player_pos)
+		if push.length() > 0.01:
+			var combined = direction + push
+			if combined.length() > 0.01:
+				direction = combined.normalized()
+			else:
+				# Sackgasse (reviewer-Nachprüfung 2026-09-20, "schwer"): Steht das Hindernis genau
+				# zwischen Tier und Spieler, heben sich Zielrichtung und Ausweichkraft exakt auf
+				# und normalized() liefert den Nullvektor. Der Wander-Zweig fängt das ab, indem er
+				# das Ziel aufgibt - hier geht das nicht, das Ziel IST der Spieler. Ohne Ausweg
+				# stand das Tier bis zu 30 s bewegungslos mit laufender Walk-Animation, oder es
+				# vibrierte mit COMPANION_FOLLOW_SPEED auf der Stelle (gemessen: 270 m Weg bei 0 m
+				# Versatz). In Walddichte traf das 69 % der Ausgangslagen.
+				#
+				# Ausweg: seitlich am Hindernis vorbei statt frontal dagegen. Die Senkrechte zur
+				# Ausweichkraft zeigt tangential um das Hindernis herum - das Tier umrundet es und
+				# hat danach wieder freie Sicht auf den Spieler. Bewusst immer dieselbe Seite
+				# (nicht die zum Spieler nähere): Bei aufgehobenen Kräften sind beide Seiten
+				# gleich gut, und eine Wahl, die jeden Frame neu ausgewürfelt wird, erzeugt genau
+				# das Zittern, das dieser Zweig beseitigen soll.
+				direction = Vector3(-push.z, 0.0, push.x).normalized()
+		node.position += direction * COMPANION_FOLLOW_SPEED * delta
+		face_direction(node, direction, delta)
 		play_pet_animation(pet_data, "walk")
 	else:
-		play_pet_animation(pet_data, "idle")
+		# zone_center zeigt für die Dauer des Folgens auf den Spieler statt auf die Heimat-
+		# Position - update_wandering_pet() braucht sonst keine Anpassung, sie kennt Idle/Walk/
+		# Zielwahl bereits. Die Gebäude-Ausweichkraft kommt als extra_push dazu (siehe dortiger
+		# Kommentar, warum sie nicht fest in update_wandering_pet() eingebaut ist).
+		pet_data.zone_center = player_pos
+		# Das Ziel wandert mit dem Spieler mit (Playtest-Befund 2026-09-22: "Die Haustiere
+		# laufen manchmal noch selber aus dem Radius raus und sprinten dann wieder rein. Sie
+		# sollten erst gar nicht selbständig hinauslaufen").
+		#
+		# Ursache: random_point_in_circle() würfelt EINMAL eine feste Weltposition, bis zu
+		# wander_radius (5,0) vom Spieler entfernt. Danach steht sie still, während der Spieler
+		# weiterläuft - schon ein paar Schritte genügen, und das selbstgewählte Ziel liegt
+		# jenseits von PET_FOLLOW_DISTANCE (6,0). Das Tier lief also erst gemütlich hinaus und
+		# dann mit Aufschließ-Tempo zurück, ohne dass der Spieler etwas getan hätte.
+		#
+		# Das Ziel wird deshalb jeden Frame auf den Radius um die AKTUELLE Spielerposition
+		# zurückgeholt statt einmalig gesetzt. Richtung und Abstand bleiben erhalten, solange
+		# das Ziel drin liegt; wandert der Spieler weg, rutscht das Ziel mit statt liegenzu-
+		# bleiben. Damit verlässt das Tier den Radius nur noch, wenn der SPIELER ihm davonläuft
+		# - und genau dafür ist der Aufschließ-Zweig da.
+		var to_target = pet_data.target - player_pos
+		to_target.y = 0.0
+		if to_target.length() > pet_data.wander_radius:
+			pet_data.target = player_pos + to_target.normalized() * pet_data.wander_radius
+		update_wandering_pet(pet_data, delta, get_building_avoidance_push(node.position, player_pos))
 
 func play_pet_animation(pet_data, anim_name: String):
 	var anim_player = pet_data.anim
@@ -2733,6 +3077,9 @@ func spawn_single_cigarette(at_position = null) -> Area3D:
 	var cigarette = CIGARETTE_SCENE.instantiate()
 	var ground_pos = at_position if at_position != null else random_cigarette_position()
 	cigarette.value = litter_type.value
+	# Frisch ausgelegter Müll übernimmt den aktuellen Stand des Ladungsballon-Upgrades direkt -
+	# schon liegender Müll bekommt sein Flag stattdessen in apply_upgrade("balloon") nachgereicht.
+	cigarette.auto_collect_enabled = has_upgrade("balloon")
 
 	if litter_type.kind == "food":
 		build_food_litter_visual(cigarette, ground_pos, litter_type.model, litter_type.item_scale)
