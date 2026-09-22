@@ -105,6 +105,41 @@ soll statt vom Spieler selbst ausgeführt. Als Notiz dort vermerkt.
 
 ---
 
+## Aus dem Playtest mit dem Bruder (2026-09-19)
+
+Zwei Leute haben gespielt. Jeder Befund war gegen den Code geprüft und hatte eine
+nachgewiesene Ursache. **Dieser Abschnitt ist ein Protokoll, keine Arbeitsliste** — die
+offenen Punkte stehen inhaltlich weiter unten, hier steht, woher sie kamen und was daraus
+geworden ist. (Beim Umgliedern der Liste am 2026-09-20 waren die Befunde thematisch
+verteilt und ihre Herkunft dabei verlorengegangen; am 2026-09-22 auf Wunsch des Nutzers
+wiederhergestellt.)
+
+- [x] **Passanten laufen durch den Shop und durch alles andere** → **gebaut**, siehe
+      *Passanten-Movement* oben. Sie nutzen jetzt dieselbe Ausweichkraft wie die Tiere.
+- [x] **Alle 17 Passanten pendeln auf einer festen Strecke** → **gebaut**, am Streckenende
+      wechseln sie jetzt auf eine anschließende Route. Ebenfalls im PR.
+- [x] **Kamera sitzt über dem Schädel** → **erledigt und in `main`.** Die Augenhöhe wurde
+      aus den Modelldaten gemessen, `CAMERA_BASE_HEIGHT` fiel von 0,85 auf 0,266. Vom Nutzer
+      im Spiel bestätigt.
+- [x] **Charaktergrößen wirken inkonsistent** → **aufgelöst, es gab gar keinen Unterschied.**
+      Nachgemessen: Spieler, Passanten, Verkäufer und Einsiedler nutzen dieselben Modelle mit
+      derselben Skalierung; die Streuung von 1,34 bis 1,59 m kommt allein von den Frisuren
+      und gilt für alle gleich. Der Eindruck „ich bin viel größer" kam ausschließlich von der
+      Kamera über dem Kopf — mit dem Punkt darüber miterledigt.
+- [ ] **Man rutscht durch Bäume und Häuser** → **offen**, steht unter *Mittelfristig*. Der
+      Nutzer am 2026-09-20: „Das ist jetzt erstmal nebensächlich."
+- [ ] **Pickup- und Levelup-Sound sind synthetisierte Töne** → **offen**, steht als *Jetzt*
+      Punkt 5, zusammengelegt mit Hintergrundmusik und Ambiente. Hängt an der
+      Asset-Beschaffung.
+- [ ] **Hügel-Geometrie wirkt „weird"** → **offen**, steht als *Jetzt* Punkt 6. Inzwischen
+      dreifach gemeldet (Bruder, ein älteres Feedback, der Nutzer selbst am 2026-09-20:
+      „also Gelände quasi grundsätzlich").
+
+Schon vor der Umgliederung abgearbeitet und deshalb nicht mehr einzeln aufgeführt: die zu
+kleine UI auf 4K und der Müll-Ursprung (Müll kommt seither nur noch von den Passanten).
+
+---
+
 ## Passanten-Movement — gebaut, im PR, ungeprüft
 
 Branch `test/passanten`, **Pull Request #1**, fünf Commits, zu GitHub gepusht. Der
