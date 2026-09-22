@@ -78,8 +78,9 @@ const PET_SCALES = [0.56, 0.32, 0.41, 0.21, 0.71, 0.50]
 # nachmisst, muss deshalb die Transform-Kette mitrechnen, nicht nur mesh.get_aabb() lesen.
 const PET_Y_OFFSETS = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
 # Doppelte Rolle (Nutzer, 2026-09-20: "Die müssen ja nur in meiner Range sein"): Rufweite für
-# find_nearby_pet() (F drücken) UND Radius, in dem ein gerufenes Tier frei um den Spieler
-# herumstreifen darf, statt stur hinterherzulaufen - siehe update_pet_follow().
+# find_nearby_pet() (B drücken, seit dem Tasten-Umbau vom 2026-09-23 - vorher F) UND Radius,
+# in dem ein gerufenes Tier frei um den Spieler herumstreifen darf, statt stur
+# hinterherzulaufen - siehe update_pet_follow().
 const PET_FOLLOW_DISTANCE = 6.0
 # Hysterese zu PET_FOLLOW_DISTANCE (reviewer-Befund 2026-09-20, "schwer"): Ohne einen
 # niedrigeren Rückkehr-Schwellwert kippte update_pet_follow() sofort wieder in den
@@ -254,6 +255,10 @@ var hof_spine = []
 var dorf_spine = []
 var tree_positions = []
 var f_key_was_pressed = false
+# Eigene Flanke für B (Tier rufen/wegschicken) - getrennt von f_key_was_pressed, seit beide
+# Aktionen aus main.gd:handle_interaction() auf eine eigene Taste gewandert sind (Playtest
+# 2026-09-23: "auf eine andere Taste als F, weil das ist sonst sehr verwirrend").
+var b_key_was_pressed = false
 var pickup_shape: CollisionShape3D
 var shop_open = false
 var shop_panel: PanelContainer
@@ -371,6 +376,8 @@ var shop_items = [
 
 var pickup_sound: AudioStreamWAV
 var levelup_sound: AudioStreamWAV
+var pet_call_sound: AudioStreamWAV
+var pet_release_sound: AudioStreamWAV
 
 const LEVEL_MILESTONES = [0, 10, 25, 50, 100, 250, 500, 1000, 2500, 5000]
 const LEVEL_TITLES = [
@@ -444,16 +451,19 @@ func handle_escape_key():
 
 ## F hat je nach Situation eine andere Bedeutung. Für den TASTENDRUCK gilt eine feste
 ## Rangfolge (Vorschlag, siehe Bericht): Shop-Menü offen -> schließen. Sonst: Müll aufheben
-## (häufigste Aktion) -> Tier loslassen -> Shop öffnen -> Tier rufen. Die letzten drei bleiben
-## untereinander exklusiv wie bisher, das war nicht Teil eines Befunds.
+## (häufigste Aktion) -> Shop öffnen. Tier rufen/wegschicken lag früher mit in dieser Kette,
+## ist aber seit dem Playtest 2026-09-23 auf B ausgelagert (siehe unten) - der Nutzer fand
+## fünf Bedeutungen auf einer Taste "sehr verwirrend".
 ##
-## Reviewer-Befund 4 (schwer): Die erste Fassung endete im Müll-Zweig mit einem harten
-## `return`, bevor Tier/Shop überhaupt geprüft wurden. Lag ständig Müll in Reichweite+Blick
-## (z.B. weil der Magnet ohne Ballon unaufhörlich welchen heranzog, siehe apply_magnet_pull()),
-## verschwand die Aufforderung fürs Tier-Loslassen komplett aus dem HUD, und man konnte sein
-## Tier nicht mehr loslassen, ohne zu erfahren, warum. Jetzt gilt die Rangfolge nur noch dafür,
-## WAS F tatsächlich auslöst - die ANZEIGE stapelt alle zutreffenden Aufforderungen als
-## eigene Zeile, auch wenn F gerade etwas anderes täte.
+## Reviewer-Befund 4 (schwer, historisch): Die erste Fassung endete im Müll-Zweig mit einem
+## harten `return`, bevor Tier/Shop überhaupt geprüft wurden. Jetzt gilt die Rangfolge nur
+## noch dafür, WAS F tatsächlich auslöst - die ANZEIGE stapelt alle zutreffenden
+## Aufforderungen als eigene Zeile, auch wenn F gerade etwas anderes täte.
+##
+## B ist ausschließlich für Tiere da: Loslassen und Rufen schließen sich ohnehin gegenseitig
+## aus (find_nearby_pet() liefert nur etwas, wenn followed_pet leer ist), es gibt also
+## innerhalb von B keine Rangfolge und damit auch keinen Konkurrenz-Hinweistext nötig, wie
+## ihn F sich mit dem Shop teilen muss.
 func handle_interaction():
 	if player == null or settings_open or start_menu_open:
 		return
@@ -461,6 +471,10 @@ func handle_interaction():
 	var f_pressed = Input.is_key_pressed(KEY_F)
 	var f_just_pressed = f_pressed and not f_key_was_pressed
 	f_key_was_pressed = f_pressed
+
+	var b_pressed = Input.is_key_pressed(KEY_B)
+	var b_just_pressed = b_pressed and not b_key_was_pressed
+	b_key_was_pressed = b_pressed
 
 	if shop_open:
 		if f_just_pressed:
@@ -471,22 +485,22 @@ func handle_interaction():
 	var near_shop = player.global_position.distance_to(shop_position) <= SHOP_INTERACT_RANGE
 	var nearby_pet = find_nearby_pet() if followed_pet == null else null
 
-	# Reviewer-Nachprüfung Punkt 3: Steht Müll UND eine der selteneren Aktionen zugleich zur
-	# Wahl, gewinnt beim Tastendruck immer der Müll (Rangfolge oben) - ohne diesen Zusatz würde
-	# die zweite Zeile "F drücken zum ..." etwas versprechen, das die Taste gerade nicht tut.
-	# Ein Text-Zusatz statt optischer Abschwächung (kleiner/blasser), weil ein einzelnes Label
-	# nicht zwei Stile in einer Zeile mischen kann, ohne auf RichTextLabel umzusteigen.
+	# Reviewer-Nachprüfung Punkt 3: Liegt Müll UND ist man am Shop, gewinnt beim Tastendruck
+	# immer der Müll (Rangfolge oben) - ohne diesen Zusatz würde die Shop-Zeile "F drücken
+	# zum Einkaufen" etwas versprechen, das die Taste gerade nicht tut. Ein Text-Zusatz statt
+	# optischer Abschwächung (kleiner/blasser), weil ein einzelnes Label nicht zwei Stile in
+	# einer Zeile mischen kann, ohne auf RichTextLabel umzusteigen.
 	var secondary_suffix = " (zuerst Müll aufheben)" if nearby_litter != null else ""
 
 	var prompt_lines = []
 	if nearby_litter != null:
 		prompt_lines.append("🗑️ F drücken zum Aufheben")
-	if followed_pet != null:
-		prompt_lines.append("🐾 F drücken, um %s loszulassen%s" % [followed_pet.name, secondary_suffix])
-	elif near_shop:
+	if near_shop:
 		prompt_lines.append("🏪 F drücken zum Einkaufen%s" % secondary_suffix)
+	if followed_pet != null:
+		prompt_lines.append("🐾 B drücken, um %s wegzuschicken" % followed_pet.name)
 	elif nearby_pet != null:
-		prompt_lines.append("🐾 F drücken, um %s zu rufen%s" % [nearby_pet.name, secondary_suffix])
+		prompt_lines.append("🐾 B drücken, um %s zu rufen" % nearby_pet.name)
 
 	if prompt_lines.is_empty():
 		ui_shop_prompt.visible = false
@@ -494,17 +508,19 @@ func handle_interaction():
 	ui_shop_prompt.visible = true
 	ui_shop_prompt.text = "\n".join(prompt_lines)
 
-	if not f_just_pressed:
-		return
+	if f_just_pressed:
+		if nearby_litter != null:
+			nearby_litter.collect()
+		elif near_shop:
+			open_shop()
 
-	if nearby_litter != null:
-		nearby_litter.collect()
-	elif followed_pet != null:
-		release_pet()
-	elif near_shop:
-		open_shop()
-	elif nearby_pet != null:
-		follow_pet(nearby_pet)
+	if b_just_pressed:
+		if followed_pet != null:
+			release_pet()
+			play_sound(pet_release_sound)
+		elif nearby_pet != null:
+			follow_pet(nearby_pet)
+			play_sound(pet_call_sound)
 
 func open_shop():
 	shop_open = true
@@ -690,6 +706,8 @@ func setup_ground():
 func setup_sounds():
 	pickup_sound = create_pickup_sound()
 	levelup_sound = create_levelup_sound()
+	pet_call_sound = create_pet_call_sound()
+	pet_release_sound = create_pet_release_sound()
 
 func create_pickup_sound() -> AudioStreamWAV:
 	var sample_rate = 44100
@@ -703,6 +721,50 @@ func create_pickup_sound() -> AudioStreamWAV:
 		var frequency = lerp(700.0, 1400.0, progress)
 		var envelope = 1.0 - progress
 		var sample = sin(TAU * frequency * t) * 0.3 * envelope
+		var sample_int = int(clamp(sample * 32767, -32768, 32767))
+		data[i * 2] = sample_int & 0xFF
+		data[i * 2 + 1] = (sample_int >> 8) & 0xFF
+
+	var stream = AudioStreamWAV.new()
+	stream.data = data
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = sample_rate
+	stream.stereo = false
+	return stream
+
+## Ruf- und Entlass-Pfeifton für Tiere (Playtest 2026-09-23, wörtlich: "ein Pfeifton, der
+## nicht von niedrig nach hoch, sondern von hoch nach niedrig ist [...], was genau das
+## Entgegengesetzte, finde ich ganz cool"). Beide sind derselbe Gleitton aus
+## create_pet_sweep_sound(), nur mit vertauschten Eckfrequenzen.
+##
+## 500 -> 1100 Hz und 0.35 s Dauer sind ein VORSCHLAG, keine Festlegung - liegen im
+## Pfeif-Register (eine gute Oktave Gleitweg) und sind lang genug, dass man die Bewegung des
+## Tons überhaupt hört, ohne bei jedem Ruf spürbar aufzuhalten.
+func create_pet_call_sound() -> AudioStreamWAV:
+	return create_pet_sweep_sound(500.0, 1100.0, 0.35)
+
+func create_pet_release_sound() -> AudioStreamWAV:
+	return create_pet_sweep_sound(1100.0, 500.0, 0.35)
+
+## Gemeinsamer Baustein für Ruf- und Entlasston. Anders als create_pickup_sound() (dort
+## reicht sin(TAU*frequency*t) direkt aus t, weil sich die Frequenz in 0.15 s kaum bewegt)
+## wird die Phase hier Sample für Sample AUFSUMMIERT statt aus t neu berechnet - bei einer
+## vollen Oktave Gleitweg über 0.35 s würde die direkte Formel eine hörbare Unstetigkeit
+## (Knacksen) erzeugen, weil sin(TAU*f(t)*t) keine korrekte Chirp-Phase ist.
+## Kurzes Ein-/Ausblenden (10% der Dauer an jedem Ende) statt hartem Start/Stop verhindert
+## zusätzlich ein Klicken beim Einsetzen und Verklingen.
+func create_pet_sweep_sound(freq_start: float, freq_end: float, duration: float) -> AudioStreamWAV:
+	var sample_rate = 44100
+	var num_samples = int(sample_rate * duration)
+	var data = PackedByteArray()
+	data.resize(num_samples * 2)
+	var phase = 0.0
+	for i in range(num_samples):
+		var progress = float(i) / num_samples
+		var frequency = lerp(freq_start, freq_end, progress)
+		phase += TAU * frequency / sample_rate
+		var fade = min(1.0, min(progress, 1.0 - progress) / 0.1)
+		var sample = sin(phase) * 0.3 * fade
 		var sample_int = int(clamp(sample * 32767, -32768, 32767))
 		data[i * 2] = sample_int & 0xFF
 		data[i * 2 + 1] = (sample_int >> 8) & 0xFF
@@ -1156,7 +1218,7 @@ func build_shop_panel():
 ## (_physics_process, _input) und in handle_interaction()/handle_escape_key() hier. Sobald
 ## sie frei belegbar werden (TASKS.md, "Tastenbelegung im Einstellungsmenü änderbar"), wird
 ## diese Liste zur Quelle und die Tastenabfragen holen sich ihren Wert hier ab - deshalb
-## steht sie schon jetzt an einer Stelle statt in neun einzelnen Labels.
+## steht sie schon jetzt an einer Stelle statt in zehn einzelnen Labels.
 const CONTROL_BINDINGS = [
 	["Bewegen", "W / A / S / D"],
 	["Umschauen", "Maus"],
@@ -1164,7 +1226,8 @@ const CONTROL_BINDINGS = [
 	["Sprinten", "Shift halten"],
 	["Ducken", "Strg halten"],
 	["Ansicht wechseln", "V"],
-	["Aufheben, Shop, Tier rufen", "F"],
+	["Aufheben, Shop", "F"],
+	["Tier rufen / wegschicken", "B"],
 	["Menü / zurück", "ESC"],
 	["Debug-Infos", "F3"],
 ]
@@ -2078,7 +2141,7 @@ func follow_pet(pet_data):
 	# update_pet_follow() beim freien Umherstreifen wiederverwendet (die kennt nur idle/walk/flee).
 	#
 	# state/timer/catching_up trotzdem aktiv zurücksetzen (reviewer-Befund 2026-09-20, "mittel"):
-	# Traf der F-Druck das Tier mitten in einer Ruhepause (state idle, timer bis zu 6 s), passierte
+	# Traf der Ruf-Tastendruck das Tier mitten in einer Ruhepause (state idle, timer bis zu 6 s), passierte
 	# vorher bis zu 6 s lang sichtbar nichts - eine Verschlechterung gegenüber main, wo das Tier
 	# sofort losgelaufen ist. timer = 0.0 sorgt dafür, dass update_wandering_pet() im selben Frame
 	# noch, in dem gerufen wird, sofort ein neues Ziel um den Spieler würfelt.

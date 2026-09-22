@@ -75,6 +75,27 @@ erst auseinander, bevor eine Zahl steigt, sonst verstellt sich nebenbei das
 Begleittier-Verhalten, das am 2026-09-22 abgenommen wurde. Eigene Aufgabe in
 [TASKS.md](TASKS.md).
 
+## 2026-09-23 — Wort für „Tier loslassen" wird „wegschicken"
+
+Der Nutzer hat „loslassen" ausdrücklich bemängelt, weil es nach Leine klingt — eine Leine
+hat er selbst erwogen und verworfen („ist Quatsch"). Die Aufgabe verlangte einen eigenen
+Vorschlag aus zwei bis drei Wortpaaren; entschieden für die Umsetzung (`feature/tier-rufen-
+taste-b`) wurde **„rufen" / „wegschicken"**.
+
+**Erwogen und verworfen:**
+- „herbeirufen" / „verabschieden" — „verabschieden" klingt nach endgültigem Abschied, nicht
+  nach "geh jetzt wieder deiner Wege, du darfst zurückkommen".
+- „rufen" / „entlassen" — "entlassen" hat einen Job-/Kündigungs-Beiklang, der hier fehl am
+  Platz wirkt.
+
+**Warum „wegschicken":** kurz, alltagssprachlich, kommt ohne jedes Leine- oder Job-Bild
+aus, und ist das genaue Gegenstück zu „rufen" (kommen lassen / weggehen lassen).
+
+**Nicht endgültig:** Der Nutzer entscheidet am Ende selbst, welches Wortpaar bleibt — diese
+Wahl ist nur die Umsetzung, keine Festlegung. Ebenso vorläufig sind die Zahlen für die
+beiden Pfeiftöne (500→1100 Hz / 1100→500 Hz, 0,35 s) — Vorschlagswerte, im Code als solche
+kommentiert, nur im Spiel zu beurteilen.
+
 ## 2026-09-23 — Passanten-Movement ist abgenommen
 
 „Passanten laufen nun auch gut, ist auch gelöst." Damit stehen die acht Zahlen aus

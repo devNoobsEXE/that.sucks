@@ -431,27 +431,26 @@ Größere, aber klar umrissene Bausteine. Nichts davon ist dringend, alles ist e
 
 ### Tiere und NPCs
 
-- [ ] **Tiere rufen bekommt eine eigene Taste, einen eigenen Namen und zwei Pfeiftöne.**
-      Aus dem Playtest mit dem Nutzer (2026-09-23): „Ich würde das tatsächlich auf eine andere
-      Taste als auf `F` legen, weil das ist sonst sehr verwirrend." Vorschlag: **`B`**.
-      Drei Teile, die zusammengehören:
-      1. **Eigene Taste.** `F` trägt heute fünf Bedeutungen in einer Rangfolge (Shop schließen,
-         Müll aufheben, Tier loslassen, Shop öffnen, Tier rufen), alle in
-         `handle_interaction()`. In `CONTROL_BINDINGS` steht dafür eine einzige Zeile:
-         „Aufheben, Shop, Tier rufen". Rufen und Entlassen wandern auf `B`, `F` behält
-         Aufheben und Shop — damit fällt auch der Zusatz „(zuerst Müll aufheben)" für das Tier
-         weg, den es nur gab, weil sich beides eine Taste teilte.
-      2. **Bessere Wörter.** „Loslassen" klingt nach Leine. Der Nutzer hat eine Leine erwogen
-         und selbst verworfen („ist Quatsch"), auch für den Hund — es braucht also ein Wort,
-         das ohne sie auskommt. Betrifft die HUD-Aufforderung und `CONTROL_BINDINGS`.
-      3. **Zwei Pfeiftöne.** Beim Rufen einer **von niedrig nach hoch**, beim Entlassen der
-         genau entgegengesetzte, **von hoch nach niedrig**. **Braucht keine
-         Asset-Beschaffung:** `create_pickup_sound()` und `create_levelup_sound()` erzeugen
-         ihre Töne schon heute zur Laufzeit als `AudioStreamWAV` — ein gleitender Ton ist
-         dieselbe Technik mit einer über die Zeit veränderlichen Frequenz.
-      **Achtung, Fallstrick:** Tastenabfragen hängen fest verdrahtet in `player.gd` und
-      `handle_interaction()`; `CONTROL_BINDINGS` ist bisher nur eine Anzeige. Wer `B` einbaut,
-      trägt es **auch dort** ein, sonst zeigt das Einstellungsmenü etwas Falsches an.
+- [x] **Tiere rufen bekommt eine eigene Taste, einen eigenen Namen und zwei Pfeiftöne.**
+      Aus dem Playtest mit dem Nutzer (2026-09-23, protokolliert auf dem noch nicht in `main`
+      gemergten Branch `docs/playtest-nutzer`): „Ich würde das tatsächlich auf eine andere
+      Taste als auf `F` legen, weil das ist sonst sehr verwirrend." Umgesetzt auf
+      `feature/tier-rufen-taste-b`:
+      1. **Eigene Taste `B`.** `handle_interaction()` fragt jetzt `KEY_B` mit eigener
+         Flanke (`b_key_was_pressed`) ab. `F` behält Aufheben und Shop, `B` ist
+         ausschließlich für Tiere. Der Zusatz „(zuerst Müll aufheben)" ist bei den
+         Tier-Zeilen weg, weil sich `B` mit nichts mehr eine Taste teilt.
+      2. **Wort statt „loslassen".** Gewählt: „wegschicken" (HUD: „B drücken, um … wegzuschicken").
+         Erwogene Alternativen: „herbeirufen/verabschieden" und „rufen/entlassen" — der
+         Nutzer entscheidet, ob eine der beiden Varianten besser passt.
+      3. **Zwei Pfeiftöne**, `create_pet_call_sound()` (500→1100 Hz) und
+         `create_pet_release_sound()` (1100→500 Hz, exakt gespiegelt), beide über einen neuen
+         gemeinsamen Baustein `create_pet_sweep_sound()` nach dem Vorbild von
+         `create_pickup_sound()`. Alle Zahlen (Frequenzen, 0,35 s Dauer) sind Vorschläge,
+         keine Festlegung — im Code kommentiert, warum genau diese.
+      **Nicht angefasst wie angewiesen:** `PET_FOLLOW_DISTANCE` (eigene Aufgabe direkt
+      darunter/auf dem genannten Branch).
+      **Ungeprüft:** Alles Akustische — ob die Pfeiftöne wie ein Pfeifen statt wie ein Piepsen
 - [ ] **Rufweite und Streifradius sind derselbe Wert — das muss vor jeder Änderung auseinander.**
       Der Nutzer am 2026-09-23: „Ich würde die Range, Katze und Hund zu rufen, vielleicht ein
       bisschen erhöhen." `PET_FOLLOW_DISTANCE = 6.0` wird an zwei Stellen gelesen:
@@ -495,6 +494,7 @@ Größere, aber klar umrissene Bausteine. Nichts davon ist dringend, alles ist e
       Leute an, die **mitmachen statt wegwerfen** — sie sind die sichtbare Folge der
       Sauberkeit, kein Einkommen. Gehört zu *Später* Punkt 1.
 - [ ] Partikel-/Sound-Feedback, wenn ein Tier zum ersten Mal gerufen wird.
+      wird.
 
 ### Steuerung, Kamera, HUD
 
