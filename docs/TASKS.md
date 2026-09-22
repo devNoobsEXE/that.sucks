@@ -845,28 +845,40 @@ dringend, nichts davon blockiert etwas.
 
 ---
 
-## Stand der Branches (2026-09-23)
+## Stand der Branches (2026-09-23, Abend)
 
-**`main`** ist auf dem Stand vom 2026-09-22, dazu die Dokumentations-Merges.
+**`main` ist unverändert** — es ist an diesem Tag **nichts** gemergt worden. Merges gibt
+ausschließlich der Nutzer frei (Arbeitsregel 2), und **wann der `reviewer` läuft, entscheidet
+ebenfalls er** (Arbeitsregel 8). Er hat keinen der folgenden Branches gesehen.
 
-**`fix/laufhindernisse-trennen`** (neu am 2026-09-23, zwei Commits, nicht gemergt):
-`occupied_positions` trennt jetzt Platzierungssperre und Laufhindernis, Hügel sind keine
-Laufhindernisse mehr, die Fässer am Shop erstmals doch, und die Shop-Reichweite steht auf
-gemessenen 3,0 statt 7,0. Ungeprüft im Spiel.
+Neun Branches warten. Die Reihenfolge unten ist auch die empfohlene Merge-Reihenfolge — sie
+bauen teils aufeinander auf:
 
-**`feature/tiere-gelaendehoehe`** (neu am 2026-09-23, auf `fix/laufhindernisse-trennen`
-aufgesetzt, nicht gemergt): Tiere und Passanten folgen jetzt der Hügel-Geländehöhe statt auf
-Spawn-Höhe zu bleiben, siehe *Mittelfristig* → *Welt und Karte*. Ungeprüft im Spiel, ob es
-sich flüssig anfühlt und ob an den wabbelnden Rändern etwas ruckelt.
+| Branch | Commits | Inhalt | Im Spiel? |
+|---|---|---|---|
+| `test/passanten` | 5 | Passanten-Movement, **PR #1**, gepusht | **abgenommen** |
+| `fix/passanten-movement` | 2 | dieselbe Arbeit, aufgeräumte Fassung ohne die beiden Spielbranch-Commits | — |
+| `fix/laufhindernisse-trennen` | 3 | `occupied_positions` getrennt, Hügel begehbar, Fässer als Hindernis, Shop-Reichweite 3,0 | Fässer **abgenommen** |
+| `fix/reh-hoehe` | 1 | Reh schwebte 21,3 cm, `PET_Y_OFFSETS` korrigiert | ungeprüft |
+| `feature/tiere-gelaendehoehe` | 4 | Tiere und Passanten folgen der Geländehöhe (baut auf `fix/laufhindernisse-trennen`) | **ungeprüft** |
+| `feature/tier-rufen-taste-b` | 2 | Rufen/Wegschicken auf `B`, Wort „wegschicken", zwei Pfeiftöne | **ungeprüft** |
+| `feature/tier-rufen-naeher` | 3 | Rufweite 2,0 m, Blickkontakt (baut auf `feature/tier-rufen-taste-b`) | ungeprüft |
+| `docs/playtest-nutzer` | 6 | Protokoll, Entscheidungen, Aufgaben dieses Tages | — |
+| `docs/aufgaben-uebersicht` | 2 | `tools/aufgaben-uebersicht.sh` + Vorlage, Arbeitsregel 3 erweitert | — |
 
-**`test/passanten`** (PR #1) und **`fix/passanten-movement`** liegen weiter offen, siehe
-*Passanten-Movement*.
+**`test/hindernisse`** ist der Wegwerf-Spielbranch, auf dem alles davon zusammenliegt — der
+Arbeitsbaum steht darauf. Er wird **nicht** gemergt und nach dem Testen gelöscht
+(Arbeitsregel 2); maßgeblich sind die Einzelbranches.
 
-Merges gibt ausschließlich der Nutzer frei (Arbeitsregel 2), und **wann** der `reviewer`
-läuft, entscheidet ebenfalls er (Arbeitsregel 8). Gemergte Branches werden gelöscht —
-`test/alles-zusammen`, `docs/aufgabenliste-neu`, `docs/playtest-kumpel` und
-`docs/arbeitsregeln` sind am 2026-09-22 genau so verschwunden, ebenso die elf toten
-Altbranches.
+**Was beim Mergen auf Konflikte zu gefasst ist:** `docs/TASKS.md` und `docs/DECISIONS.md`.
+Ursache ist immer dieselbe — der `umsetzer` muss laut Vorgabe von `main` abzweigen, wo das
+Protokoll dieses Tages noch nicht liegt. Dadurch steht dieselbe Aufgabe zweimal in der Liste,
+einmal offen und einmal erledigt. **Regel beim Auflösen: die erledigte Fassung gewinnt.** Auf
+`test/hindernisse` ist genau das schon dreimal so aufgelöst worden; die Auflösung dort lässt
+sich als Vorlage lesen.
+
+**Zuerst `main` zu bewegen würde das Problem abstellen.** Solange nichts gemergt ist, zweigt
+jeder neue `umsetzer` von einem Stand ab, der die letzten zwei Tage nicht kennt.
 
 ## Erledigt
 
