@@ -360,25 +360,42 @@ Größere, aber klar umrissene Bausteine. Nichts davon ist dringend, alles ist e
       `allowed_pos`-Klemmung, die den Radius am Ziel zurechtstutzt — die wäre bei gemessenen
       Werten größtenteils überflüssig. Das ist reine Messarbeit an den GLB-Daten, nach dem
       Muster von `BARREL_BLOCK_RADIUS`.
-- [ ] **Tiere und Passanten passen ihre Höhe nie an — seit die Hügel begehbar sind, fällt das
-      auf.** **Am 2026-09-23 freigegeben — das ist der nächste Schritt**, siehe *Wartet auf
-      Entscheidung*. Beide bewegen sich per `position +=` und behalten ihre Spawn-Höhe für immer. Bis
+- [x] **Tiere und Passanten passen ihre Höhe nie an — seit die Hügel begehbar sind, fällt das
+      auf.** Beide bewegen sich per `position +=` und behielten ihre Spawn-Höhe für immer. Bis
       zum 2026-09-23 fiel das kaum auf, weil die Ausweichkraft sie von jedem Hügel wegschob;
-      seit Hügel keine Laufhindernisse mehr sind, laufen sie **durch** den Hügel statt außen
-      herum. Bei einem 7-m-Hügel mit 2,6 m Höhe heißt das: mehrere Sekunden lang ist das Tier
+      seit Hügel keine Laufhindernisse mehr sind, liefen sie **durch** den Hügel statt außen
+      herum. Bei einem 7-m-Hügel mit 2,6 m Höhe heißt das: mehrere Sekunden lang war das Tier
       komplett im Berg verschwunden.
-      **Der Weg ist ausgerechnet, nicht geschätzt.** `build_hill_mesh()` legt die Kuppel als
-      `höhe = peak * cos(t * PI/2)` an, mit `t` = Abstand geteilt durch Radius, und moduliert
-      den Radius je Winkel um `1.0 + 0.08 * sin(winkel * 4.0 + seed_offset)`. Merkt man sich
-      je Hügel `pos`, `radius`, `peak` **und `seed_offset`**, lässt sich die Oberflächenhöhe
-      an jedem Punkt exakt zurückrechnen: `t = abstand / (radius * wobble(winkel))`, dann die
-      Kosinus-Formel. Ohne `seed_offset` liegt man bis zu 0,3 m daneben.
-      Angesetzt würde das an genau zwei Stellen — am Ende der Schleife in `update_pets()` und
-      in `update_walking_npcs()`. Ein Raycast wäre der andere Weg, ist hier aber **schlechter**:
-      Bäume haben Trimesh-Kollision auf der ganzen Blätterkrone, ein Tier unter einem Baum
-      würde in den Wipfel gehoben.
-      **Vorsicht:** Der Y-Versatz je Tierart (`PET_Y_OFFSETS`) muss erhalten bleiben — er ist
-      gemessen, siehe Fallstrick „Tiere schweben über dem Boden".
+      **Behoben am 2026-09-23** auf `feature/tiere-gelaendehoehe` (gebaut auf
+      `fix/laufhindernisse-trennen`), **rückgerechnet statt geraten:** `build_hill_mesh()`
+      legt die Kuppel als `höhe = peak * cos(t * PI/2)` an, mit `t` = Abstand geteilt durch
+      Radius, moduliert den Radius je Winkel um `1.0 + 0.08 * sin(winkel * 4.0 + seed_offset)`.
+      `seed_offset` wurde bisher **innerhalb** von `build_hill_mesh()` gewürfelt und danach
+      weggeworfen — jetzt würfelt `setup_hill()` ihn vorher, reicht ihn als dritten Parameter
+      hinein und merkt sich `pos`, `radius`, `peak` **und** `seed_offset` je Hügel in der neuen
+      Liste `hill_terrain_data`. Die neue Funktion `get_hill_height_at(position)` rechnet daraus
+      pro Weltpunkt `t = abstand / (radius * wobble(winkel))` und dann die Kosinus-Formel zurück;
+      überlappen sich zwei Hügel, zählt die größere Höhe, außerhalb ist es 0,0.
+      Angesetzt an den vorgesehenen zwei Stellen — am Ende der Schleife in `update_pets()`
+      (`pet_data.node.position.y = get_hill_height_at(...) + pet_data.height_offset`) und am
+      Ende von `update_walking_npcs()` (ohne Zusatzterm, Passanten-Ursprung liegt an den Füßen).
+      Kein Raycast, wie vorgesehen **schlechter** gewesen wäre: Bäume haben Trimesh-Kollision
+      auf der ganzen Blätterkrone, ein Tier darunter würde in den Wipfel gehoben.
+      **`PET_Y_OFFSETS` blieb unangetastet** — der neue Wert `height_offset` je Tier
+      (`PET_Y_OFFSETS[model_index] * pet_scale`) wird beim Spawnen einmal berechnet und in
+      `update_pets()` auf die Geländehöhe **addiert**, nicht ersetzt (Fallstrick „Tiere
+      schweben über dem Boden" bleibt also gewahrt).
+      Der gefangene Hase (`state == "caught"`) wird weiterhin per `continue` übersprungen und
+      korrigiert seine Höhe nicht selbst — geprüft: `update_hunting_fox()` setzt
+      `prey.node.position = node.position + Vector3(-0.4, 0, -0.4)`, übernimmt also die
+      Fuchsposition komplett inklusive Y, kein Sonderfall nötig.
+      **Ungeprüft im Spiel** (headless nicht sichtbar): Laufen Tiere jetzt sichtbar über die
+      Hügel statt hindurch, und ruckelt an den wabbelnden Hügelrändern etwas? Der `umsetzer`
+      konnte das nur rechnerisch, nicht optisch prüfen.
+      **Merge-Hinweis:** Der Aufgabentext hier stand ohne den „FREIGEGEBEN"-Zusatz aus
+      `docs/playtest-nutzer` — dieser Branch zweigt von `fix/laufhindernisse-trennen` ab, nicht
+      von `docs/playtest-nutzer`. Wer beide zusammenführt, sollte diesen Eintrag danach mit dem
+      dortigen Wortlaut abgleichen.
 - [ ] **Dorf-Umbau: Häuser stehen zu weit von der Straße** — `setup_map_layout()` versetzt
       sie über `offset_house_beside_path()` / `offset_house_away_from()` um **10–15 m** von
       den Wegpunkten weg, damit sie dem Schweinegehege und der Zaunlinie nicht in die Quere
@@ -663,10 +680,14 @@ Nicht anfangen, bevor der Nutzer entschieden hat. Ergebnis gehört nach
       ist ein **Kreis**, deine Position aber eine **Richtung**. Stehst du nördlich der Bude,
       darf das Tier von Süden genauso nah heran — und läuft dabei **durch** die Hütte.
       Bei Hügeln (die mit `radius + 2` als Sperrpunkt eingetragen sind) heißt das: Stehst du
-      oben, folgt dir das Tier im Grundriss **in den Hügel hinein**, weil Tiere ihre Höhe
-      nie anpassen. Letzteres ist auch auf `main` schon so. Kein Rechenfehler, sondern der
-      Preis der Regel — mögliche Auswege wären eine richtungsabhängige Klemmung oder Hügel
+      oben, folgt dir das Tier im Grundriss **in den Hügel hinein**. Kein Rechenfehler, sondern
+      der Preis der Regel — mögliche Auswege wären eine richtungsabhängige Klemmung oder Hügel
       davon auszunehmen.
+      **Teilaspekt seit 2026-09-23 entschärft** (`feature/tiere-gelaendehoehe`): Tiere passen
+      ihre Höhe jetzt an (siehe *Welt und Karte*), das Tier sinkt beim „in den Hügel hinein"
+      also nicht mehr sichtbar in den Berg ein, sondern läuft auf dessen Oberfläche. Die
+      eigentliche Frage bleibt aber offen — es läuft weiterhin geradewegs über die Kuppe statt
+      außen herum, nur eben sichtbar korrekt hoch statt unsichtbar im Berg.
 - [ ] **Soll gehaltenes `F` wiederholt aufheben?** Aus dem Playtest mit dem Kumpel: Jedes
       Stück braucht heute einen neuen Tastendruck. Fürs Aufheben — der häufigsten Aktion des
       Spiels — ist das womöglich zu zäh; für Shop und Tier-Rufen wäre eine Wiederholung
@@ -812,8 +833,12 @@ dringend, nichts davon blockiert etwas.
 **`fix/laufhindernisse-trennen`** (neu am 2026-09-23, zwei Commits, nicht gemergt):
 `occupied_positions` trennt jetzt Platzierungssperre und Laufhindernis, Hügel sind keine
 Laufhindernisse mehr, die Fässer am Shop erstmals doch, und die Shop-Reichweite steht auf
-gemessenen 3,0 statt 7,0. Ungeprüft im Spiel. **Offene Frage dazu:** die Tierhöhe auf
-Hügeln, siehe *Wartet auf Entscheidung*.
+gemessenen 3,0 statt 7,0. Ungeprüft im Spiel.
+
+**`feature/tiere-gelaendehoehe`** (neu am 2026-09-23, auf `fix/laufhindernisse-trennen`
+aufgesetzt, nicht gemergt): Tiere und Passanten folgen jetzt der Hügel-Geländehöhe statt auf
+Spawn-Höhe zu bleiben, siehe *Mittelfristig* → *Welt und Karte*. Ungeprüft im Spiel, ob es
+sich flüssig anfühlt und ob an den wabbelnden Rändern etwas ruckelt.
 
 **`test/passanten`** (PR #1) und **`fix/passanten-movement`** liegen weiter offen, siehe
 *Passanten-Movement*.
