@@ -105,6 +105,30 @@ soll statt vom Spieler selbst ausgeführt. Als Notiz dort vermerkt.
 
 ---
 
+## Passanten-Movement — gebaut, im PR, ungeprüft
+
+Branch `test/passanten`, **Pull Request #1**, fünf Commits, zu GitHub gepusht. Der
+`reviewer` hat den Branch **nicht** gesehen — laut Arbeitsregel 8 müsste er das vor einem
+Merge. Vom Nutzer mehrfach angespielt, die letzten drei Commits stammen direkt aus seinen
+Befunden.
+
+- [~] **Was drin ist:** Passanten weichen Gebäuden aus (`get_building_avoidance_push()`) und
+      einander; am Streckenende wechseln sie auf eine dort anschließende Route statt
+      umzudrehen; die Ankunftstoleranz ist von 0,6 auf 1,2 m hoch und jeder hat einen eigenen
+      seitlichen Spurversatz (0,15–0,6 m), damit sie nicht wie auf Gleisen laufen. Bei
+      frontaler Begegnung wird **seitlich** ausgewichen statt radial zurückgedrückt (±72°-Kegel
+      per Skalarprodukt, immer dieselbe Seite) — die erste Fassung erzeugte sonst einen
+      Kopf-an-Kopf-Deadlock. Auch im Stehen wird beiseitegetreten. Pausen sind seltener
+      (55 %) und unterschiedlich lang (meist 1–4 s, selten 6–14 s).
+- [ ] **Noch offen an diesem Branch:** Deko wie **Fässer** steht in keiner der Listen — ein
+      Passant läuft weiterhin hindurch. Am **Rondell** wird weiter umgedreht, weil der Ring
+      selbst keine `walking_route` ist. Alle acht Zahlen sind Vorschläge, keine Festlegungen.
+- [ ] **Aufräumen vor dem Merge:** Die beiden obersten Commits sitzen nur auf
+      `test/passanten` und nicht auf `fix/passanten-movement`. `test/passanten` ist
+      ursprünglich als Wegwerf-Spielbranch entstanden.
+
+---
+
 ## Jetzt
 
 Vom Nutzer am 2026-09-20 als das Nächste benannt. Von oben nach unten.
@@ -197,6 +221,21 @@ Größere, aber klar umrissene Bausteine. Nichts davon ist dringend, alles ist e
 
 ### Welt und Karte
 
+- [ ] **`occupied_positions` trägt zwei Bedeutungen in einem Wert — das hat an einem Tag
+      zweimal zugeschlagen.** `mark_occupied(pos, radius)` heißt ursprünglich „hier darf keine
+      Deko stehen": ein **Platzierungs**-Abstand, pauschal vergeben, jedes Haus bekommt 6,0
+      unabhängig von seiner Größe. Seit dem Begleittier-Umbau liest
+      `get_building_avoidance_push()` dieselbe Liste als „hier darf **niemand hinlaufen**".
+      Dafür ist der Wert zu groß und nicht gemessen.
+      **Zwei belegte Folgen:** Die Katze läuft außen um den Hügel herum statt darüber, weil
+      Hügel mit `radius + 2.0` in der Liste stehen (im Playtest gesehen, Ursache nachgewiesen).
+      Und ein Passant blieb vor dem Shop stehen, weil sein Wegziel 1,5 m **innerhalb** des
+      Sperrkreises lag — die Wegkraft zog hinein, die Ausweichkraft drückte heraus.
+      Beides ist einzeln geflickt, über den `allowed_pos`-Parameter, der den Radius am Ziel
+      klemmt. **Die Ursache steht weiter.** Sauber wären zwei getrennte Radien: einer fürs
+      Platzieren, einer fürs Laufen — Letzterer gemessen statt pauschal, und Hügel gar nicht
+      erst als Laufhindernis geführt, weil sie begehbar sind und eigene Kollision haben.
+      Das schlägt sonst ein drittes Mal zu.
 - [ ] **Dorf-Umbau: Häuser stehen zu weit von der Straße** — `setup_map_layout()` versetzt
       sie über `offset_house_beside_path()` / `offset_house_away_from()` um **10–15 m** von
       den Wegpunkten weg, damit sie dem Schweinegehege und der Zaunlinie nicht in die Quere

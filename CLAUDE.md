@@ -41,7 +41,7 @@ that.sucks/
 ├── EXPORT/              ← fertige Builds (nicht versioniert)
 └── game/                ← das eigentliche Godot-Projekt
     ├── project.godot
-    ├── scripts/         ← main.gd (~2500 Z.), player.gd, cigarette.gd
+    ├── scripts/         ← main.gd (~3400 Z.), player.gd, cigarette.gd
     ├── scenes/          ← drei absichtlich fast leere Hüllen (s. Konventionen)
     ├── assets/          ← Kenney-Packs (CC0) + einzelne GLB-Modelle
     └── addons/          ← nur noch godot_ai (MCP-Brücke); sky_3d und terrain_3d sind raus
@@ -97,7 +97,7 @@ nicht wegwerfen.
 Ausmessen der GLB-Vertexdaten (Zaunpfosten, Tiergrößen, Modellhöhen). Wer solche Werte
 ändert, misst nach.
 
-**`main.gd` ist groß (~2500 Zeilen) und das ist vorerst okay.** Nicht ungefragt aufteilen.
+**`main.gd` ist groß (~3400 Zeilen) und das ist vorerst okay.** Nicht ungefragt aufteilen.
 
 ## Bekannte Fallstricke
 
