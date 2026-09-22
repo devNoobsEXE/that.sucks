@@ -194,6 +194,20 @@ müssen, plus zufälliger Rotation. Größerer Schritt = sichtbare Lücken.
 Die Modelle haben unterschiedliche Ursprungshöhen; ein Einheitswert hebt alle bis auf
 eines an.
 
+### Nach jedem Headless-Lauf sind zwei Dateien verändert
+Godot schreibt `game/project.godot` und `game/export_presets.cfg` bei **jedem** Start neu —
+auch bei `--headless --quit-after`. Dabei gehen Dinge verloren, die es nicht kennt:
+- Aus `project.godot` verschwindet der Kommentar über `window/stretch/mode` (der Kommentar
+  warnt selbst davor, dass genau das passiert).
+- Aus `export_presets.cfg` verschwindet der Android-Eintrag, wenn keine Android-Vorlagen
+  installiert sind.
+
+Das ist kein Fehler im Projekt, sondern Godots Verhalten. Nach jedem Testlauf deshalb:
+```bash
+git checkout -- game/project.godot game/export_presets.cfg
+```
+Wer das vergisst und `git add -A` benutzt, committet stillschweigend eine Verschlechterung.
+
 ### Das Auflösungs-Dropdown zeigt etwas anderes als eingestellt
 `current_resolution_index` (`main.gd:182`) muss zum `[display]`-Block in `project.godot`
 passen (aktuell 1920×1080).
