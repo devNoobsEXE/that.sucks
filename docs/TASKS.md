@@ -56,6 +56,114 @@ reinen Spiel-Branch, auf dem die drei Code-Branches zusammen lagen.
 offen ist, steht unter *Wartet auf Entscheidung* (Zahlen, die nur im Spiel zu beurteilen
 sind) und unter *Ungeprüft* (Randfälle, die niemand gesehen hat).
 
+## Aus dem Playtest mit dem Kumpel (2026-09-22)
+
+Zweiter Mensch am Steuer, der Nutzer daneben. **Vier Befunde, alle gegen den Code geprüft**
+— die Ursachen unten sind nachgesehen, nicht vermutet. Der Nutzer hat im Gespräch vier
+nächste Schritte benannt, sie sind mit **→ benannt** markiert.
+
+- [ ] **→ benannt: Die Katze läuft außen um den Hügel herum statt darüber.** Für sie wirkt
+      der Hügel wie eine Mauer. **Ursache gefunden, und sie ist selbstgemacht:**
+      `setup_hills()` trägt jeden Hügel mit `mark_occupied(hill_pos, spec.radius + 2.0)` in
+      `occupied_positions` ein (≈ `main.gd:2410`) — derselben Liste, aus der die neue
+      `get_building_avoidance_push()` ihre Hindernisse liest. Die Kraft, die seit dem
+      Begleittier-Umbau verhindert, dass Tiere durch Häuser laufen, schiebt sie damit auch
+      von jedem Hügel weg. **Das ist eine Verschlechterung gegenüber dem Stand davor**, wo
+      Tiere nur Bäumen ausgewichen sind. Der `reviewer` hatte genau das als Nebenwirkung
+      vorhergesagt; der Playtest bestätigt es.
+      Die Liste hat zwei Bedeutungen in einem Wert: „hier darf keine Deko stehen" und „hier
+      darf kein Tier hin". Für Häuser stimmt beides, für Hügel nur das erste. Naheliegend
+      wäre, Hügel von der Ausweichkraft auszunehmen — sie sind begehbar, sie haben eigene
+      Kollision, und Tiere passen ihre Höhe ohnehin nie an.
+- [ ] **→ benannt: Ein Passant läuft durch ein Fass.** Dort fehlt die Kollision. Deko wird
+      über `spawn_model()` gesetzt und taucht nicht in `occupied_positions` auf, die
+      Ausweichkraft kennt das Fass also nicht. **Hinweis:** Auf `fix/passanten-movement`
+      lernen Passanten gerade, Gebäude zu meiden — Deko wie Fässer ist davon **nicht**
+      erfasst. Beides gehört zusammen gedacht.
+- [ ] **→ benannt: Die Wurfhäufigkeit der Passanten soll hoch**, damit dem Spieler der Müll
+      nicht ausgeht. Aktuell ~11 Stück pro Minute bei 50 Grundbestand und einer Obergrenze
+      von `MAX_CIGARETTES = 110`. **Vorsicht bei der Obergrenze:** Ist sie erreicht, wirft
+      niemand mehr — das würde bei erhöhter Frequenz schneller passieren und die
+      Wegwerf-Inszenierung stillstehen lassen.
+- [ ] **→ benannt: Mülleimer-Mechanik einbauen und mit dem Fortschrittssystem verheiraten.**
+      Der Punkt steht schon unter *Mittelfristig* („Mülleimer als Ort, nicht als Automat") —
+      neu ist die Verknüpfung mit dem Fortschritt und die Idee, dass **NPCs den Eimer selbst
+      benutzen**, also weniger wegwerfen, wo einer steht. Braucht ein Mülleimer-Modell,
+      hängt also an der Asset-Freigabe (*Jetzt* Punkt 4, Kenney Furniture Kit, „Trashcan").
+- [ ] **`F` zum Aufheben reagiert nicht aufs Gedrückthalten** — jedes Stück braucht einen
+      neuen Tastendruck. **Ursache:** `handle_interaction()` hängt am Flankenwert
+      `f_just_pressed` (≈ `main.gd:428`), nicht am gehaltenen Zustand. Das ist für Shop und
+      Tier-Rufen genau richtig, fürs Aufheben aber die häufigste Aktion des Spiels.
+      **Entscheidung nötig** (siehe *Wartet auf Entscheidung*): Soll Halten wiederholt
+      aufheben, und wenn ja, mit welchem Abstand?
+- [ ] **Die Shop-Hitbox ist zu groß.** Dass Objekte davor liegen, ist dagegen **Absicht**
+      und ausdrücklich kein Fehler — das hat der Nutzer im Gespräch klargestellt.
+
+**Nicht als Aufgabe aufgenommen, weil schon vorhanden:** der anheuerbare Schlägertrupp
+gegen Müllsünder. Steht unter *Später* Punkt 4 — neu ist nur, dass er **anheuerbar** sein
+soll statt vom Spieler selbst ausgeführt. Als Notiz dort vermerkt.
+
+---
+
+## Aus dem Playtest mit dem Bruder (2026-09-19)
+
+Zwei Leute haben gespielt. Jeder Befund war gegen den Code geprüft und hatte eine
+nachgewiesene Ursache. **Dieser Abschnitt ist ein Protokoll, keine Arbeitsliste** — die
+offenen Punkte stehen inhaltlich weiter unten, hier steht, woher sie kamen und was daraus
+geworden ist. (Beim Umgliedern der Liste am 2026-09-20 waren die Befunde thematisch
+verteilt und ihre Herkunft dabei verlorengegangen; am 2026-09-22 auf Wunsch des Nutzers
+wiederhergestellt.)
+
+- [x] **Passanten laufen durch den Shop und durch alles andere** → **gebaut**, siehe
+      *Passanten-Movement* oben. Sie nutzen jetzt dieselbe Ausweichkraft wie die Tiere.
+- [x] **Alle 17 Passanten pendeln auf einer festen Strecke** → **gebaut**, am Streckenende
+      wechseln sie jetzt auf eine anschließende Route. Ebenfalls im PR.
+- [x] **Kamera sitzt über dem Schädel** → **erledigt und in `main`.** Die Augenhöhe wurde
+      aus den Modelldaten gemessen, `CAMERA_BASE_HEIGHT` fiel von 0,85 auf 0,266. Vom Nutzer
+      im Spiel bestätigt.
+- [x] **Charaktergrößen wirken inkonsistent** → **aufgelöst, es gab gar keinen Unterschied.**
+      Nachgemessen: Spieler, Passanten, Verkäufer und Einsiedler nutzen dieselben Modelle mit
+      derselben Skalierung; die Streuung von 1,34 bis 1,59 m kommt allein von den Frisuren
+      und gilt für alle gleich. Der Eindruck „ich bin viel größer" kam ausschließlich von der
+      Kamera über dem Kopf — mit dem Punkt darüber miterledigt.
+- [ ] **Man rutscht durch Bäume und Häuser** → **offen**, steht unter *Mittelfristig*. Der
+      Nutzer am 2026-09-20: „Das ist jetzt erstmal nebensächlich."
+- [ ] **Pickup- und Levelup-Sound sind synthetisierte Töne** → **offen**, steht als *Jetzt*
+      Punkt 5, zusammengelegt mit Hintergrundmusik und Ambiente. Hängt an der
+      Asset-Beschaffung.
+- [ ] **Hügel-Geometrie wirkt „weird"** → **offen**, steht als *Jetzt* Punkt 6. Inzwischen
+      dreifach gemeldet (Bruder, ein älteres Feedback, der Nutzer selbst am 2026-09-20:
+      „also Gelände quasi grundsätzlich").
+
+Schon vor der Umgliederung abgearbeitet und deshalb nicht mehr einzeln aufgeführt: die zu
+kleine UI auf 4K und der Müll-Ursprung (Müll kommt seither nur noch von den Passanten).
+
+---
+
+## Passanten-Movement — gebaut, im PR, ungeprüft
+
+Branch `test/passanten`, **Pull Request #1**, fünf Commits, zu GitHub gepusht. Der
+`reviewer` hat den Branch **nicht** gesehen — laut Arbeitsregel 8 müsste er das vor einem
+Merge. Vom Nutzer mehrfach angespielt, die letzten drei Commits stammen direkt aus seinen
+Befunden.
+
+- [~] **Was drin ist:** Passanten weichen Gebäuden aus (`get_building_avoidance_push()`) und
+      einander; am Streckenende wechseln sie auf eine dort anschließende Route statt
+      umzudrehen; die Ankunftstoleranz ist von 0,6 auf 1,2 m hoch und jeder hat einen eigenen
+      seitlichen Spurversatz (0,15–0,6 m), damit sie nicht wie auf Gleisen laufen. Bei
+      frontaler Begegnung wird **seitlich** ausgewichen statt radial zurückgedrückt (±72°-Kegel
+      per Skalarprodukt, immer dieselbe Seite) — die erste Fassung erzeugte sonst einen
+      Kopf-an-Kopf-Deadlock. Auch im Stehen wird beiseitegetreten. Pausen sind seltener
+      (55 %) und unterschiedlich lang (meist 1–4 s, selten 6–14 s).
+- [ ] **Noch offen an diesem Branch:** Deko wie **Fässer** steht in keiner der Listen — ein
+      Passant läuft weiterhin hindurch. Am **Rondell** wird weiter umgedreht, weil der Ring
+      selbst keine `walking_route` ist. Alle acht Zahlen sind Vorschläge, keine Festlegungen.
+- [ ] **Aufräumen vor dem Merge:** Die beiden obersten Commits sitzen nur auf
+      `test/passanten` und nicht auf `fix/passanten-movement`. `test/passanten` ist
+      ursprünglich als Wegwerf-Spielbranch entstanden.
+
+---
+
 ## Jetzt
 
 Vom Nutzer am 2026-09-20 als das Nächste benannt. Von oben nach unten.
@@ -148,6 +256,21 @@ Größere, aber klar umrissene Bausteine. Nichts davon ist dringend, alles ist e
 
 ### Welt und Karte
 
+- [ ] **`occupied_positions` trägt zwei Bedeutungen in einem Wert — das hat an einem Tag
+      zweimal zugeschlagen.** `mark_occupied(pos, radius)` heißt ursprünglich „hier darf keine
+      Deko stehen": ein **Platzierungs**-Abstand, pauschal vergeben, jedes Haus bekommt 6,0
+      unabhängig von seiner Größe. Seit dem Begleittier-Umbau liest
+      `get_building_avoidance_push()` dieselbe Liste als „hier darf **niemand hinlaufen**".
+      Dafür ist der Wert zu groß und nicht gemessen.
+      **Zwei belegte Folgen:** Die Katze läuft außen um den Hügel herum statt darüber, weil
+      Hügel mit `radius + 2.0` in der Liste stehen (im Playtest gesehen, Ursache nachgewiesen).
+      Und ein Passant blieb vor dem Shop stehen, weil sein Wegziel 1,5 m **innerhalb** des
+      Sperrkreises lag — die Wegkraft zog hinein, die Ausweichkraft drückte heraus.
+      Beides ist einzeln geflickt, über den `allowed_pos`-Parameter, der den Radius am Ziel
+      klemmt. **Die Ursache steht weiter.** Sauber wären zwei getrennte Radien: einer fürs
+      Platzieren, einer fürs Laufen — Letzterer gemessen statt pauschal, und Hügel gar nicht
+      erst als Laufhindernis geführt, weil sie begehbar sind und eigene Kollision haben.
+      Das schlägt sonst ein drittes Mal zu.
 - [ ] **Dorf-Umbau: Häuser stehen zu weit von der Straße** — `setup_map_layout()` versetzt
       sie über `offset_house_beside_path()` / `offset_house_away_from()` um **10–15 m** von
       den Wegpunkten weg, damit sie dem Schweinegehege und der Zaunlinie nicht in die Quere
@@ -322,6 +445,11 @@ Unterliste**, keiner wird nebenbei erledigt.
 
 ### 4. Umweltverschmutzer verprügeln
 
+> **Nachtrag aus dem Playtest mit dem Kumpel (2026-09-22):** Die Figur soll **anheuerbar**
+> sein — ein Schlägertrupp, den man auf Müllsünder ansetzt, statt selbst zuzuschlagen. Das
+> ändert den Ton spürbar: nicht der Spieler prügelt, er beauftragt. Ob das besser oder
+> schlechter zur Satire passt, ist noch nicht entschieden.
+
 - [ ] **Entschieden am 2026-09-20: kommt, aber als eigener großer Branch mit eigener
       Unterliste.** Vorher stand der Punkt als „geparkt, Ton-Frage" auf der Liste — der
       Nutzer hat den Einwand ausgeräumt: „Das soll ja ein bisschen den Frust loslassen
@@ -382,6 +510,12 @@ Nicht anfangen, bevor der Nutzer entschieden hat. Ergebnis gehört nach
       nie anpassen. Letzteres ist auch auf `main` schon so. Kein Rechenfehler, sondern der
       Preis der Regel — mögliche Auswege wären eine richtungsabhängige Klemmung oder Hügel
       davon auszunehmen.
+- [ ] **Soll gehaltenes `F` wiederholt aufheben?** Aus dem Playtest mit dem Kumpel: Jedes
+      Stück braucht heute einen neuen Tastendruck. Fürs Aufheben — der häufigsten Aktion des
+      Spiels — ist das womöglich zu zäh; für Shop und Tier-Rufen wäre eine Wiederholung
+      dagegen falsch. Wenn ja: mit welchem Abstand zwischen zwei Aufhebevorgängen? Ein zu
+      kurzer Abstand macht aus dem Umbau wieder das automatische Sammeln, das du abgeschafft
+      hast.
 - [ ] **Ist das noch „Anschauen"?** Deine Vorgabe war: „Muss mal gucken, dass man die auch
       wirklich anschauen muss." Der `reviewer` sagt dazu klar **nein** — der Test verlangt
       jetzt „in die ungefähre Richtung gedreht stehen", die Kopfneigung geht mathematisch

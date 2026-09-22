@@ -41,7 +41,7 @@ that.sucks/
 ├── EXPORT/              ← fertige Builds (nicht versioniert)
 └── game/                ← das eigentliche Godot-Projekt
     ├── project.godot
-    ├── scripts/         ← main.gd (~2500 Z.), player.gd, cigarette.gd
+    ├── scripts/         ← main.gd (~3400 Z.), player.gd, cigarette.gd
     ├── scenes/          ← drei absichtlich fast leere Hüllen (s. Konventionen)
     ├── assets/          ← Kenney-Packs (CC0) + einzelne GLB-Modelle
     └── addons/          ← nur noch godot_ai (MCP-Brücke); sky_3d und terrain_3d sind raus
@@ -97,7 +97,7 @@ nicht wegwerfen.
 Ausmessen der GLB-Vertexdaten (Zaunpfosten, Tiergrößen, Modellhöhen). Wer solche Werte
 ändert, misst nach.
 
-**`main.gd` ist groß (~2500 Zeilen) und das ist vorerst okay.** Nicht ungefragt aufteilen.
+**`main.gd` ist groß (~3400 Zeilen) und das ist vorerst okay.** Nicht ungefragt aufteilen.
 
 ## Bekannte Fallstricke
 
@@ -193,6 +193,20 @@ müssen, plus zufälliger Rotation. Größerer Schritt = sichtbare Lücken.
 `PET_Y_OFFSETS` ist bewusst ein Wert **pro Tierart** (`main.gd:62`), kein gemeinsamer.
 Die Modelle haben unterschiedliche Ursprungshöhen; ein Einheitswert hebt alle bis auf
 eines an.
+
+### Nach jedem Headless-Lauf sind zwei Dateien verändert
+Godot schreibt `game/project.godot` und `game/export_presets.cfg` bei **jedem** Start neu —
+auch bei `--headless --quit-after`. Dabei gehen Dinge verloren, die es nicht kennt:
+- Aus `project.godot` verschwindet der Kommentar über `window/stretch/mode` (der Kommentar
+  warnt selbst davor, dass genau das passiert).
+- Aus `export_presets.cfg` verschwindet der Android-Eintrag, wenn keine Android-Vorlagen
+  installiert sind.
+
+Das ist kein Fehler im Projekt, sondern Godots Verhalten. Nach jedem Testlauf deshalb:
+```bash
+git checkout -- game/project.godot game/export_presets.cfg
+```
+Wer das vergisst und `git add -A` benutzt, committet stillschweigend eine Verschlechterung.
 
 ### Das Auflösungs-Dropdown zeigt etwas anderes als eingestellt
 `current_resolution_index` (`main.gd:182`) muss zum `[display]`-Block in `project.godot`
