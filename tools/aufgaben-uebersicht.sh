@@ -47,11 +47,14 @@ BRANCHES="$(
   done | base64 -w0
 )"
 
-# Verlauf als ASCII-Graph. Das Trennzeichen ist U+00A7, weil der Graph selbst aus |/\* _
-# besteht - jedes davon kaeme in der Ausgabe auch als echtes Zeichen vor.
+# Verlauf als rohe Commit-Liste MIT Elternschaft (%P) - die Seite zeichnet den Graphen daraus
+# selbst als SVG. Bewusst NICHT git log --graph: Dessen ASCII-Spalte laesst sich nicht in
+# Linien uebersetzen, ohne sie vorher wieder zu zerlegen. Mit Hash und Eltern liegt der echte
+# Graph vor, und die Spurverteilung passiert dort, wo auch gezeichnet wird.
+# Trennzeichen U+00A7, weil Commit-Betreffs alles andere enthalten koennen.
 VERLAUF="$(
-  git -C "$WURZEL" log --graph --all --date=short -n 250 \
-    --pretty=format:'§%h§%ad§%d§%an§%s' 2>/dev/null | base64 -w0
+  git -C "$WURZEL" log --all --date=short --date-order -n 160 \
+    --pretty=format:'%H§%h§%P§%ad§%D§%an§%s' 2>/dev/null | base64 -w0
 )"
 
 awk -v daten="$DATEN" -v stand="$STAND" -v branches="$BRANCHES" -v verlauf="$VERLAUF" '

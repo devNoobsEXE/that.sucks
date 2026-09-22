@@ -118,16 +118,19 @@
                    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
   .graph { background: var(--bg2); border: 1px solid var(--linie); border-radius: 10px;
-           padding: 14px 4px 14px 14px; overflow-x: auto; }
-  .graph table { border-collapse: collapse; font: 12.5px/1.75 ui-monospace, Consolas, monospace; }
-  .graph td { padding: 0 8px 0 0; vertical-align: top; white-space: pre; }
-  .g-linien { color: var(--akzent); }
-  .g-hash { color: var(--fg3); }
-  .g-datum { color: var(--fg3); }
-  .g-ref { color: var(--fertig); font-weight: 600; }
-  .g-autor { color: var(--fg3); }
-  .g-betreff { white-space: normal; color: var(--fg); }
-  .g-merge .g-betreff { color: var(--fg2); }
+           padding: 10px 6px; overflow-x: auto; }
+  .graph svg { display: block; }
+  .graph .zeile-flaeche { fill: transparent; }
+  .graph .zeile-flaeche:hover { fill: var(--bg3); }
+  .g-hash { fill: var(--fg3); font: 11.5px ui-monospace, Consolas, monospace; }
+  .g-datum { fill: var(--fg3); font: 11.5px ui-monospace, Consolas, monospace; }
+  .g-autor { fill: var(--fg3); font: 11.5px "Segoe UI", system-ui, sans-serif; }
+  .g-betreff { fill: var(--fg); font: 12.5px "Segoe UI", system-ui, sans-serif; }
+  .g-merge .g-betreff { fill: var(--fg2); }
+  .g-refkasten { fill: var(--fertig); fill-opacity: .16; stroke: var(--fertig); stroke-opacity: .55; }
+  .g-reftext { fill: var(--fertig); font: 600 11px ui-monospace, Consolas, monospace; }
+  .g-kante { fill: none; stroke-width: 2; stroke-linecap: round; }
+  .g-punkt { stroke: var(--bg2); stroke-width: 2.5; }
   .hinweis { color: var(--fg2); font-size: 13px; margin: 14px 0 0; }
 </style>
 </head>
@@ -365,36 +368,125 @@ function zweigeZeichnen() {
   }).join("");
 }
 
-// Der Graph kommt fertig gezeichnet aus git log --graph. Die Spalte davor bleibt wie sie ist -
-// jeder Versuch, sie selbst zu malen, waere ein zweiter Graph-Algorithmus.
+// ---- Verlauf als Liniennetz ------------------------------------------------------------
+// Gezeichnet wird aus Hash + Elternschaft, nicht aus der ASCII-Spalte von git log --graph:
+// Die müsste man erst wieder zerlegen, um daraus Linien zu machen. Mit %H und %P liegt der
+// echte Graph vor, und die Spurverteilung passiert dort, wo auch gezeichnet wird.
+const ZEILE_H = 30, SPUR_B = 18, RAND_L = 16, KURVE = 14;
+const SPURFARBEN = ["#8b7cf0", "#4aa3f0", "#4cc38a", "#f0a03c", "#f05c5c", "#3fbfbf", "#c77dd6", "#8fbf3f"];
+
+function verlaufLesen(text) {
+  return text.split("\n").filter(z => z.trim() !== "").map(z => {
+    const t = z.split("§");
+    return {
+      voll: t[0], kurz: t[1],
+      eltern: (t[2] || "").trim().split(/\s+/).filter(Boolean),
+      datum: t[3] || "", refs: (t[4] || "").trim(), autor: t[5] || "",
+      betreff: t.slice(6).join("§"),
+    };
+  });
+}
+
+// Jede Spur merkt sich, auf welchen Commit sie als Nächstes wartet. Trifft ein Commit ein,
+// übernimmt er die wartende Spur; warten mehrere auf ihn, laufen sie hier zusammen - genau
+// das sind im Bild die zusammenlaufenden Linien.
+function spurenVerteilen(commits) {
+  const zeileVon = new Map(commits.map((c, i) => [c.voll, i]));
+  const spuren = [];
+  const belegen = hash => {
+    let i = spuren.indexOf(hash);
+    if (i >= 0) return i;
+    i = spuren.indexOf(null);
+    if (i < 0) { i = spuren.length; spuren.push(null); }
+    spuren[i] = hash;
+    return i;
+  };
+  return commits.map((c, zeile) => {
+    const spur = belegen(c.voll);
+    const zulaufend = [];
+    spuren.forEach((h, i) => { if (h === c.voll && i !== spur) { zulaufend.push(i); spuren[i] = null; } });
+    spuren[spur] = null;
+    const kanten = c.eltern.map((p, k) => {
+      // Der erste Elternteil erbt die Spur des Kindes - so bleibt ein Strang gerade.
+      const ziel = (k === 0 && spuren.indexOf(p) < 0) ? (spuren[spur] = p, spur) : belegen(p);
+      return { spur: ziel, zeile: zeileVon.has(p) ? zeileVon.get(p) : null };
+    });
+    return Object.assign({}, c, { zeile, spur, zulaufend, kanten, breite: spuren.length });
+  });
+}
+
+function xVon(spur) { return RAND_L + spur * SPUR_B; }
+function yVon(zeile) { return 16 + zeile * ZEILE_H; }
+function farbe(spur) { return SPURFARBEN[spur % SPURFARBEN.length]; }
+
+// Senkrecht, solange die Spur dieselbe bleibt; sonst erst gerade, dann eine Kurve auf die
+// Nachbarspur und wieder gerade - das ergibt die weichen Weichen statt eines Zickzacks.
+function kantePfad(x1, y1, x2, y2) {
+  if (x1 === x2) return "M" + x1 + " " + y1 + " L" + x2 + " " + y2;
+  const yk = Math.min(y1 + KURVE, y2 - KURVE * 0.4);
+  return "M" + x1 + " " + y1 + " L" + x1 + " " + (yk - KURVE) +
+         " C" + x1 + " " + yk + " " + x2 + " " + (yk - KURVE * 0.2) + " " + x2 + " " + (yk + KURVE * 0.6) +
+         " L" + x2 + " " + y2;
+}
+
 function verlaufZeichnen() {
   const ziel = document.getElementById("graph");
-  const zeilen = verlaufText.split("\n");
-  if (zeilen.length < 2) { ziel.innerHTML = '<p class="hinweis">Kein Verlauf verfügbar.</p>'; return; }
-  let html = "<table>";
-  for (const zeile of zeilen) {
-    const teile = zeile.split("§");
-    if (teile.length < 5) {
-      // Reine Graph-Zeile ohne Commit (die Striche zwischen zwei Knoten).
-      html += '<tr><td class="g-linien">' + entschaerfen(zeile) + "</td><td colspan='4'></td></tr>";
-      continue;
+  const roh = verlaufLesen(verlaufText);
+  if (!roh.length) { ziel.innerHTML = '<p class="hinweis">Kein Verlauf verfügbar.</p>'; return; }
+  const knoten = spurenVerteilen(roh);
+  const maxSpur = knoten.reduce((m, k) => Math.max(m, k.spur, ...k.kanten.map(e => e.spur)), 0);
+  const graphB = xVon(maxSpur) + 18;
+  const hoehe = yVon(knoten.length - 1) + 22;
+  const breite = graphB + 700;
+
+  const teile = [];
+  // Erst alle Linien, dann alle Punkte - sonst überdecken spätere Linien frühere Knoten.
+  for (const k of knoten) {
+    for (const e of k.kanten) {
+      if (e.zeile === null) continue;
+      teile.push('<path class="g-kante" stroke="' + farbe(e.spur) +
+        '" d="' + kantePfad(xVon(k.spur), yVon(k.zeile), xVon(e.spur), yVon(e.zeile)) + '"/>');
     }
-    const graph = teile[0], hash = teile[1], datum = teile[2], refs = teile[3];
-    const rest = teile.slice(4);
-    const autor = rest.shift() || "";
-    const betreff = rest.join("§");
-    const istMerge = /^Merge /.test(betreff);
-    html += '<tr class="' + (istMerge ? "g-merge" : "") + '">' +
-      '<td class="g-linien">' + entschaerfen(graph) + "</td>" +
-      '<td class="g-hash">' + entschaerfen(hash) + "</td>" +
-      '<td class="g-datum">' + entschaerfen(datum) + "</td>" +
-      '<td class="g-autor">' + entschaerfen(autor.split(" ")[0]) + "</td>" +
-      '<td class="g-betreff">' +
-        (refs.trim() ? '<span class="g-ref">' + entschaerfen(refs.trim()) + "</span> " : "") +
-        entschaerfen(betreff) + "</td></tr>";
   }
-  ziel.innerHTML = html + "</table>";
+  for (const k of knoten) {
+    const x = xVon(k.spur), y = yVon(k.zeile);
+    const istMerge = k.eltern.length > 1;
+    teile.push('<g class="' + (istMerge ? "g-merge" : "") + '">');
+    teile.push('<rect class="zeile-flaeche" x="0" y="' + (y - ZEILE_H / 2) + '" width="' + breite +
+               '" height="' + ZEILE_H + '"><title>' + entschaerfen(k.kurz + " · " + k.betreff) + "</title></rect>");
+    teile.push('<circle class="g-punkt" cx="' + x + '" cy="' + y + '" r="' + (istMerge ? 4 : 5.5) +
+               '" fill="' + (istMerge ? "var(--bg2)" : farbe(k.spur)) +
+               '" stroke="' + (istMerge ? farbe(k.spur) : "var(--bg2)") + '"/>');
+    let tx = graphB;
+    teile.push('<text class="g-hash" x="' + tx + '" y="' + (y + 4) + '">' + entschaerfen(k.kurz) + "</text>");
+    tx += 62;
+    teile.push('<text class="g-datum" x="' + tx + '" y="' + (y + 4) + '">' + entschaerfen(k.datum) + "</text>");
+    tx += 76;
+    teile.push('<text class="g-autor" x="' + tx + '" y="' + (y + 4) + '">' +
+               entschaerfen((k.autor || "").split(" ")[0]) + "</text>");
+    tx += 86;
+    if (k.refs) {
+      for (const ref of k.refs.split(",").map(r => r.trim()).filter(Boolean)) {
+        const w = ref.length * 6.6 + 12;
+        teile.push('<rect class="g-refkasten" x="' + tx + '" y="' + (y - 9) + '" width="' + w +
+                   '" height="17" rx="5"/>');
+        teile.push('<text class="g-reftext" x="' + (tx + 6) + '" y="' + (y + 3.5) + '">' +
+                   entschaerfen(ref) + "</text>");
+        tx += w + 6;
+      }
+    }
+    const platz = Math.max(20, breite - tx - 10);
+    teile.push('<text class="g-betreff" x="' + tx + '" y="' + (y + 4) + '" textLength="' +
+               (k.betreff.length * 6.7 > platz ? platz : "") + '" lengthAdjust="spacingAndGlyphs">' +
+               entschaerfen(kuerzen(k.betreff, Math.floor(platz / 6.7))) + "</text>");
+    teile.push("</g>");
+  }
+  ziel.innerHTML = '<svg width="' + breite + '" height="' + hoehe +
+    '" viewBox="0 0 ' + breite + " " + hoehe + '" xmlns="http://www.w3.org/2000/svg">' +
+    teile.join("") + "</svg>";
 }
+
+function kuerzen(s, n) { return s.length > n ? s.slice(0, Math.max(3, n - 1)) + "…" : s; }
 document.getElementById("suche").oninput = ev => { suche = ev.target.value.toLowerCase().trim(); zeichnen(); };
 document.getElementById("allesAuf").onclick = ev => {
   const auf = ev.target.textContent.indexOf("Alles auf") === 0;
