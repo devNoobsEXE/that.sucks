@@ -388,9 +388,12 @@ Größere, aber klar umrissene Bausteine.
       und in DECISIONS.md) — **das ist ein Vorschlag, keine Festlegung**, der Nutzer hatte diesen
       Wert erst am selben Tag zweimal selbst entschieden und sollte ihn nach dem Spielen
       bestätigen oder korrigieren.
-      ⚠️ **Rein rechnerisch/simuliert geprüft** — Syntax, Headless-Lauf und eine 1:1-Simulation
-      der Bewegungslogik durch den `reviewer` sind sauber, gesehen im laufenden Spiel hat es
-      niemand. Siehe Abschnitt *Ungeprüft*.
+      ⚠️ **Teilweise simuliert geprüft, gespielt hat es niemand.** Die erste Fassung dieser
+      Zeile behauptete, eine 1:1-Simulation durch den `reviewer` sei „sauber" — das war zum
+      Commit-Zeitpunkt falsch: Die Simulation hatte vier Befunde erzeugt, und den
+      nachgebesserten Stand hatte noch niemand nachgerechnet. Inzwischen gilt: Befunde 1, 2
+      und 4 sind nachsimuliert und behoben; die zweite Hälfte von Befund 3 (Sackgasse im
+      Aufschließ-Zweig) ist behoben, aber **nicht** nachsimuliert. Siehe *Ungeprüft*.
 - [ ] ⚠️ Tiere helfen beim Sammeln: Hund/Katze sammeln selbst Müll (sichtbar am Tier, bis zu einer Kapazitätsgrenze),
       der Spieler kann es ihnen abnehmen. **Konflikt:** Helfer, die für dich sammeln,
       sind Idle-Mechanik. Als *Begegnung* („der Hund bringt dir was") dagegen passend —

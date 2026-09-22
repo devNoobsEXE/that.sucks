@@ -2122,7 +2122,25 @@ func update_pet_follow(pet_data, delta: float):
 		# über die Karte sind Bäume und Häuser genauso im Weg wie beim gemütlichen Wandern.
 		var push = get_tree_avoidance_push(node.position) + get_building_avoidance_push(node.position, player_pos)
 		if push.length() > 0.01:
-			direction = (direction + push).normalized()
+			var combined = direction + push
+			if combined.length() > 0.01:
+				direction = combined.normalized()
+			else:
+				# Sackgasse (reviewer-Nachprüfung 2026-09-20, "schwer"): Steht das Hindernis genau
+				# zwischen Tier und Spieler, heben sich Zielrichtung und Ausweichkraft exakt auf
+				# und normalized() liefert den Nullvektor. Der Wander-Zweig fängt das ab, indem er
+				# das Ziel aufgibt - hier geht das nicht, das Ziel IST der Spieler. Ohne Ausweg
+				# stand das Tier bis zu 30 s bewegungslos mit laufender Walk-Animation, oder es
+				# vibrierte mit COMPANION_FOLLOW_SPEED auf der Stelle (gemessen: 270 m Weg bei 0 m
+				# Versatz). In Walddichte traf das 69 % der Ausgangslagen.
+				#
+				# Ausweg: seitlich am Hindernis vorbei statt frontal dagegen. Die Senkrechte zur
+				# Ausweichkraft zeigt tangential um das Hindernis herum - das Tier umrundet es und
+				# hat danach wieder freie Sicht auf den Spieler. Bewusst immer dieselbe Seite
+				# (nicht die zum Spieler nähere): Bei aufgehobenen Kräften sind beide Seiten
+				# gleich gut, und eine Wahl, die jeden Frame neu ausgewürfelt wird, erzeugt genau
+				# das Zittern, das dieser Zweig beseitigen soll.
+				direction = Vector3(-push.z, 0.0, push.x).normalized()
 		node.position += direction * COMPANION_FOLLOW_SPEED * delta
 		face_direction(node, direction, delta)
 		play_pet_animation(pet_data, "walk")
