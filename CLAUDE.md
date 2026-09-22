@@ -224,9 +224,23 @@ Wege bestehen aus einzelnen Dirt-Patch-Kacheln, die sich zu etwa 55 % **überlap
 müssen, plus zufälliger Rotation. Größerer Schritt = sichtbare Lücken.
 
 ### Tiere schweben über dem Boden
-`PET_Y_OFFSETS` ist bewusst ein Wert **pro Tierart** (`main.gd:62`), kein gemeinsamer.
-Die Modelle haben unterschiedliche Ursprungshöhen; ein Einheitswert hebt alle bis auf
-eines an.
+`PET_Y_OFFSETS` ist ein Wert **pro Tierart**, kein gemeinsamer — und steht seit dem
+2026-09-23 **überall auf 0.0**. Nachgemessen: Alle sechs Tiermodelle beginnen in der Ruhepose
+bei Y = 0, und über die vollen `idle`- und `walk`-Zyklen abgetastet liegt ihr tiefster Punkt
+bei −0,0365 — beim Reh exakt wie beim Hund. Kein Modell braucht derzeit einen Versatz.
+Die Liste bleibt trotzdem eine Liste: Die Modelle kommen aus verschiedenen Packs, das nächste
+kann anders gebaut sein.
+
+**Der eigentliche Fallstrick ist inzwischen ein anderer.** An dieser Stelle stand **zweimal**
+eine Zahl, die als „nachgemessen" bezeichnet war und es nicht war: erst ein gemeinsamer Wert,
+der fünf Tiere unnötig anhob, danach 0.30 fürs Reh mit der Begründung, sein Ursprung liege bei
+Y = −0.30 — den hat das Modell nicht. Beide Male fiel es erst im Spiel auf („Hasen schweben",
+„die Rehe sind zu hoch"), nie beim Lesen des Codes, weil die Begründung ja plausibel dastand.
+
+Wer hier misst: Die Tiermodelle haben **keine Skelette**, sie werden über Node-Transforms
+animiert. `mesh.get_aabb()` allein genügt deshalb nicht — die Transform-Kette muss mitgerechnet
+werden, und die Ruhepose allein reicht auch nicht: erst das Abtasten über den ganzen
+Animationszyklus zeigt, wie tief ein Bein wirklich kommt.
 
 ### Nach jedem Headless-Lauf sind zwei Dateien verändert
 Godot schreibt `game/project.godot` und `game/export_presets.cfg` bei **jedem** Start neu —

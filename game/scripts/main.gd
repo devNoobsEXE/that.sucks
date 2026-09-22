@@ -60,11 +60,23 @@ const PET_MODELS = [
 # insgesamt großzügig bemessen, damit sie neben den großen Bäumen/Häusern nicht untergehen.
 # Reihenfolge passend zu PET_MODELS: dog, cat, fox, bunny, deer, pig
 const PET_SCALES = [0.56, 0.32, 0.41, 0.21, 0.71, 0.50]
-# Per Video-Feedback bestätigt (Hasen "schweben") und nachgemessen: NUR das Reh-Modell
-# beginnt tatsächlich bei Y=-0.30 (Beinspielraum fürs Animieren). Hund/Katze/Fuchs/Hase/
-# Schwein starten alle schon bei Y=0 - der bisherige EINE gemeinsame Wert hat sie fälschlich
-# angehoben. Reihenfolge passend zu PET_MODELS: dog, cat, fox, bunny, deer, pig
-const PET_Y_OFFSETS = [0.0, 0.0, 0.0, 0.0, 0.30, 0.0]
+# Y-Versatz je Tierart, in MODELL-Einheiten (wird beim Spawnen mit pet_scale multipliziert).
+# Reihenfolge passend zu PET_MODELS: dog, cat, fox, bunny, deer, pig.
+# Aktuell braucht KEINS der sechs Modelle einen Versatz. Es bleibt trotzdem ein Array und kein
+# einzelner Wert: Die Modelle kommen aus verschiedenen Packs, das nächste kann anders gebaut
+# sein - und genau dafür ist die Liste da.
+#
+# Korrigiert am 2026-09-23 (Playtest: "die Rehe sind zu hoch"). Hier stand für das Reh 0.30,
+# begründet mit: "NUR das Reh-Modell beginnt tatsächlich bei Y=-0.30 (Beinspielraum fürs
+# Animieren)". Nachgemessen stimmt das nicht:
+#   - Ruhepose: Das Reh beginnt bei Y=0.0000, genau wie Hund/Katze/Fuchs/Hase/Schwein.
+#   - Über die vollen idle- und walk-Zyklen in 21 Schritten abgetastet liegt der tiefste Punkt
+#     des Rehs bei -0.0365 - exakt derselbe Wert wie beim Hund. Kein Sonderfall, nirgends.
+# Die 0.30 haben das Reh also um 0.30 x 0.71 = 0,213 m angehoben, bei 1,415 m Gesamthöhe rund
+# 15 % seiner selbst. Genau das war im Spiel zu sehen.
+# Die Modelle haben keine Skelette - sie werden über Node-Transforms animiert. Wer hier
+# nachmisst, muss deshalb die Transform-Kette mitrechnen, nicht nur mesh.get_aabb() lesen.
+const PET_Y_OFFSETS = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
 # Doppelte Rolle (Nutzer, 2026-09-20: "Die müssen ja nur in meiner Range sein"): Rufweite für
 # find_nearby_pet() (F drücken) UND Radius, in dem ein gerufenes Tier frei um den Spieler
 # herumstreifen darf, statt stur hinterherzulaufen - siehe update_pet_follow().
