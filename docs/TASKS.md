@@ -25,6 +25,12 @@ gesamte Liste durchgegangen ist. Wörtliche Zitate unten sind seine.
 Gebaut, auf eigenen Branches, **noch nicht gemergt**. Merges gibt ausschließlich der
 Nutzer frei (Arbeitsregel 2), davor läuft der `reviewer`.
 
+> **Playtest vom 2026-09-22:** Der Nutzer hat alle drei Branches zusammen auf
+> `test/alles-zusammen` gespielt (reiner Spiel-Branch, nicht zum Mergen — die drei
+> Einzelbranches bleiben maßgeblich). **Drei von vier Punkten sind im Spiel bestätigt:**
+> manuelles Aufheben klappt, Kamerahöhe passt, Begleittier-Umherstreifen klappt.
+> Offen geblieben ist nur, ob sich Ducken noch nach Ducken anfühlt.
+
 - [~] **Begleittiere streifen frei im Radius mit** (`feature/begleittier-frei-umherstreifen`,
       drei Commits) — **nachgebessert, nachgeprüft: drei von vier Befunden belegt behoben,
       der vierte nur halb. Geht noch eine Runde.**
@@ -569,28 +575,20 @@ Gebaut, aber im laufenden Spiel noch nicht angesehen. Der `playtest`-Agent arbei
 Liste ab. **Am 2026-09-20 deutlich geschrumpft:** Der Nutzer hatte den Großteil längst
 gespielt, es war nur nie hier eingetragen.
 
-- [ ] **Begleittiere streifen frei statt zu folgen** (`feature/begleittier-frei-umherstreifen`)
-      — **erst ansehen, wenn die vier Reviewer-Befunde behoben sind**, vorher sieht man nur
-      das Pendeln. Danach gezielt: Wirkt das Rumstreifen natürlich, oder bleibt der Hund
-      doch eigenartig oft direkt neben einem stehen? Schließt das Tier nach dem Sprengen des
-      Radius zügig genug auf? Fühlt sich `COMPANION_FOLLOW_SPEED` richtig an? Läuft ein
-      Begleittier sichtbar in ein Haus, den Shop, den Teich oder das Gehege?
-      *(Die Frage nach der Idle-Animation stand hier ebenfalls — sie ist am Schreibtisch
-      entschieden worden und gehörte nie auf die Spielerliste. Befund 3 des `reviewer`.)*
-- [ ] **Kamerahöhe** (`fix/kamera-augenhoehe`) — **der wichtigste Punkt auf dieser Liste**,
-      weil die Absenkung 58 cm beträgt und die ganze Welt danach anders wirkt. Gezielt:
-      Sitzt man jetzt auf Augenhöhe mit den Passanten, oder schaut man ihnen plötzlich auf
-      die Brust? Wirkt die Welt zu groß? Sieht man in Ego-Sicht Teile des eigenen Kopfes
-      (Cull-Mask)? Und vor allem: **Fühlt sich Ducken noch nach Ducken an**, wo der Blick nur
-      noch halb so weit sinkt wie vorher? Hilft die tiefere Kamera beim Müllaufheben, oder
-      schaut man dem Boden jetzt zu nah entgegen?
-- [ ] **Manuelles Aufheben** (`feature/manuelles-aufheben`) — gezielt ansehen: Fühlt sich
-      Aufheben gut an oder nach Arbeit? Ist der 70°-Kegel zu eng — muss man den Blick
-      unnatürlich weit senken, weil der Müll am Boden liegt? Reicht Reichweite 2,0, oder
-      steht man ständig daneben und trifft nicht? Kommt man versehentlich ans Tier statt an
-      die Kippe, und kommt man am Shop noch an den Verkäufer, wenn dort Müll liegt? Bricht
-      der Beschreibungstext des Ladungsballons im schmalen Shop-Panel sauber um (Labels
-      brechen dort nicht um, der Text wurde deshalb bewusst kurz gehalten)?
+- [ ] **Läuft ein Begleittier sichtbar in ein Haus, den Shop, den Teich oder das Gehege?**
+      Das Umherstreifen selbst ist am 2026-09-22 im Spiel bestätigt. Offen bleibt nur die
+      Kehrseite der Klemmregel — rechnerisch ist klar, dass es in Spielernähe passieren
+      *kann* (siehe *Wartet auf Entscheidung*); ob man es sieht, ist eine andere Frage.
+- [ ] **Fühlt sich Ducken noch nach Ducken an?** Der einzige Punkt der Kamera-Aufgabe, den
+      der Playtest vom 2026-09-22 **nicht** beantwortet hat. Der Blick sinkt beim Ducken nur
+      noch 17 cm statt 35 cm, während die Kapsel weiter um 50 cm schrumpft. Ducken zahlt
+      laut GDD aufs Anschleichen an Tiere ein — wenn der Blick kaum noch sinkt, fehlt ihm
+      das Gefühl.
+- [ ] **Die Randfälle am Aufheben** — das Aufheben selbst ist am 2026-09-22 im Spiel
+      bestätigt. Offen: Kommt man am Shop noch an den Verkäufer, wenn dort Müll liegt?
+      Bricht der Beschreibungstext des Ladungsballons im schmalen Shop-Panel sauber um
+      (Labels brechen dort nicht um, der Text wurde deshalb kurz gehalten)? Sitzt der auf
+      zwei Zeilen vergrößerte Hinweiskasten sauber, auch bei 200 % UI-Größe?
 - [ ] **UI bei 200 %** — die Aufklapplisten (Auflösung, UI-Größe) bei 200 % UI-Größe:
       erscheinen sie an der richtigen Stelle und in der richtigen Größe? Eingebettete Popups
       sind in Godot bei aktivem Content-Scaling eine bekannte Schwachstelle und headless
@@ -614,6 +612,27 @@ UI-Skalierung, Sprung und Grundtempo, Wegwerf-Inszenierung (funktioniert, siehe
 *Mittelfristig*), Müllursprung bei den Passanten, Hügel-Kollision (man läuft sauber
 darüber), Fuchs-jagt-Hase (funktioniert, zwei Nachbesserungen unter *Mittelfristig*).
 Rehe wurden geprüft und sind **nicht** in Ordnung — eigener Eintrag unter *Mittelfristig*.
+
+---
+
+## Anmerkungen
+
+Beobachtungen, die keine Aufgabe sind — noch nicht, vielleicht nie. Nichts davon ist
+dringend, nichts davon blockiert etwas.
+
+- **Die Ego-Kamera sitzt möglicherweise etwas zu niedrig.** Aus dem Playtest vom
+  2026-09-22: „Kamera ist evtl. etwas zu niedrig." Der Nutzer hat die Aufgabe im selben
+  Zug ausdrücklich als **gelöst** eingestuft — das hier ist eine Anmerkung für später,
+  kein offener Punkt.
+  Zum Nachschlagen, falls es je angefasst wird: `CAMERA_BASE_HEIGHT` steht auf **0,266**,
+  hergeleitet aus der gemessenen Augenposition der Modelle (0,4832 Modell-Einheiten ×
+  `CHARACTER_SCALE`, minus Spielerursprung 0,7). Die Zahl ist also **nicht geschätzt** —
+  wer sie anhebt, weicht bewusst von der Messung ab und sollte dazuschreiben, warum. Eine
+  mögliche Erklärung fürs Gefühl: Die Figuren sind nur ~1,4 m groß, die Augen liegen bei
+  69 % der Körperhöhe (beim Menschen sind es ~93 %) — die Modelle haben sehr große Köpfe.
+- **`THIRD_PERSON_HEIGHT` ist bei 1,3 geblieben.** Die `V`-Sicht schaut der 1,4 m großen
+  Figur damit praktisch auf den Scheitel. War nicht Teil der Kamera-Aufgabe und ist nie
+  bemängelt worden — fällt nur auf, wenn man beide Ansichten direkt vergleicht.
 
 ---
 
