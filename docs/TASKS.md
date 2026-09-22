@@ -62,24 +62,28 @@ Zweiter Mensch am Steuer, der Nutzer daneben. **Vier Befunde, alle gegen den Cod
 — die Ursachen unten sind nachgesehen, nicht vermutet. Der Nutzer hat im Gespräch vier
 nächste Schritte benannt, sie sind mit **→ benannt** markiert.
 
-- [ ] **→ benannt: Die Katze läuft außen um den Hügel herum statt darüber.** Für sie wirkt
-      der Hügel wie eine Mauer. **Ursache gefunden, und sie ist selbstgemacht:**
-      `setup_hills()` trägt jeden Hügel mit `mark_occupied(hill_pos, spec.radius + 2.0)` in
-      `occupied_positions` ein (≈ `main.gd:2410`) — derselben Liste, aus der die neue
-      `get_building_avoidance_push()` ihre Hindernisse liest. Die Kraft, die seit dem
-      Begleittier-Umbau verhindert, dass Tiere durch Häuser laufen, schiebt sie damit auch
-      von jedem Hügel weg. **Das ist eine Verschlechterung gegenüber dem Stand davor**, wo
-      Tiere nur Bäumen ausgewichen sind. Der `reviewer` hatte genau das als Nebenwirkung
-      vorhergesagt; der Playtest bestätigt es.
-      Die Liste hat zwei Bedeutungen in einem Wert: „hier darf keine Deko stehen" und „hier
-      darf kein Tier hin". Für Häuser stimmt beides, für Hügel nur das erste. Naheliegend
-      wäre, Hügel von der Ausweichkraft auszunehmen — sie sind begehbar, sie haben eigene
-      Kollision, und Tiere passen ihre Höhe ohnehin nie an.
-- [ ] **→ benannt: Ein Passant läuft durch ein Fass.** Dort fehlt die Kollision. Deko wird
-      über `spawn_model()` gesetzt und taucht nicht in `occupied_positions` auf, die
-      Ausweichkraft kennt das Fass also nicht. **Hinweis:** Auf `fix/passanten-movement`
-      lernen Passanten gerade, Gebäude zu meiden — Deko wie Fässer ist davon **nicht**
-      erfasst. Beides gehört zusammen gedacht.
+- [x] **→ benannt: Die Katze läuft außen um den Hügel herum statt darüber.** Für sie wirkt
+      der Hügel wie eine Mauer. **Ursache gefunden, und sie war selbstgemacht:**
+      `setup_hills()` trug jeden Hügel mit `mark_occupied(hill_pos, spec.radius + 2.0)` in
+      `occupied_positions` ein — derselben Liste, aus der `get_building_avoidance_push()`
+      ihre Hindernisse liest. Die Kraft, die seit dem Begleittier-Umbau verhindert, dass Tiere
+      durch Häuser laufen, schob sie damit auch von jedem Hügel weg. Der `reviewer` hatte
+      genau das als Nebenwirkung vorhergesagt; der Playtest bestätigte es.
+      **Behoben am 2026-09-23** auf `fix/laufhindernisse-trennen`: Hügel stehen jetzt mit
+      einem Laufhindernis-Radius von 0,0 in der Liste — begehbar, mit eigener Kollision, nur
+      noch Platzierungssperre. Zur Laufzeit nachgeprüft, alle drei Hügel auf 0,0.
+      **Aber die Hälfte fehlt noch:** Tiere passen ihre Höhe nie an, laufen jetzt also
+      **durch** den Hügel statt außen herum. Eigener Punkt unter *Mittelfristig*, Frage an
+      den Nutzer unter *Wartet auf Entscheidung*.
+- [x] **→ benannt: Ein Passant läuft durch ein Fass.** Dort fehlte die Kollision. Deko wird
+      über `spawn_model()`/`place_food_prop()` gesetzt und tauchte in keiner Hindernisliste
+      auf, die Ausweichkraft kannte das Fass also nicht.
+      **Behoben am 2026-09-23:** Die beiden Fässer am Shop stehen jetzt als Laufhindernis in
+      `occupied_positions`, mit Radius **1,07** — aus den GLB-Vertexdaten vermessen (halbe
+      Breite 0,38 Modell-Einheiten × Platzierungsskalierung 1,9 = 0,722 m, plus 0,35 m für die
+      halbe Breite dessen, der da herumläuft; Anhalt ist die Spielerkapsel mit 0,32).
+      **Für Begleittiere sofort wirksam, für Passanten erst**, wenn deren Ausweichkraft aus
+      `fix/passanten-movement` in `main` ist — die nutzen dieselbe Funktion.
 - [ ] **→ benannt: Die Wurfhäufigkeit der Passanten soll hoch**, damit dem Spieler der Müll
       nicht ausgeht. Aktuell ~11 Stück pro Minute bei 50 Grundbestand und einer Obergrenze
       von `MAX_CIGARETTES = 110`. **Vorsicht bei der Obergrenze:** Ist sie erreicht, wirft
@@ -96,8 +100,18 @@ nächste Schritte benannt, sie sind mit **→ benannt** markiert.
       Tier-Rufen genau richtig, fürs Aufheben aber die häufigste Aktion des Spiels.
       **Entscheidung nötig** (siehe *Wartet auf Entscheidung*): Soll Halten wiederholt
       aufheben, und wenn ja, mit welchem Abstand?
-- [ ] **Die Shop-Hitbox ist zu groß.** Dass Objekte davor liegen, ist dagegen **Absicht**
+- [x] **Die Shop-Hitbox ist zu groß.** Dass Objekte davor liegen, ist dagegen **Absicht**
       und ausdrücklich kein Fehler — das hat der Nutzer im Gespräch klargestellt.
+      **Ursache gemessen, behoben am 2026-09-23:** `SHOP_INTERACT_RANGE` stand auf **7,0**,
+      gerechnet ab der Mitte des Marktstands. Der Stand selbst ist aber nur **2,6 m** breit
+      (`building-structure.glb` misst 1,0 Einheiten, mal `SHOP_SCALE` 2,6), seine halbe Breite
+      also 1,3 m — die Reichweite war mehr als das Fünffache davon. Praktische Folge: Der
+      Rondell-Ring hat Radius 4,5 und lag damit **komplett** im Einkaufsbereich; wer außen am
+      Shop vorbeilief, bekam durchgehend „F drücken zum Einkaufen" zu sehen.
+      Jetzt **3,0** = 1,3 m halbe Standbreite + 1,7 m davorstehen. Die Kollision des Stands
+      hält den Spieler ohnehin bei rund 1,6 m ab, es bleibt also gut ein Meter Spielraum.
+      **Nicht mitgeändert, weil nicht gemeldet:** Der Bereich ist ein **Kreis** — man kann
+      weiterhin von hinten durch die Rückwand einkaufen.
 
 **Nicht als Aufgabe aufgenommen, weil schon vorhanden:** der anheuerbare Schlägertrupp
 gegen Müllsünder. Steht unter *Später* Punkt 4 — neu ist nur, dass er **anheuerbar** sein
@@ -155,9 +169,12 @@ Befunden.
       per Skalarprodukt, immer dieselbe Seite) — die erste Fassung erzeugte sonst einen
       Kopf-an-Kopf-Deadlock. Auch im Stehen wird beiseitegetreten. Pausen sind seltener
       (55 %) und unterschiedlich lang (meist 1–4 s, selten 6–14 s).
-- [ ] **Noch offen an diesem Branch:** Deko wie **Fässer** steht in keiner der Listen — ein
-      Passant läuft weiterhin hindurch. Am **Rondell** wird weiter umgedreht, weil der Ring
+- [ ] **Noch offen an diesem Branch:** Am **Rondell** wird weiter umgedreht, weil der Ring
       selbst keine `walking_route` ist. Alle acht Zahlen sind Vorschläge, keine Festlegungen.
+      **Deko erledigt:** Die Fässer am Shop stehen seit dem 2026-09-23 als Laufhindernis in
+      `occupied_positions` (`fix/laufhindernisse-trennen`) — sobald beide Branches zusammen
+      sind, läuft kein Passant mehr hindurch. Andere Deko (Bäume, Büsche) ist damit **nicht**
+      erfasst; für Bäume gibt es `get_tree_avoidance_push()`, die Passanten aber nicht nutzen.
 - [ ] **Aufräumen vor dem Merge:** Die beiden obersten Commits sitzen nur auf
       `test/passanten` und nicht auf `fix/passanten-movement`. `test/passanten` ist
       ursprünglich als Wegwerf-Spielbranch entstanden.
@@ -256,21 +273,40 @@ Größere, aber klar umrissene Bausteine. Nichts davon ist dringend, alles ist e
 
 ### Welt und Karte
 
-- [ ] **`occupied_positions` trägt zwei Bedeutungen in einem Wert — das hat an einem Tag
-      zweimal zugeschlagen.** `mark_occupied(pos, radius)` heißt ursprünglich „hier darf keine
+- [~] **`occupied_positions` trug zwei Bedeutungen in einem Wert — die Trennung steht, die
+      Messung fehlt noch.** `mark_occupied(pos, radius)` hieß ursprünglich „hier darf keine
       Deko stehen": ein **Platzierungs**-Abstand, pauschal vergeben, jedes Haus bekommt 6,0
-      unabhängig von seiner Größe. Seit dem Begleittier-Umbau liest
+      unabhängig von seiner Größe. Seit dem Begleittier-Umbau las
       `get_building_avoidance_push()` dieselbe Liste als „hier darf **niemand hinlaufen**".
-      Dafür ist der Wert zu groß und nicht gemessen.
-      **Zwei belegte Folgen:** Die Katze läuft außen um den Hügel herum statt darüber, weil
-      Hügel mit `radius + 2.0` in der Liste stehen (im Playtest gesehen, Ursache nachgewiesen).
-      Und ein Passant blieb vor dem Shop stehen, weil sein Wegziel 1,5 m **innerhalb** des
-      Sperrkreises lag — die Wegkraft zog hinein, die Ausweichkraft drückte heraus.
-      Beides ist einzeln geflickt, über den `allowed_pos`-Parameter, der den Radius am Ziel
-      klemmt. **Die Ursache steht weiter.** Sauber wären zwei getrennte Radien: einer fürs
-      Platzieren, einer fürs Laufen — Letzterer gemessen statt pauschal, und Hügel gar nicht
-      erst als Laufhindernis geführt, weil sie begehbar sind und eigene Kollision haben.
-      Das schlägt sonst ein drittes Mal zu.
+      Zwei belegte Folgen: die Katze außen um den Hügel, und ein Passant, der vor dem Shop
+      stehenblieb, weil sein Wegziel 1,5 m innerhalb des Sperrkreises lag.
+      **Am 2026-09-23 zur Hälfte erledigt** (`fix/laufhindernisse-trennen`):
+      `mark_occupied()` hat jetzt einen dritten Parameter `block_radius`. Ohne Angabe gilt
+      `block_radius = radius`, das alte Verhalten bleibt also überall, wo nichts gesagt wird.
+      Hügel stehen mit 0,0 drin (begehbar), die Fässer am Shop mit 1,07 (gemessen).
+      **Was noch fehlt:** Für Häuser, Teich und Gehege ist `block_radius` weiterhin der
+      pauschale 6-m-Kreis und **kein gemessenes Bauwerksmaß**. Genau dafür gibt es noch die
+      `allowed_pos`-Klemmung, die den Radius am Ziel zurechtstutzt — die wäre bei gemessenen
+      Werten größtenteils überflüssig. Das ist reine Messarbeit an den GLB-Daten, nach dem
+      Muster von `BARREL_BLOCK_RADIUS`.
+- [ ] **Tiere und Passanten passen ihre Höhe nie an — seit die Hügel begehbar sind, fällt das
+      auf.** Beide bewegen sich per `position +=` und behalten ihre Spawn-Höhe für immer. Bis
+      zum 2026-09-23 fiel das kaum auf, weil die Ausweichkraft sie von jedem Hügel wegschob;
+      seit Hügel keine Laufhindernisse mehr sind, laufen sie **durch** den Hügel statt außen
+      herum. Bei einem 7-m-Hügel mit 2,6 m Höhe heißt das: mehrere Sekunden lang ist das Tier
+      komplett im Berg verschwunden.
+      **Der Weg ist ausgerechnet, nicht geschätzt.** `build_hill_mesh()` legt die Kuppel als
+      `höhe = peak * cos(t * PI/2)` an, mit `t` = Abstand geteilt durch Radius, und moduliert
+      den Radius je Winkel um `1.0 + 0.08 * sin(winkel * 4.0 + seed_offset)`. Merkt man sich
+      je Hügel `pos`, `radius`, `peak` **und `seed_offset`**, lässt sich die Oberflächenhöhe
+      an jedem Punkt exakt zurückrechnen: `t = abstand / (radius * wobble(winkel))`, dann die
+      Kosinus-Formel. Ohne `seed_offset` liegt man bis zu 0,3 m daneben.
+      Angesetzt würde das an genau zwei Stellen — am Ende der Schleife in `update_pets()` und
+      in `update_walking_npcs()`. Ein Raycast wäre der andere Weg, ist hier aber **schlechter**:
+      Bäume haben Trimesh-Kollision auf der ganzen Blätterkrone, ein Tier unter einem Baum
+      würde in den Wipfel gehoben.
+      **Vorsicht:** Der Y-Versatz je Tierart (`PET_Y_OFFSETS`) muss erhalten bleiben — er ist
+      gemessen, siehe Fallstrick „Tiere schweben über dem Boden".
 - [ ] **Dorf-Umbau: Häuser stehen zu weit von der Straße** — `setup_map_layout()` versetzt
       sie über `offset_house_beside_path()` / `offset_house_away_from()` um **10–15 m** von
       den Wegpunkten weg, damit sie dem Schweinegehege und der Zaunlinie nicht in die Quere
@@ -481,6 +517,16 @@ Unterliste**, keiner wird nebenbei erledigt.
 Nicht anfangen, bevor der Nutzer entschieden hat. Ergebnis gehört nach
 [DECISIONS.md](DECISIONS.md).
 
+- [ ] **Sollen Tiere und Passanten über Hügel laufen statt hindurch?** Direkte Folge der
+      Hügel-Reparatur vom 2026-09-23: Hügel sind keine Laufhindernisse mehr, aber Tiere
+      passen ihre Höhe nie an — sie laufen jetzt **durch** den Berg. Bei 7 m Radius und 2,6 m
+      Höhe ist das Tier dabei mehrere Sekunden komplett verschwunden.
+      Drei Möglichkeiten: **(a)** die Höhe mitrechnen (der saubere Weg, Herleitung steht unter
+      *Mittelfristig* — ein neues Stück System, deshalb erst deine Freigabe), **(b)** zurück
+      auf den alten Stand, dann läuft die Katze wieder außen herum, **(c)** so lassen und
+      abwarten, ob es im Spiel überhaupt auffällt. Die Rückkehr zu (b) ist ein Einzeiler.
+      **Nur im Spiel zu beurteilen** — beide Fehler sind sichtbar, welcher mehr stört, sieht
+      man erst.
 - [ ] **Welche Assets werden beschafft?** Die Recherche liegt vor (*Jetzt* Punkt 4), die
       Freigabe fehlt — **je Punkt einzeln**, weil sie unterschiedlich sicher sind:
       Mülleimer (sehr sicher, CC0) · Wände (kein Download nötig) · Schild (erst nachsehen) ·
@@ -648,22 +694,24 @@ dringend, nichts davon blockiert etwas.
 
 ---
 
-## Stand der Branches (2026-09-22)
+## Stand der Branches (2026-09-23)
 
-**`main` ist auf dem aktuellen Stand, es ist nichts mehr offen.** Zuletzt gemergt:
-`fix/kamera-augenhoehe`, `feature/manuelles-aufheben`,
-`feature/begleittier-frei-umherstreifen` (über den Spiel-Branch `test/alles-zusammen`)
-und `docs/aufgabenliste-neu`.
+**`main`** ist auf dem Stand vom 2026-09-22, dazu die Dokumentations-Merges.
 
-`test/alles-zusammen` war ein reiner Spiel-Branch, um alles in einem Durchgang testen zu
-können — er hat seinen Zweck erfüllt und darf weg.
+**`fix/laufhindernisse-trennen`** (neu am 2026-09-23, zwei Commits, nicht gemergt):
+`occupied_positions` trennt jetzt Platzierungssperre und Laufhindernis, Hügel sind keine
+Laufhindernisse mehr, die Fässer am Shop erstmals doch, und die Shop-Reichweite steht auf
+gemessenen 3,0 statt 7,0. Ungeprüft im Spiel. **Offene Frage dazu:** die Tierhöhe auf
+Hügeln, siehe *Wartet auf Entscheidung*.
 
-`feature/multiplayer` und `feature/hintergrundmusik` liegen weiter herum, sind aber nur
-ältere Stände: beide Konzeptnotizen sind in `main` enthalten. Löschen darf sie der Nutzer.
+**`test/passanten`** (PR #1) und **`fix/passanten-movement`** liegen weiter offen, siehe
+*Passanten-Movement*.
 
-Merges gibt weiterhin ausschließlich der Nutzer frei (Arbeitsregel 2), und vor jedem Merge
-läuft der `reviewer` (Arbeitsregel 8). Beides ist hier eingehalten worden: Jeder der drei
-Code-Branches hat mindestens eine Prüfrunde durchlaufen, zwei davon mehrere.
+Merges gibt ausschließlich der Nutzer frei (Arbeitsregel 2), und **wann** der `reviewer`
+läuft, entscheidet ebenfalls er (Arbeitsregel 8). Gemergte Branches werden gelöscht —
+`test/alles-zusammen`, `docs/aufgabenliste-neu`, `docs/playtest-kumpel` und
+`docs/arbeitsregeln` sind am 2026-09-22 genau so verschwunden, ebenso die elf toten
+Altbranches.
 
 ## Erledigt
 
