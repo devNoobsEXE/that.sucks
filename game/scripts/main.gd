@@ -157,6 +157,12 @@ const FOOD_BURGER = preload("res://assets/models/food/burger.glb")
 const FOOD_CARROT = preload("res://assets/models/food/carrot.glb")
 const FOOD_BARREL = preload("res://assets/models/food/barrel.glb")
 
+# Das Fass ist die einzige Shop-Requisite, die groß genug ist, dass man sie umläuft statt
+# durchquert. Halbe Breite direkt aus der GLB vermessen (0,38 Modell-Einheiten) mal der
+# Platzierungs-Skalierung 1,9 = 0,722 m, plus 0,35 m für die halbe Breite dessen, der da
+# herumläuft - Anhalt ist die Spielerkapsel mit Radius 0,32.
+const BARREL_BLOCK_RADIUS = 1.07
+
 # Echte Modellmaße, direkt aus den GLB-Dateien ausgelesen. Fast alle Modelle haben ihren
 # Ursprung bereits an der Unterkante (Y beginnt bei 0) und brauchen daher keinen Höhenversatz.
 const STRUCTURE_HEIGHT = 1.0
@@ -250,6 +256,8 @@ const UI_SCALE_OPTIONS = [1.0, 1.25, 1.5, 2.0]
 var current_ui_scale_index = 0
 var path_segments = []
 var walking_routes = []
+# Jeder Eintrag: {pos, radius, block_radius}. radius sperrt das PLATZIEREN von Deko,
+# block_radius das DURCHLAUFEN - siehe mark_occupied(), wo steht, warum das zwei Werte sind.
 var occupied_positions = []
 var walking_npcs = []
 var pets = []
@@ -2004,28 +2012,31 @@ func get_tree_avoidance_push(position: Vector3) -> Vector3:
 ## hindernisfreien Heimatzone zu bleiben. NICHT in update_wandering_pet() fest eingebaut, siehe
 ## Kommentar dort - wird nur gezielt von update_pet_follow() übergeben.
 ##
-## allowed_pos (reviewer-Befund 2026-09-20, "schwer"): occupied.radius ist der
-## Platzierungs-Sperrradius aus is_placement_free()/mark_occupied(), also grob und pauschal
-## bemessen (ein kleines Haus bekommt denselben 6-m-Kreis wie ein großes), KEIN gemessenes
-## Bauwerksmaß. Ohne Korrektur drückt die Kraft ein gerufenes Begleittier aus genau den
-## Bereichen heraus, in denen sich der Spieler selbst aufhält - dem Hof beim Rufen, dem
-## Shop-Rondell, dem Fuß eines Hügels. Deshalb wird der wirksame Sperrradius je Punkt nie
-## größer gesetzt als der Abstand, den der Spieler selbst GERADE zu diesem Punkt hat: Wo der
-## Spieler stehen darf, darf auch sein Begleittier hin. Steht der Spieler weiter weg als
-## occupied.radius, ändert sich nichts am bisherigen Verhalten.
+## Gelesen wird block_radius, NICHT radius: Der Platzierungsradius beantwortet die Frage "darf
+## hier ein Baum stehen", nicht "darf hier jemand langlaufen" - die Trennung der beiden steht
+## bei mark_occupied(). Einträge mit block_radius 0.0 (Hügel, begehbar) fallen ganz heraus.
+##
+## allowed_pos (reviewer-Befund 2026-09-20, "schwer"): Auch block_radius ist bei Gebäuden noch
+## der pauschale 6-m-Kreis und kein gemessenes Bauwerksmaß. Ohne Korrektur drückt die Kraft ein
+## gerufenes Begleittier aus genau den Bereichen heraus, in denen sich der Spieler selbst
+## aufhält - dem Hof beim Rufen, dem Shop-Rondell. Deshalb wird der wirksame Sperrradius je
+## Punkt nie größer gesetzt als der Abstand, den der Spieler selbst GERADE zu diesem Punkt hat:
+## Wo der Spieler stehen darf, darf auch sein Begleittier hin. Steht der Spieler weiter weg als
+## block_radius, ändert sich nichts am bisherigen Verhalten.
 func get_building_avoidance_push(position: Vector3, allowed_pos: Vector3) -> Vector3:
 	var push = Vector3.ZERO
 	for occupied in occupied_positions:
+		if occupied.block_radius <= 0.0:
+			continue
 		var to_pos = position - occupied.pos
 		to_pos.y = 0
 		var dist = to_pos.length()
 		var allowed_to_pos = allowed_pos - occupied.pos
 		allowed_to_pos.y = 0
-		var margin = min(occupied.radius, allowed_to_pos.length())
+		var margin = min(occupied.block_radius, allowed_to_pos.length())
 		if dist < margin and dist > 0.01:
 			push += to_pos.normalized() * (margin - dist) * 2.0
 	return push
-
 ## Liefert Position und Distanz der nächstgelegenen "Bedrohung" (Spieler oder ein Passant) -
 ## Rehe/Hasen sollen nicht nur vor dem Spieler wegrennen, sondern auch vor NPCs auf den Wegen.
 func find_nearest_threat(from_pos: Vector3) -> Dictionary:
@@ -2407,7 +2418,12 @@ func setup_hill():
 		hill.set_surface_override_material(0, mat)
 		add_child(hill)
 		hill.create_trimesh_collision()
-		mark_occupied(hill_pos, spec.radius + 2.0)
+		# block_radius 0.0: Hügel sind BEGEHBAR und bringen ihre eigene Kollision mit (die
+		# create_trimesh_collision()-Zeile direkt darüber). Sie stehen hier nur, damit keine
+		# Deko auf ihnen landet - als Laufhindernis gehören sie ausdrücklich nicht in die
+		# Liste. Solange beide Bedeutungen ein Wert waren, schob die Ausweichkraft jedes Tier
+		# vom Hügel weg; im Playtest am 2026-09-22 lief die Katze deshalb außen herum.
+		mark_occupied(hill_pos, spec.radius + 2.0, 0.0)
 
 ## is_placement_free() ist für punktförmige Deko (Bäume, Büsche) gedacht und prüft nur den
 ## Mittelpunkt gegen den Radius des JEWEILS ANDEREN Objekts - die eigene Ausdehnung des
@@ -2650,8 +2666,26 @@ func offset_house_away_from(point: Vector3, away_from: Vector3, distance: float)
 
 	return point + away * max(max_dist, 9.0)
 
-func mark_occupied(pos: Vector3, radius: float):
-	occupied_positions.append({"pos": pos, "radius": radius})
+## Zwei Radien, weil die Liste zwei Fragen beantwortet, die nur MEISTENS dieselbe Antwort haben:
+## - radius:       Platzierungssperre, "hier darf keine Deko hin" (is_placement_free(),
+##                 find_free_hill_spot()). Pauschal vergeben - jedes Haus bekommt 6.0,
+##                 unabhängig von seiner tatsächlichen Größe.
+## - block_radius: Laufhindernis, "hier darf niemand durchlaufen"
+##                 (get_building_avoidance_push()). 0.0 heißt: begehbar.
+## Ohne dritten Parameter gilt block_radius = radius, also genau das Verhalten von vorher.
+##
+## Warum das überhaupt getrennt ist (2026-09-23): Bis dahin war es EIN Wert für beides, und das
+## hat an einem Tag zweimal zugeschlagen. Hügel stehen mit radius + 2.0 in der Liste, damit
+## keine Bäume auf ihnen wachsen - seit get_building_avoidance_push() dieselbe Liste als
+## Laufhindernis liest, lief die Katze im Playtest außen um den Hügel herum statt darüber,
+## obwohl Hügel begehbar sind und eigene Kollision haben. Und ein Passant blieb vor dem Shop
+## stehen, weil sein Wegziel 1,5 m INNERHALB des 6-m-Platzierungskreises lag.
+func mark_occupied(pos: Vector3, radius: float, block_radius: float = -1.0):
+	occupied_positions.append({
+		"pos": pos,
+		"radius": radius,
+		"block_radius": radius if block_radius < 0.0 else block_radius,
+	})
 
 ## Der Weg hat Vorrang (Nutzer-Feedback): hof_spine/dorf_spine sind feste, durchgehende
 ## Wegpunkte - die Häuser stehen seitlich davon (siehe setup_map_layout), nie auf der Strecke.
@@ -3018,18 +3052,25 @@ func build_shop_sign():
 ## Jedes Objekt hat sein eigenes Größenverhältnis, da die Roh-Modelle stark variieren
 ## (Fass 0.68 hoch, Brot nur 0.04 hoch - eine gemeinsame Skalierung sah wie Kraut und Rüben aus).
 func setup_shop_decor():
-	place_food_prop(FOOD_BARREL, shop_position + Vector3(-2.3, 0, 0.9), 1.9)
-	place_food_prop(FOOD_BARREL, shop_position + Vector3(2.3, 0, 0.9), 1.9)
+	place_food_prop(FOOD_BARREL, shop_position + Vector3(-2.3, 0, 0.9), 1.9, BARREL_BLOCK_RADIUS)
+	place_food_prop(FOOD_BARREL, shop_position + Vector3(2.3, 0, 0.9), 1.9, BARREL_BLOCK_RADIUS)
 	place_food_prop(FOOD_BREAD, shop_position + Vector3(-1.1, 0, 1.5), 2.0)
 	place_food_prop(FOOD_APPLE, shop_position + Vector3(-0.35, 0, 1.5), 1.8)
 	place_food_prop(FOOD_BURGER, shop_position + Vector3(0.4, 0, 1.5), 1.25)
 
-func place_food_prop(model: PackedScene, pos: Vector3, item_scale: float):
+## block_radius > 0 trägt die Requisite als LAUFHINDERNIS ein - ohne Platzierungssperre, denn
+## die liegt hier ohnehin schon im 6-m-Kreis um den Shop. Nur für Deko, die groß genug ist, dass
+## man sie umlaufen würde: Im Playtest am 2026-09-22 lief ein Passant mitten durch ein Fass,
+## weil Deko über place_food_prop()/spawn_model() entsteht und damit in keiner einzigen
+## Hindernisliste auftaucht.
+func place_food_prop(model: PackedScene, pos: Vector3, item_scale: float, block_radius: float = 0.0):
 	var prop = model.instantiate()
 	prop.scale = Vector3.ONE * item_scale
 	prop.position = pos
 	prop.rotation.y = randf_range(0, TAU)
 	add_child(prop)
+	if block_radius > 0.0:
+		mark_occupied(pos, 0.0, block_radius)
 
 ## Der Grundbestand beim Start und nach "Neues Spiel". Alles Weitere entsteht ausschließlich
 ## dadurch, dass Passanten etwas wegwerfen - es gibt keinen Spawner mehr, der Müll aus dem
