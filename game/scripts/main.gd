@@ -269,6 +269,10 @@ var walking_routes = []
 # Jeder Eintrag: {pos, radius, block_radius}. radius sperrt das PLATZIEREN von Deko,
 # block_radius das DURCHLAUFEN - siehe mark_occupied(), wo steht, warum das zwei Werte sind.
 var occupied_positions = []
+# Je Hügel {pos, radius, peak, seed_offset} - für get_hill_height_at(), das damit die
+# Kosinus-Formel aus build_hill_mesh() rückwärts rechnet. Ohne seed_offset läge man am
+# wabbelnden Rand (±8%) bis zu 0,3 m daneben, siehe dortiger Kommentar.
+var hill_terrain_data = []
 var walking_npcs = []
 var pets = []
 var followed_pet = null
@@ -1700,6 +1704,11 @@ func update_walking_npcs(delta: float):
 			if active_cigarettes < MAX_CIGARETTES:
 				start_npc_drop(npc_data)
 
+		# Geländehöhe folgen, wie bei den Tieren (siehe update_pets()/get_hill_height_at()).
+		# Kein eigener Modell-Offset nötig: Der Charakterursprung liegt an den Füßen (Y=0),
+		# wie beim Spieler (setup_player()/attach_character_model()).
+		node.position.y = get_hill_height_at(node.position)
+
 ## Der sichtbare Wegwerf-Moment: anhalten, Armbewegung, Müll fällt aus Handhöhe vor die
 ## eigenen Füße. Vorher landete er mit zufälligem Versatz irgendwo neben dem Passanten,
 ## ohne dass der überhaupt reagiert hätte.
@@ -1864,6 +1873,11 @@ func spawn_pet(spawn_pos: Vector3, model_index: int, pet_name: String, behavior:
 		# Aufschließen und freiem Umherstreifen fest, damit der Zweigwechsel nicht bei jedem
 		# Frame um PET_FOLLOW_DISTANCE herum neu entscheidet.
 		"catching_up": false,
+		# Modell-Ursprungsversatz in Weltmaß (PET_Y_OFFSETS * pet_scale, siehe oben in dieser
+		# Funktion) - update_pets() addiert ihn auf die Geländehöhe, damit Tiere weiter korrekt
+		# auf dem Boden stehen (Fallstrick "Tiere schweben über dem Boden") UND den Hügeln
+		# folgen, statt eins von beidem zu verlieren.
+		"height_offset": PET_Y_OFFSETS[model_index] * pet_scale,
 	})
 
 ## Manuelles Aufheben (Entscheidung 2026-09-20, siehe PICKUP_RADIUS_BASE/-ANGLE oben): nur
@@ -1988,6 +2002,14 @@ func update_pets(delta: float):
 			update_skittish_pet(pet_data, delta)
 		else:
 			update_wandering_pet(pet_data, delta)
+
+		# Geländehöhe folgen (seit 2026-09-23 nötig, siehe get_hill_height_at()) - alle
+		# Bewegungsfunktionen oben lassen position.y unangetastet (sie rechnen nur in der
+		# x/z-Ebene), deshalb reicht EIN Zugriff hier für Hund/Katze/Fuchs/Hase/Reh/Schwein
+		# gleichermaßen. Der gefangene Hase ist über das "caught"-continue oben schon
+		# ausgenommen - seine Höhe zieht update_hunting_fox() automatisch über
+		# `prey.node.position = node.position + ...` an der Fuchsposition nach.
+		pet_data.node.position.y = get_hill_height_at(pet_data.node.position) + pet_data.height_offset
 
 ## Dreht ein Node sanft zur Blickrichtung statt sie hart zu snappen - bei Flucht-/Trennungs-/
 ## Kohäsionskräften, die sich framegenau leicht ändern können, sah das bisherige harte
@@ -2418,8 +2440,12 @@ func setup_hill():
 		var hill_pos = find_free_hill_spot(spec.radius)
 		if hill_pos == null:
 			continue
+		# Wird VOR build_hill_mesh() gewürfelt (statt darin, wie ursprünglich), weil er sonst
+		# nach dem Bauen verlorenginge - get_hill_height_at() braucht ihn, um den wabbelnden
+		# Rand für Tiere/Passanten exakt zurückzurechnen (siehe hill_terrain_data oben).
+		var seed_offset = randf_range(0, TAU)
 		var hill = MeshInstance3D.new()
-		hill.mesh = build_hill_mesh(spec.radius, spec.peak)
+		hill.mesh = build_hill_mesh(spec.radius, spec.peak, seed_offset)
 		hill.position = hill_pos
 		var mat = StandardMaterial3D.new()
 		mat.albedo_color = Color(0.32, 0.62, 0.28)
@@ -2434,6 +2460,9 @@ func setup_hill():
 		# Liste. Solange beide Bedeutungen ein Wert waren, schob die Ausweichkraft jedes Tier
 		# vom Hügel weg; im Playtest am 2026-09-22 lief die Katze deshalb außen herum.
 		mark_occupied(hill_pos, spec.radius + 2.0, 0.0)
+		hill_terrain_data.append({
+			"pos": hill_pos, "radius": spec.radius, "peak": spec.peak, "seed_offset": seed_offset,
+		})
 
 ## is_placement_free() ist für punktförmige Deko (Bäume, Büsche) gedacht und prüft nur den
 ## Mittelpunkt gegen den Radius des JEWEILS ANDEREN Objekts - die eigene Ausdehnung des
@@ -2469,10 +2498,9 @@ func find_free_hill_spot(radius: float) -> Variant:
 ## Konzentrische Ringe um einen Mittelpunkt, Höhe fällt kosinus-förmig vom Zentrum zum Rand ab -
 ## ergibt eine abgerundete Kuppel statt eines spitzen Kegels. Leichte Wobble-Verzerrung wie beim
 ## See sorgt für einen organischeren, weniger perfekt-kreisrunden Umriss.
-func build_hill_mesh(radius: float, peak_height: float) -> ArrayMesh:
+func build_hill_mesh(radius: float, peak_height: float, seed_offset: float) -> ArrayMesh:
 	var rings = 10
 	var segments = 24
-	var seed_offset = randf_range(0, TAU)
 
 	var ring_points = []
 	for r in range(rings + 1):
@@ -2508,6 +2536,27 @@ func build_hill_mesh(radius: float, peak_height: float) -> ArrayMesh:
 	st.index()
 	st.generate_normals()
 	return st.commit()
+
+## Geländehöhe an einem Weltpunkt - die Umkehrung der Kosinus-Formel oben, für Tiere/Passanten,
+## die sich per position += ohne echte Physik bewegen und sonst auf Spawn-Höhe blieben (seit
+## Hügel keine Laufhindernisse mehr sind, liefen sie dadurch sichtbar MITTEN durch den Berg).
+## Bewusst KEIN Raycast gegen die Hügel-Trimesh-Kollision: Bäume bekommen über
+## create_trimesh_collision() ebenfalls Kollision auf der ganzen Blätterkrone, ein Tier
+## darunter würde in den Wipfel gehoben. Die Formel kennt nur Hügel und ist daher genau.
+## Überlappen sich zwei Hügel, zählt die größere Höhe; außerhalb aller Hügel bleibt es beim
+## ebenen Boden (0.0).
+func get_hill_height_at(position: Vector3) -> float:
+	var height = 0.0
+	for hill in hill_terrain_data:
+		var offset = position - hill.pos
+		var dist = Vector2(offset.x, offset.z).length()
+		# Winkelkonvention wie in build_hill_mesh(): lokal x = cos(angle)*r, z = sin(angle)*r.
+		var angle = atan2(offset.z, offset.x)
+		var wobble = 1.0 + 0.08 * sin(angle * 4.0 + hill.seed_offset)
+		var t = dist / (hill.radius * wobble)
+		if t < 1.0:
+			height = max(height, hill.peak * cos(t * PI / 2.0))
+	return height
 
 ## Einzelne, abgelegene Hütte fernab von Wegen und anderen Gebäuden (siehe HERMIT_HUT_POS) -
 ## bewusst ohne Weganschluss, dafür mit einem einsamen Bewohner davor. Später ein guter
