@@ -1542,6 +1542,25 @@ const NPC_COMMENT_DURATION = 2.4
 ## auf 2.1 und damit einen halben Körper zu hoch über den kleineren Figuren
 const NPC_COMMENT_HEIGHT = 1.85
 
+## Playtest 2026-09-22: "Es sieht so aus, als ob die auf Gleisen fahren würden." Ursache: alle
+## Passanten auf derselben Route liefen exakt dieselbe Linie zu exakt demselben Punkt (0.6 m
+## Toleranz). Nutzer-Entscheidung, Option A: Ziele nur noch ungefähr anlaufen (höhere Toleranz)
+## UND jeder Passant bekommt eine eigene, einmalig gewürfelte seitliche Spur (lane_offset).
+##
+## 1.2 m: doppelt so groß wie vorher, spürbar über NPC_SEPARATION_RADIUS (1.0 m) - das
+## "Ankommen" wird nicht von der Trennungskraft zweier sich begegnender Passanten dominiert -,
+## aber klar unter der halben Wegbreite (PATH_TILE_SIZE 3.0 m / 2 = 1.5 m), damit niemand beim
+## Herumrunden um den Wegpunkt sichtbar von der Kachel rutscht.
+const NPC_ARRIVAL_TOLERANCE = 1.2
+## 0.15-0.6 m mit erzwungenem Vorzeichen (kein randf_range(-0.6, 0.6)): eine gleichverteilte
+## Zufallszahl läge zu oft nahe 0 und würde den sichtbaren Effekt (zwei getrennte Spuren statt
+## einer) verwässern. Obergrenze 0.6 m: mit eigenem Kapselradius (0.35 m, add_capsule_collision
+## in spawn_walking_npc()) liegt der äußerste Rand eines Passanten bei 0.95 m von der
+## Wegmitte - klar innerhalb der halben Wegbreite von 1.5 m (s.o.), mit Sicherheitsabstand zur
+## sichtbaren Kachelkante.
+const NPC_LANE_OFFSET_MIN = 0.15
+const NPC_LANE_OFFSET_MAX = 0.6
+
 ## Der trockene Ton aus dem GDD: nicht bösartig, sondern vollkommen selbstverständlich.
 ## Das Wegwerfen ist für diese Leute kein Thema, sondern Alltag - genau daraus entsteht
 ## die Diskrepanz zum Aufwand des Einsammelns.
@@ -1616,6 +1635,9 @@ func spawn_walking_npc(route: Array, index: int):
 		"target": min(start_index + 1, route.size() - 1),
 		"direction": 1,
 		"speed": randf_range(2.2, 3.4),
+		# Eigene Spur quer zur Laufrichtung, einmalig gewürfelt und für die Lebensdauer des
+		# Passanten fest - Begründung und Zahlen bei NPC_LANE_OFFSET_MIN/MAX.
+		"lane_offset": randf_range(NPC_LANE_OFFSET_MIN, NPC_LANE_OFFSET_MAX) * (1.0 if randf() > 0.5 else -1.0),
 		# Der erste Wurf ist über das ganze Intervall gestreut - ohne das werfen alle 17
 		# Passanten in den ersten Sekunden nach dem Start fast gleichzeitig.
 		"drop_timer": randf_range(NPC_DROP_INTERVAL_MIN * 0.25, NPC_DROP_INTERVAL_MAX),
@@ -1661,10 +1683,25 @@ func update_walking_npcs(delta: float):
 				play_npc_animation(npc_data, "walk")
 			continue
 
-		var to_target = npc_data.route[npc_data.target] - node.position
+		# Zielpunkt der Route, verschoben um die eigene Spur (lane_offset) quer zum aktuellen
+		# Streckensegment (Start- zu Zielpunkt der Route, NICHT die Ist-Richtung des Passanten
+		# zum Ziel - die würde sich während der Bewegung zum verschobenen Ziel leicht mitdrehen).
+		# Ankunftsprüfung und Bewegung zielen konsequent auf denselben (verschobenen) Punkt,
+		# sonst könnte der Versatz größer als die Toleranz sein und der Passant sein Ziel nie
+		# erreichen - siehe Warnung bei NPC_LANE_OFFSET_MIN/MAX.
+		var segment_start = npc_data.route[npc_data.target - npc_data.direction]
+		var segment_dir = npc_data.route[npc_data.target] - segment_start
+		segment_dir.y = 0
+		var lane_vector = Vector3.ZERO
+		if segment_dir.length() > 0.01:
+			var lane_side = Vector3(-segment_dir.z, 0.0, segment_dir.x).normalized()
+			lane_vector = lane_side * npc_data.lane_offset
+		var effective_target = npc_data.route[npc_data.target] + lane_vector
+
+		var to_target = effective_target - node.position
 		to_target.y = 0
 
-		if to_target.length() < 0.6:
+		if to_target.length() < NPC_ARRIVAL_TOLERANCE:
 			# Am Ende der Route angekommen. Docken dort andere Routen an (build_route_connections()),
 			# wechselt der Passant zufällig auf eine davon, statt (wie bisher) einfach umzudrehen -
 			# Nutzer-Entscheidung 2026-09-22: "zufällig eine andere Route wählen, die dort anschließt,
@@ -1705,7 +1742,7 @@ func update_walking_npcs(delta: float):
 			# Begleittiere, die extra dafür da sind, dem Spieler nahe zu sein. Ein Passant soll
 			# nicht durch den Shop laufen dürfen, bloß weil der Spieler dort gerade einkauft -
 			# ohne allowed_pos bleibt der volle, ungeklemmte Sperrradius wirksam.
-			var push = get_building_avoidance_push(node.position) + get_npc_separation_push(npc_data)
+			var push = get_building_avoidance_push(node.position) + get_npc_separation_push(npc_data, direction)
 			var combined = direction + push
 			if combined.length() > 0.01:
 				direction = combined.normalized()
@@ -2088,7 +2125,18 @@ func get_building_avoidance_push(position: Vector3, allowed_pos = null) -> Vecto
 const NPC_SEPARATION_RADIUS = 1.0
 const NPC_SEPARATION_STRENGTH = 1.5
 
-func get_npc_separation_push(npc_data) -> Vector3:
+## Playtest 2026-09-22: "wenn jemand vor denen ist, dann buggen die so rum und können nicht
+## weiter" - Kopf-an-Kopf-Deadlock. Die radiale Trennung oben schiebt exakt entgegen der
+## eigenen Laufrichtung, sobald zwei Passanten sich frontal nähern: A drückt B zurück, B
+## drückt A zurück, die Zielkraft drückt beide sofort wieder vor - Zappeln auf der Stelle statt
+## Bewegung. "Ungefähr voraus" wird über das Skalarprodukt der Richtung zum anderen Passanten
+## gegen die eigene Laufrichtung geprüft, nicht nur über den Abstand. Schwelle 0.3 ≈ Kegel von
+## ±72° um die eigene Laufrichtung - breit genug für echte Kollisionskurse (auch leicht
+## schräge), lässt echte Seitenbegegnungen und Begegnungen von hinten in der radialen Logik:
+## dort gibt es keinen Deadlock, niemand wird gegen die eigene Laufrichtung gedrückt.
+const NPC_HEAD_ON_DOT_THRESHOLD = 0.3
+
+func get_npc_separation_push(npc_data, direction: Vector3) -> Vector3:
 	var push = Vector3.ZERO
 	var node = npc_data.node
 	for other in walking_npcs:
@@ -2098,7 +2146,20 @@ func get_npc_separation_push(npc_data) -> Vector3:
 		to_other.y = 0
 		var dist = to_other.length()
 		if dist < NPC_SEPARATION_RADIUS and dist > 0.01:
-			push += to_other.normalized() * (NPC_SEPARATION_RADIUS - dist) * NPC_SEPARATION_STRENGTH
+			var away = to_other.normalized()
+			var strength = (NPC_SEPARATION_RADIUS - dist) * NPC_SEPARATION_STRENGTH
+			# away zeigt von "other" zu "self". Liegt der andere ungefähr in meiner
+			# Laufrichtung, zeigt away ungefähr ENTGEGEN meiner Laufrichtung (negatives
+			# Skalarprodukt) - genau der Deadlock-Fall. Dann seitlich ausweichen statt
+			# zurückweichen: Senkrechte zur eigenen Laufrichtung, nach demselben Muster wie
+			# update_pet_follow()s Sackgassen-Ausweg (dort: Senkrechte zur Ausweichkraft).
+			# Immer dieselbe Seite (Rechtsverkehr) statt pro Frame neu gewürfelt, sonst
+			# zittert die Wahl statt sauber vorbeizugehen.
+			if direction.length() > 0.01 and away.dot(direction) < -NPC_HEAD_ON_DOT_THRESHOLD:
+				var tangent = Vector3(-direction.z, 0.0, direction.x).normalized()
+				push += tangent * strength
+			else:
+				push += away * strength
 	return push
 
 ## Liefert Position und Distanz der nächstgelegenen "Bedrohung" (Spieler oder ein Passant) -
