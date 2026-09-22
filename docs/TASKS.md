@@ -56,30 +56,111 @@ reinen Spiel-Branch, auf dem die drei Code-Branches zusammen lagen.
 offen ist, steht unter *Wartet auf Entscheidung* (Zahlen, die nur im Spiel zu beurteilen
 sind) und unter *Ungeprüft* (Randfälle, die niemand gesehen hat).
 
+## Aus dem Playtest mit dem Nutzer (2026-09-23)
+
+Gespielt wurde `test/hindernisse` — der Spiel-Branch mit der Hindernis-Trennung und dem
+Passanten-Movement zusammen. Sechs Befunde, alle gegen den Code geprüft.
+
+- [x] **Passanten laufen nicht mehr durch das Fass.** „Die laufen jetzt drum rum, das sieht
+      schon mal gut aus." Bestätigt die Reparatur vom selben Tag — der gemessene
+      Hindernis-Radius von 1,07 m reicht aus, und der Abstand ist nicht so groß, dass der
+      Umweg auffiele.
+- [ ] **Die Katze läuft jetzt durch den Hügel.** „Anscheinend ist irgendeine Kollision mit
+      dem Hügel nicht fähig. Oder ist sie da nicht fähig? Vielleicht bin nur ich imstande, da
+      drüberzugehen."
+      **Genau so ist es, und es ist nachgesehen:** `add_capsule_collision()` hängt an jedes
+      Tier einen **`StaticBody3D`**. Die Hügel bekommen über `create_trimesh_collision()`
+      ebenfalls einen `StaticBody3D`. Zwei statische Körper berühren sich in Godot nie — sie
+      sind Hindernisse **für andere**, nicht für einander. Die Kapsel am Tier existiert also
+      allein dafür, dass **der Spieler** gegen das Tier läuft.
+      Der Spieler ist ein `CharacterBody3D` mit echter Physik und läuft deshalb sauber über
+      den Hügel. Tier und Passant bewegen sich per `position +=` und spüren **nichts**: weder
+      Hügel noch Haus noch Baum. Alles, was sie bisher von Hindernissen fernhält, sind
+      handgeschriebene Ausweichkräfte — und keine davon kennt Höhe.
+      **Nicht der Hügel ist kaputt, sondern die Bewegung ist zweidimensional.** Weiter unter
+      *Mittelfristig* und *Wartet auf Entscheidung*.
+- [x] **Rehe schweben.** „Die Rehe sind zu hoch." **Gemessen und behoben**
+      (`fix/reh-hoehe`): `PET_Y_OFFSETS` trug fürs Reh 0.30 mit der Begründung, nur dieses
+      Modell beginne bei Y = −0.30. Nachgemessen stimmt das nicht — in der Ruhepose beginnt
+      das Reh bei Y = 0,0000 wie alle anderen, und über die vollen `idle`- und `walk`-Zyklen
+      in 21 Schritten abgetastet liegt sein tiefster Punkt bei −0,0365, **exakt derselbe Wert
+      wie beim Hund**. Die 0.30 haben es um 0,30 × 0,71 = **0,213 m** angehoben, bei 1,415 m
+      Gesamthöhe rund 15 % seiner selbst. Der Wert steht jetzt auf 0.0.
+      Der Fallstrick in [CLAUDE.md](../CLAUDE.md) ist mitgezogen: Dort stand **zweimal** eine
+      Zahl, die als „nachgemessen" bezeichnet war und es nicht war.
+- [x] **Die beiden Pfeiftöne sitzen.** „Pfeifen ist super, passt." Damit sind die Zahlen
+      dahinter **keine Vorschläge mehr**, sondern abgenommen: aufsteigend **500 → 1100 Hz**
+      beim Rufen, exakt gespiegelt **1100 → 500 Hz** beim Wegschicken, **0,35 s** lang,
+      Amplitude 0,3 wie beim Aufheb-Ton. Beide entstehen zur Laufzeit als `AudioStreamWAV`
+      über den gemeinsamen Baustein `create_pet_sweep_sound()` — **ohne jede
+      Asset-Beschaffung**, nach dem Vorbild von `create_pickup_sound()`.
+      Eine Besonderheit darin ist bewusst so und darf nicht „aufgeräumt" werden: Die Phase
+      wird Sample für Sample aufsummiert statt aus der Zeit neu gerechnet. Bei einer vollen
+      Oktave Gleitweg über 0,35 s knackst die direkte Formel hörbar.
+      **Noch offen am selben Umbau:** ob **„wegschicken"** das richtige Wort ist. Erwogen
+      wurden „verabschieden" (klingt endgültig) und „entlassen" (klingt nach Kündigung).
+- [x] **Die Rufweite war zu groß — und zwar andersherum, als ich gedacht hatte.** Ich hatte
+      nach dem ersten Hinweis („die Range vielleicht ein bisschen erhöhen") angeboten, sie zu
+      **verdoppeln**. Im Spiel wollte der Nutzer das Gegenteil: „Man muss wirklich zu den
+      beiden hingehen und dann auf `B` drücken. Das ist vielleicht sogar jetzt noch ein
+      bisschen zu weit — ich würde das so weit machen, ähnlich wie beim Shop." Dazu: „Ich
+      würde sogar beim Loslassen sagen, dass man da auch drauf gucken muss."
+      **Gebaut am 2026-09-23** (`feature/tier-rufen-naeher`): Rufweite 2,0 m in einer eigenen
+      Konstante `PET_CALL_RANGE`, Blickkontakt beim Rufen **und** beim Wegschicken — Letzteres
+      ohne Nähebedingung. Die nötige Trennung von Rufweite und Streifradius stand schon als
+      eigene Aufgabe in der Liste und ist damit miterledigt.
+      **Merkposten für mich:** Eine beiläufige Richtungsangabe („ein bisschen erhöhen") ist
+      keine Zahl. Hätte ich sie ungefragt verdoppelt, wäre es doppelt falsch gewesen.
+- [ ] **Tiere rufen gehört auf eine eigene Taste, nicht auf `F`.** „Das ist sonst sehr
+      verwirrend." Vorschlag des Nutzers: **`B`**. `F` trägt heute fünf Bedeutungen in einer
+      Rangfolge (Shop schließen, Müll aufheben, Tier loslassen, Shop öffnen, Tier rufen) —
+      in `CONTROL_BINDINGS` steht dafür eine einzige Zeile: „Aufheben, Shop, Tier rufen".
+      Dazu zwei Dinge, die der Nutzer im selben Zug genannt hat:
+      - **„Loslassen" klingt komisch.** Eine Leine hat er erwogen und selbst verworfen
+        („ist Quatsch"), auch für den Hund. Es braucht also ein Wort, das ohne Leine auskommt.
+      - **Zwei Pfeiftöne.** Beim Rufen ein Ton **von niedrig nach hoch**, beim Entlassen der
+        genau entgegengesetzte, **von hoch nach niedrig** — „was genau das Entgegengesetzte
+        [ist], finde ich ganz cool". Alternativ ein gesprochenes „Go" beim Entlassen.
+        **Das braucht keine Asset-Beschaffung:** `create_pickup_sound()` und
+        `create_levelup_sound()` erzeugen ihre Töne schon heute zur Laufzeit als
+        `AudioStreamWAV`. Ein gleitender Pfeifton ist genau dieselbe Technik.
+- [ ] **Die Aufgabenliste war zum Überfliegen zu lang.** „So finde ich es immer, ich muss sehr
+      viel scrollen und habe nicht so einen guten Überblick."
+      **Gebaut** (`docs/aufgaben-uebersicht`): `bash tools/aufgaben-uebersicht.sh` erzeugt
+      `docs/aufgaben.html` — Zähler oben, alle Abschnitte zugeklappt mit Fortschrittsbalken,
+      je Aufgabe eine Zeile zum Aufklappen, dazu Filter und Suche. Diese Datei hier bleibt die
+      einzige Quelle; die Ansicht wird erzeugt und nie von Hand bearbeitet.
+      Offen bleibt nur: **nach jeder Änderung hier neu bauen** — das ist bisher ein
+      Handgriff und kein Automatismus.
+
 ## Aus dem Playtest mit dem Kumpel (2026-09-22)
 
 Zweiter Mensch am Steuer, der Nutzer daneben. **Vier Befunde, alle gegen den Code geprüft**
 — die Ursachen unten sind nachgesehen, nicht vermutet. Der Nutzer hat im Gespräch vier
 nächste Schritte benannt, sie sind mit **→ benannt** markiert.
 
-- [ ] **→ benannt: Die Katze läuft außen um den Hügel herum statt darüber.** Für sie wirkt
-      der Hügel wie eine Mauer. **Ursache gefunden, und sie ist selbstgemacht:**
-      `setup_hills()` trägt jeden Hügel mit `mark_occupied(hill_pos, spec.radius + 2.0)` in
-      `occupied_positions` ein (≈ `main.gd:2410`) — derselben Liste, aus der die neue
-      `get_building_avoidance_push()` ihre Hindernisse liest. Die Kraft, die seit dem
-      Begleittier-Umbau verhindert, dass Tiere durch Häuser laufen, schiebt sie damit auch
-      von jedem Hügel weg. **Das ist eine Verschlechterung gegenüber dem Stand davor**, wo
-      Tiere nur Bäumen ausgewichen sind. Der `reviewer` hatte genau das als Nebenwirkung
-      vorhergesagt; der Playtest bestätigt es.
-      Die Liste hat zwei Bedeutungen in einem Wert: „hier darf keine Deko stehen" und „hier
-      darf kein Tier hin". Für Häuser stimmt beides, für Hügel nur das erste. Naheliegend
-      wäre, Hügel von der Ausweichkraft auszunehmen — sie sind begehbar, sie haben eigene
-      Kollision, und Tiere passen ihre Höhe ohnehin nie an.
-- [ ] **→ benannt: Ein Passant läuft durch ein Fass.** Dort fehlt die Kollision. Deko wird
-      über `spawn_model()` gesetzt und taucht nicht in `occupied_positions` auf, die
-      Ausweichkraft kennt das Fass also nicht. **Hinweis:** Auf `fix/passanten-movement`
-      lernen Passanten gerade, Gebäude zu meiden — Deko wie Fässer ist davon **nicht**
-      erfasst. Beides gehört zusammen gedacht.
+- [x] **→ benannt: Die Katze läuft außen um den Hügel herum statt darüber.** Für sie wirkt
+      der Hügel wie eine Mauer. **Ursache gefunden, und sie war selbstgemacht:**
+      `setup_hills()` trug jeden Hügel mit `mark_occupied(hill_pos, spec.radius + 2.0)` in
+      `occupied_positions` ein — derselben Liste, aus der `get_building_avoidance_push()`
+      ihre Hindernisse liest. Die Kraft, die seit dem Begleittier-Umbau verhindert, dass Tiere
+      durch Häuser laufen, schob sie damit auch von jedem Hügel weg. Der `reviewer` hatte
+      genau das als Nebenwirkung vorhergesagt; der Playtest bestätigte es.
+      **Behoben am 2026-09-23** auf `fix/laufhindernisse-trennen`: Hügel stehen jetzt mit
+      einem Laufhindernis-Radius von 0,0 in der Liste — begehbar, mit eigener Kollision, nur
+      noch Platzierungssperre. Zur Laufzeit nachgeprüft, alle drei Hügel auf 0,0.
+      **Aber die Hälfte fehlt noch:** Tiere passen ihre Höhe nie an, laufen jetzt also
+      **durch** den Hügel statt außen herum. Eigener Punkt unter *Mittelfristig*, Frage an
+      den Nutzer unter *Wartet auf Entscheidung*.
+- [x] **→ benannt: Ein Passant läuft durch ein Fass.** Dort fehlte die Kollision. Deko wird
+      über `spawn_model()`/`place_food_prop()` gesetzt und tauchte in keiner Hindernisliste
+      auf, die Ausweichkraft kannte das Fass also nicht.
+      **Behoben am 2026-09-23:** Die beiden Fässer am Shop stehen jetzt als Laufhindernis in
+      `occupied_positions`, mit Radius **1,07** — aus den GLB-Vertexdaten vermessen (halbe
+      Breite 0,38 Modell-Einheiten × Platzierungsskalierung 1,9 = 0,722 m, plus 0,35 m für die
+      halbe Breite dessen, der da herumläuft; Anhalt ist die Spielerkapsel mit 0,32).
+      **Für Begleittiere sofort wirksam, für Passanten erst**, wenn deren Ausweichkraft aus
+      `fix/passanten-movement` in `main` ist — die nutzen dieselbe Funktion.
 - [ ] **→ benannt: Die Wurfhäufigkeit der Passanten soll hoch**, damit dem Spieler der Müll
       nicht ausgeht. Aktuell ~11 Stück pro Minute bei 50 Grundbestand und einer Obergrenze
       von `MAX_CIGARETTES = 110`. **Vorsicht bei der Obergrenze:** Ist sie erreicht, wirft
@@ -96,8 +177,18 @@ nächste Schritte benannt, sie sind mit **→ benannt** markiert.
       Tier-Rufen genau richtig, fürs Aufheben aber die häufigste Aktion des Spiels.
       **Entscheidung nötig** (siehe *Wartet auf Entscheidung*): Soll Halten wiederholt
       aufheben, und wenn ja, mit welchem Abstand?
-- [ ] **Die Shop-Hitbox ist zu groß.** Dass Objekte davor liegen, ist dagegen **Absicht**
+- [x] **Die Shop-Hitbox ist zu groß.** Dass Objekte davor liegen, ist dagegen **Absicht**
       und ausdrücklich kein Fehler — das hat der Nutzer im Gespräch klargestellt.
+      **Ursache gemessen, behoben am 2026-09-23:** `SHOP_INTERACT_RANGE` stand auf **7,0**,
+      gerechnet ab der Mitte des Marktstands. Der Stand selbst ist aber nur **2,6 m** breit
+      (`building-structure.glb` misst 1,0 Einheiten, mal `SHOP_SCALE` 2,6), seine halbe Breite
+      also 1,3 m — die Reichweite war mehr als das Fünffache davon. Praktische Folge: Der
+      Rondell-Ring hat Radius 4,5 und lag damit **komplett** im Einkaufsbereich; wer außen am
+      Shop vorbeilief, bekam durchgehend „F drücken zum Einkaufen" zu sehen.
+      Jetzt **3,0** = 1,3 m halbe Standbreite + 1,7 m davorstehen. Die Kollision des Stands
+      hält den Spieler ohnehin bei rund 1,6 m ab, es bleibt also gut ein Meter Spielraum.
+      **Nicht mitgeändert, weil nicht gemeldet:** Der Bereich ist ein **Kreis** — man kann
+      weiterhin von hinten durch die Rückwand einkaufen.
 
 **Nicht als Aufgabe aufgenommen, weil schon vorhanden:** der anheuerbare Schlägertrupp
 gegen Müllsünder. Steht unter *Später* Punkt 4 — neu ist nur, dass er **anheuerbar** sein
@@ -140,14 +231,17 @@ kleine UI auf 4K und der Müll-Ursprung (Müll kommt seither nur noch von den Pa
 
 ---
 
-## Passanten-Movement — gebaut, im PR, ungeprüft
+## Passanten-Movement — im Spiel abgenommen (2026-09-23)
 
-Branch `test/passanten`, **Pull Request #1**, fünf Commits, zu GitHub gepusht. Der
-`reviewer` hat den Branch **nicht** gesehen — laut Arbeitsregel 8 müsste er das vor einem
-Merge. Vom Nutzer mehrfach angespielt, die letzten drei Commits stammen direkt aus seinen
-Befunden.
+Branch `test/passanten`, **Pull Request #1**, fünf Commits, zu GitHub gepusht. Der Nutzer hat
+es am 2026-09-23 auf `test/hindernisse` gespielt und abgenommen: **„Passanten laufen nun auch
+gut, ist auch gelöst."** Damit ist der größte Punkt aus *Jetzt* Punkt 3 erledigt und die drei
+Befunde aus dem Playtest mit dem Bruder, die daran hingen, ebenfalls.
 
-- [~] **Was drin ist:** Passanten weichen Gebäuden aus (`get_building_avoidance_push()`) und
+**Offen bleibt nur die Formsache:** Der `reviewer` hat den Branch nicht gesehen. Laut
+Arbeitsregel 8 müsste er das vor einem Merge — wann er läuft, entscheidet der Nutzer.
+
+- [x] **Was drin ist:** Passanten weichen Gebäuden aus (`get_building_avoidance_push()`) und
       einander; am Streckenende wechseln sie auf eine dort anschließende Route statt
       umzudrehen; die Ankunftstoleranz ist von 0,6 auf 1,2 m hoch und jeder hat einen eigenen
       seitlichen Spurversatz (0,15–0,6 m), damit sie nicht wie auf Gleisen laufen. Bei
@@ -155,12 +249,20 @@ Befunden.
       per Skalarprodukt, immer dieselbe Seite) — die erste Fassung erzeugte sonst einen
       Kopf-an-Kopf-Deadlock. Auch im Stehen wird beiseitegetreten. Pausen sind seltener
       (55 %) und unterschiedlich lang (meist 1–4 s, selten 6–14 s).
-- [ ] **Noch offen an diesem Branch:** Deko wie **Fässer** steht in keiner der Listen — ein
-      Passant läuft weiterhin hindurch. Am **Rondell** wird weiter umgedreht, weil der Ring
-      selbst keine `walking_route` ist. Alle acht Zahlen sind Vorschläge, keine Festlegungen.
+      **Im Spiel bestätigt am 2026-09-23.** Alle acht Zahlen bleiben damit so stehen — sie
+      waren als Vorschläge eingetragen und sind jetzt abgenommen.
+- [x] **Fässer** — am 2026-09-23 ebenfalls im Spiel bestätigt: „Die laufen jetzt drum rum, das
+      sieht schon mal gut aus." Gebaut auf `fix/laufhindernisse-trennen`, siehe das Protokoll
+      oben.
+- [ ] **Noch offen an diesem Branch:** Am **Rondell** wird weiter umgedreht, weil der Ring
+      selbst keine `walking_route` ist. Vom Nutzer bisher nicht bemängelt — es fällt
+      offenbar nicht auf. Andere Deko als die Fässer (Bäume, Büsche) ist für Passanten
+      weiterhin kein Hindernis; für Bäume gibt es `get_tree_avoidance_push()`, die Passanten
+      aber nicht nutzen.
 - [ ] **Aufräumen vor dem Merge:** Die beiden obersten Commits sitzen nur auf
       `test/passanten` und nicht auf `fix/passanten-movement`. `test/passanten` ist
-      ursprünglich als Wegwerf-Spielbranch entstanden.
+      ursprünglich als Wegwerf-Spielbranch entstanden — gemergt werden sollte die
+      aufgeräumte Fassung, nicht der Spielbranch.
 
 ---
 
@@ -256,21 +358,58 @@ Größere, aber klar umrissene Bausteine. Nichts davon ist dringend, alles ist e
 
 ### Welt und Karte
 
-- [ ] **`occupied_positions` trägt zwei Bedeutungen in einem Wert — das hat an einem Tag
-      zweimal zugeschlagen.** `mark_occupied(pos, radius)` heißt ursprünglich „hier darf keine
+- [~] **`occupied_positions` trug zwei Bedeutungen in einem Wert — die Trennung steht, die
+      Messung fehlt noch.** `mark_occupied(pos, radius)` hieß ursprünglich „hier darf keine
       Deko stehen": ein **Platzierungs**-Abstand, pauschal vergeben, jedes Haus bekommt 6,0
-      unabhängig von seiner Größe. Seit dem Begleittier-Umbau liest
+      unabhängig von seiner Größe. Seit dem Begleittier-Umbau las
       `get_building_avoidance_push()` dieselbe Liste als „hier darf **niemand hinlaufen**".
-      Dafür ist der Wert zu groß und nicht gemessen.
-      **Zwei belegte Folgen:** Die Katze läuft außen um den Hügel herum statt darüber, weil
-      Hügel mit `radius + 2.0` in der Liste stehen (im Playtest gesehen, Ursache nachgewiesen).
-      Und ein Passant blieb vor dem Shop stehen, weil sein Wegziel 1,5 m **innerhalb** des
-      Sperrkreises lag — die Wegkraft zog hinein, die Ausweichkraft drückte heraus.
-      Beides ist einzeln geflickt, über den `allowed_pos`-Parameter, der den Radius am Ziel
-      klemmt. **Die Ursache steht weiter.** Sauber wären zwei getrennte Radien: einer fürs
-      Platzieren, einer fürs Laufen — Letzterer gemessen statt pauschal, und Hügel gar nicht
-      erst als Laufhindernis geführt, weil sie begehbar sind und eigene Kollision haben.
-      Das schlägt sonst ein drittes Mal zu.
+      Zwei belegte Folgen: die Katze außen um den Hügel, und ein Passant, der vor dem Shop
+      stehenblieb, weil sein Wegziel 1,5 m innerhalb des Sperrkreises lag.
+      **Am 2026-09-23 zur Hälfte erledigt** (`fix/laufhindernisse-trennen`):
+      `mark_occupied()` hat jetzt einen dritten Parameter `block_radius`. Ohne Angabe gilt
+      `block_radius = radius`, das alte Verhalten bleibt also überall, wo nichts gesagt wird.
+      Hügel stehen mit 0,0 drin (begehbar), die Fässer am Shop mit 1,07 (gemessen).
+      **Was noch fehlt:** Für Häuser, Teich und Gehege ist `block_radius` weiterhin der
+      pauschale 6-m-Kreis und **kein gemessenes Bauwerksmaß**. Genau dafür gibt es noch die
+      `allowed_pos`-Klemmung, die den Radius am Ziel zurechtstutzt — die wäre bei gemessenen
+      Werten größtenteils überflüssig. Das ist reine Messarbeit an den GLB-Daten, nach dem
+      Muster von `BARREL_BLOCK_RADIUS`.
+- [x] **Tiere und Passanten passen ihre Höhe nie an — seit die Hügel begehbar sind, fällt das
+      auf.** Beide bewegen sich per `position +=` und behielten ihre Spawn-Höhe für immer. Bis
+      zum 2026-09-23 fiel das kaum auf, weil die Ausweichkraft sie von jedem Hügel wegschob;
+      seit Hügel keine Laufhindernisse mehr sind, liefen sie **durch** den Hügel statt außen
+      herum. Bei einem 7-m-Hügel mit 2,6 m Höhe heißt das: mehrere Sekunden lang war das Tier
+      komplett im Berg verschwunden.
+      **Behoben am 2026-09-23** auf `feature/tiere-gelaendehoehe` (gebaut auf
+      `fix/laufhindernisse-trennen`), **rückgerechnet statt geraten:** `build_hill_mesh()`
+      legt die Kuppel als `höhe = peak * cos(t * PI/2)` an, mit `t` = Abstand geteilt durch
+      Radius, moduliert den Radius je Winkel um `1.0 + 0.08 * sin(winkel * 4.0 + seed_offset)`.
+      `seed_offset` wurde bisher **innerhalb** von `build_hill_mesh()` gewürfelt und danach
+      weggeworfen — jetzt würfelt `setup_hill()` ihn vorher, reicht ihn als dritten Parameter
+      hinein und merkt sich `pos`, `radius`, `peak` **und** `seed_offset` je Hügel in der neuen
+      Liste `hill_terrain_data`. Die neue Funktion `get_hill_height_at(position)` rechnet daraus
+      pro Weltpunkt `t = abstand / (radius * wobble(winkel))` und dann die Kosinus-Formel zurück;
+      überlappen sich zwei Hügel, zählt die größere Höhe, außerhalb ist es 0,0.
+      Angesetzt an den vorgesehenen zwei Stellen — am Ende der Schleife in `update_pets()`
+      (`pet_data.node.position.y = get_hill_height_at(...) + pet_data.height_offset`) und am
+      Ende von `update_walking_npcs()` (ohne Zusatzterm, Passanten-Ursprung liegt an den Füßen).
+      Kein Raycast, wie vorgesehen **schlechter** gewesen wäre: Bäume haben Trimesh-Kollision
+      auf der ganzen Blätterkrone, ein Tier darunter würde in den Wipfel gehoben.
+      **`PET_Y_OFFSETS` blieb unangetastet** — der neue Wert `height_offset` je Tier
+      (`PET_Y_OFFSETS[model_index] * pet_scale`) wird beim Spawnen einmal berechnet und in
+      `update_pets()` auf die Geländehöhe **addiert**, nicht ersetzt (Fallstrick „Tiere
+      schweben über dem Boden" bleibt also gewahrt).
+      Der gefangene Hase (`state == "caught"`) wird weiterhin per `continue` übersprungen und
+      korrigiert seine Höhe nicht selbst — geprüft: `update_hunting_fox()` setzt
+      `prey.node.position = node.position + Vector3(-0.4, 0, -0.4)`, übernimmt also die
+      Fuchsposition komplett inklusive Y, kein Sonderfall nötig.
+      **Ungeprüft im Spiel** (headless nicht sichtbar): Laufen Tiere jetzt sichtbar über die
+      Hügel statt hindurch, und ruckelt an den wabbelnden Hügelrändern etwas? Der `umsetzer`
+      konnte das nur rechnerisch, nicht optisch prüfen.
+      **Merge-Hinweis:** Der Aufgabentext hier stand ohne den „FREIGEGEBEN"-Zusatz aus
+      `docs/playtest-nutzer` — dieser Branch zweigt von `fix/laufhindernisse-trennen` ab, nicht
+      von `docs/playtest-nutzer`. Wer beide zusammenführt, sollte diesen Eintrag danach mit dem
+      dortigen Wortlaut abgleichen.
 - [ ] **Dorf-Umbau: Häuser stehen zu weit von der Straße** — `setup_map_layout()` versetzt
       sie über `offset_house_beside_path()` / `offset_house_away_from()` um **10–15 m** von
       den Wegpunkten weg, damit sie dem Schweinegehege und der Zaunlinie nicht in die Quere
@@ -323,6 +462,57 @@ Größere, aber klar umrissene Bausteine. Nichts davon ist dringend, alles ist e
 
 ### Tiere und NPCs
 
+- [x] **Tiere rufen bekommt eine eigene Taste, einen eigenen Namen und zwei Pfeiftöne.**
+      Aus dem Playtest mit dem Nutzer (2026-09-23, protokolliert auf dem noch nicht in `main`
+      gemergten Branch `docs/playtest-nutzer`): „Ich würde das tatsächlich auf eine andere
+      Taste als auf `F` legen, weil das ist sonst sehr verwirrend." Umgesetzt auf
+      `feature/tier-rufen-taste-b`:
+      1. **Eigene Taste `B`.** `handle_interaction()` fragt jetzt `KEY_B` mit eigener
+         Flanke (`b_key_was_pressed`) ab. `F` behält Aufheben und Shop, `B` ist
+         ausschließlich für Tiere. Der Zusatz „(zuerst Müll aufheben)" ist bei den
+         Tier-Zeilen weg, weil sich `B` mit nichts mehr eine Taste teilt.
+      2. **Wort statt „loslassen".** Gewählt: „wegschicken" (HUD: „B drücken, um … wegzuschicken").
+         Erwogene Alternativen: „herbeirufen/verabschieden" und „rufen/entlassen" — der
+         Nutzer entscheidet, ob eine der beiden Varianten besser passt.
+      3. **Zwei Pfeiftöne**, `create_pet_call_sound()` (500→1100 Hz) und
+         `create_pet_release_sound()` (1100→500 Hz, exakt gespiegelt), beide über einen neuen
+         gemeinsamen Baustein `create_pet_sweep_sound()` nach dem Vorbild von
+         `create_pickup_sound()`. Alle Zahlen (Frequenzen, 0,35 s Dauer) sind Vorschläge,
+         keine Festlegung — im Code kommentiert, warum genau diese.
+      **Nicht angefasst wie angewiesen:** `PET_FOLLOW_DISTANCE` (eigene Aufgabe direkt
+      darunter/auf dem genannten Branch).
+      **Ungeprüft:** Alles Akustische — ob die Pfeiftöne wie ein Pfeifen statt wie ein Piepsen
+- [x] **Rufweite und Streifradius waren derselbe Wert — getrennt am 2026-09-23.**
+      `PET_FOLLOW_DISTANCE = 6.0` wurde an zwei Stellen gelesen: `find_nearby_pet()` als
+      **Rufweite**, `update_pet_follow()` als **Streifradius** eines folgenden Tiers. Ein Wert,
+      zwei Bedeutungen — dasselbe Muster wie bei `occupied_positions`, diesmal vorher bemerkt.
+      Es gibt jetzt `PET_CALL_RANGE`; `PET_FOLLOW_DISTANCE` bedeutet nur noch das Streifen.
+      **Und die Richtung war eine andere als gedacht:** Mein Vorschlag war, die Rufweite zu
+      verdoppeln. Der Nutzer wollte im Spiel das Gegenteil — „man muss wirklich zu den beiden
+      hingehen … das ist vielleicht sogar jetzt noch ein bisschen zu weit, ähnlich wie beim
+      Shop". Jetzt **2,0 m** statt 6,0, dazu **Blickkontakt** wie beim Aufheben. Das
+      Wegschicken verlangt ebenfalls Blickkontakt, aber ausdrücklich **keine** Nähe — ein
+      folgendes Tier streift bis zu 6 m weit, man müsste sonst warten, bis es herankommt.
+      Herleitung der 2,0 (und warum nicht die 3,0 des Shops) in [DECISIONS.md](DECISIONS.md).
+      **Im Spiel zu beurteilen:** ob 2,0 m und 40° sich richtig anfühlen, und ob das
+      Wegschicken ohne Nähebedingung nicht doch zu leicht aus Versehen passiert.
+- [ ] **Upgrade-Idee: „Tier immer herbeirufen".** Der Nutzer am 2026-09-23, ausdrücklich als
+      Notiz und nicht als Auftrag: „Was ich ganz cool fände, wäre, dass man zum Beispiel
+      freischalten kann: Tier immer herbeirufen. Dass man, wenn man einmal mit einem Tier
+      verbunden ist sozusagen, und das loslässt, dass man dann aber auch wieder `B` drücken
+      kann und dann kommt das halt über die ganze Map quasi daher gelaufen zu dir. Oder spawnt
+      vielleicht auch einfach direkt neben dir. Dass es dann immer so an dich gebunden ist.
+      Das finde ich ganz süß."
+      **Passt zum Konzept**, im Gegensatz zu den meisten Shop-Ideen: Das Upgrade zahlt auf
+      **Zugang und Reichweite** ein (du erreichst dein Tier überall), nicht auf
+      Sammelgeschwindigkeit — genau das, was das GDD von Upgrades verlangt.
+      **Was vorher zu klären wäre:** herlaufen oder danebenspawnen? Herlaufen ist das
+      schönere Bild und zugleich das teurere — quer über die Karte laufen heißt Wegfindung,
+      und die haben Tiere nicht (`position +=` plus Ausweichkräfte, siehe *Rehe staggern*).
+      Danebenspawnen ist ein Einzeiler, kostet aber genau das Süße daran.
+      **Achtung Fallstrick:** Ein neues Shop-Item darf nur **hinten angehängt** werden — der
+      Spielstand speichert gekaufte Upgrades als Bool-Array nach Index, siehe „Gekaufte
+      Upgrades landen im falschen Item" in [CLAUDE.md](../CLAUDE.md).
 - [ ] **Rehe staggern und finden ihren Weg nicht** — im Spiel bestätigt (2026-09-20): „Die
       staggern immer noch so ein bisschen rum und kriegen ihr Pathfinding nicht hin, gerade
       durch die Wälder — das ist ein bisschen schwierig." Tiere bewegen sich ohne Physik und
@@ -351,6 +541,7 @@ Größere, aber klar umrissene Bausteine. Nichts davon ist dringend, alles ist e
       Leute an, die **mitmachen statt wegwerfen** — sie sind die sichtbare Folge der
       Sauberkeit, kein Einkommen. Gehört zu *Später* Punkt 1.
 - [ ] Partikel-/Sound-Feedback, wenn ein Tier zum ersten Mal gerufen wird.
+      wird.
 
 ### Steuerung, Kamera, HUD
 
@@ -481,6 +672,19 @@ Unterliste**, keiner wird nebenbei erledigt.
 Nicht anfangen, bevor der Nutzer entschieden hat. Ergebnis gehört nach
 [DECISIONS.md](DECISIONS.md).
 
+- [x] **Wie kommt die Bewegung in die dritte Dimension — und braucht es dafür ein zweites
+      Gebiet? Entschieden am 2026-09-23.** Der Nutzer hatte vorgeschlagen, für das Erproben
+      des Höhen-Movements ein **zweites Gebiet** neben die Karte zu setzen: Grundstruktur
+      dupliziert, aber bergig, gräulicher, die Zäune in der Mitte geöffnet.
+      **Entschieden wurde die Gegenempfehlung** — „Ich halte deine Vorgehensweise für so gut,
+      was das Gebirge angeht":
+      1. **Bewegung in 3D zuerst**, auf der bestehenden Karte (der Punkt unter *Mittelfristig*).
+      2. **Danach das Gelände** (*Jetzt* Punkt 6) — dort gehören richtige Berge hinein.
+      3. **Das zweite Gebiet zuletzt**, als das, was es im GDD schon ist: eines der vier
+         angrenzenden Gebiete, Zugang beim Kippen-Händler bezahlt (*Langfristig*).
+      Begründung und Zahlen stehen in [DECISIONS.md](DECISIONS.md).
+      **Was davon offen blieb:** Was bis dahin mit den Hügeln passiert. Tiere laufen derzeit
+      durch sie hindurch; die Rückkehr zum alten Stand (außen herum) wäre ein Einzeiler.
 - [ ] **Welche Assets werden beschafft?** Die Recherche liegt vor (*Jetzt* Punkt 4), die
       Freigabe fehlt — **je Punkt einzeln**, weil sie unterschiedlich sicher sind:
       Mülleimer (sehr sicher, CC0) · Wände (kein Download nötig) · Schild (erst nachsehen) ·
@@ -506,10 +710,14 @@ Nicht anfangen, bevor der Nutzer entschieden hat. Ergebnis gehört nach
       ist ein **Kreis**, deine Position aber eine **Richtung**. Stehst du nördlich der Bude,
       darf das Tier von Süden genauso nah heran — und läuft dabei **durch** die Hütte.
       Bei Hügeln (die mit `radius + 2` als Sperrpunkt eingetragen sind) heißt das: Stehst du
-      oben, folgt dir das Tier im Grundriss **in den Hügel hinein**, weil Tiere ihre Höhe
-      nie anpassen. Letzteres ist auch auf `main` schon so. Kein Rechenfehler, sondern der
-      Preis der Regel — mögliche Auswege wären eine richtungsabhängige Klemmung oder Hügel
+      oben, folgt dir das Tier im Grundriss **in den Hügel hinein**. Kein Rechenfehler, sondern
+      der Preis der Regel — mögliche Auswege wären eine richtungsabhängige Klemmung oder Hügel
       davon auszunehmen.
+      **Teilaspekt seit 2026-09-23 entschärft** (`feature/tiere-gelaendehoehe`): Tiere passen
+      ihre Höhe jetzt an (siehe *Welt und Karte*), das Tier sinkt beim „in den Hügel hinein"
+      also nicht mehr sichtbar in den Berg ein, sondern läuft auf dessen Oberfläche. Die
+      eigentliche Frage bleibt aber offen — es läuft weiterhin geradewegs über die Kuppe statt
+      außen herum, nur eben sichtbar korrekt hoch statt unsichtbar im Berg.
 - [ ] **Soll gehaltenes `F` wiederholt aufheben?** Aus dem Playtest mit dem Kumpel: Jedes
       Stück braucht heute einen neuen Tastendruck. Fürs Aufheben — der häufigsten Aktion des
       Spiels — ist das womöglich zu zäh; für Shop und Tier-Rufen wäre eine Wiederholung
@@ -648,22 +856,40 @@ dringend, nichts davon blockiert etwas.
 
 ---
 
-## Stand der Branches (2026-09-22)
+## Stand der Branches (2026-09-23, Abend)
 
-**`main` ist auf dem aktuellen Stand, es ist nichts mehr offen.** Zuletzt gemergt:
-`fix/kamera-augenhoehe`, `feature/manuelles-aufheben`,
-`feature/begleittier-frei-umherstreifen` (über den Spiel-Branch `test/alles-zusammen`)
-und `docs/aufgabenliste-neu`.
+**`main` ist unverändert** — es ist an diesem Tag **nichts** gemergt worden. Merges gibt
+ausschließlich der Nutzer frei (Arbeitsregel 2), und **wann der `reviewer` läuft, entscheidet
+ebenfalls er** (Arbeitsregel 8). Er hat keinen der folgenden Branches gesehen.
 
-`test/alles-zusammen` war ein reiner Spiel-Branch, um alles in einem Durchgang testen zu
-können — er hat seinen Zweck erfüllt und darf weg.
+Neun Branches warten. Die Reihenfolge unten ist auch die empfohlene Merge-Reihenfolge — sie
+bauen teils aufeinander auf:
 
-`feature/multiplayer` und `feature/hintergrundmusik` liegen weiter herum, sind aber nur
-ältere Stände: beide Konzeptnotizen sind in `main` enthalten. Löschen darf sie der Nutzer.
+| Branch | Commits | Inhalt | Im Spiel? |
+|---|---|---|---|
+| `test/passanten` | 5 | Passanten-Movement, **PR #1**, gepusht | **abgenommen** |
+| `fix/passanten-movement` | 2 | dieselbe Arbeit, aufgeräumte Fassung ohne die beiden Spielbranch-Commits | — |
+| `fix/laufhindernisse-trennen` | 3 | `occupied_positions` getrennt, Hügel begehbar, Fässer als Hindernis, Shop-Reichweite 3,0 | Fässer **abgenommen** |
+| `fix/reh-hoehe` | 1 | Reh schwebte 21,3 cm, `PET_Y_OFFSETS` korrigiert | ungeprüft |
+| `feature/tiere-gelaendehoehe` | 4 | Tiere und Passanten folgen der Geländehöhe (baut auf `fix/laufhindernisse-trennen`) | **ungeprüft** |
+| `feature/tier-rufen-taste-b` | 2 | Rufen/Wegschicken auf `B`, Wort „wegschicken", zwei Pfeiftöne | **ungeprüft** |
+| `feature/tier-rufen-naeher` | 3 | Rufweite 2,0 m, Blickkontakt (baut auf `feature/tier-rufen-taste-b`) | ungeprüft |
+| `docs/playtest-nutzer` | 6 | Protokoll, Entscheidungen, Aufgaben dieses Tages | — |
+| `docs/aufgaben-uebersicht` | 2 | `tools/aufgaben-uebersicht.sh` + Vorlage, Arbeitsregel 3 erweitert | — |
 
-Merges gibt weiterhin ausschließlich der Nutzer frei (Arbeitsregel 2), und vor jedem Merge
-läuft der `reviewer` (Arbeitsregel 8). Beides ist hier eingehalten worden: Jeder der drei
-Code-Branches hat mindestens eine Prüfrunde durchlaufen, zwei davon mehrere.
+**`test/hindernisse`** ist der Wegwerf-Spielbranch, auf dem alles davon zusammenliegt — der
+Arbeitsbaum steht darauf. Er wird **nicht** gemergt und nach dem Testen gelöscht
+(Arbeitsregel 2); maßgeblich sind die Einzelbranches.
+
+**Was beim Mergen auf Konflikte zu gefasst ist:** `docs/TASKS.md` und `docs/DECISIONS.md`.
+Ursache ist immer dieselbe — der `umsetzer` muss laut Vorgabe von `main` abzweigen, wo das
+Protokoll dieses Tages noch nicht liegt. Dadurch steht dieselbe Aufgabe zweimal in der Liste,
+einmal offen und einmal erledigt. **Regel beim Auflösen: die erledigte Fassung gewinnt.** Auf
+`test/hindernisse` ist genau das schon dreimal so aufgelöst worden; die Auflösung dort lässt
+sich als Vorlage lesen.
+
+**Zuerst `main` zu bewegen würde das Problem abstellen.** Solange nichts gemergt ist, zweigt
+jeder neue `umsetzer` von einem Stand ab, der die letzten zwei Tage nicht kennt.
 
 ## Erledigt
 

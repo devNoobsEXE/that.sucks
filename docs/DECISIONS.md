@@ -9,6 +9,148 @@ Offene, noch nicht entschiedene Fragen stehen dagegen in [TASKS.md](TASKS.md).
 
 ---
 
+## 2026-09-23 — Tiere ruft man aus der Nähe und mit Blickkontakt
+
+Erst war die Richtung unklar: Auf die Frage, wie weit man rufen können soll, lautete mein
+Vorschlag, die Weite zu **verdoppeln**. Der Nutzer wollte im Spiel das Gegenteil: „Man muss
+wirklich zu den beiden hingehen und dann auf `B` drücken. Das ist vielleicht sogar jetzt noch
+ein bisschen zu weit — ich würde das so weit machen, ähnlich wie beim Shop."
+
+**Entschieden:**
+- **Rufweite 2,0 m** statt 6,0. Eigene Konstante `PET_CALL_RANGE`, getrennt von
+  `PET_FOLLOW_DISTANCE`.
+- **Rufen verlangt Blickkontakt**, mit demselben Test wie das Aufheben
+  (`PICKUP_LOOK_ANGLE_MAX_DEG`, 40° Halbwinkel um die Gier-Drehung, waagerecht projiziert).
+- **Wegschicken verlangt ebenfalls Blickkontakt**, aber **keine Nähe**: „Ich würde sogar beim
+  Loslassen sagen, dass man da auch drauf gucken muss … dass das halt ein bisschen intuitiver
+  wird." Eine Nähebedingung wäre hier falsch — ein folgendes Tier streift bis zu 6 m weit
+  umher, man müsste sonst warten, bis es zufällig herankommt.
+
+**Warum 2,0 und nicht die 3,0 vom Shop**, obwohl der Nutzer den Shop als Maß nannte: In den
+3,0 m des Shops steckt der **2,6 m breite Marktstand** mit drin, davor bleiben also nur rund
+1,7 m freier Raum. Ein Hund ist keine Bude. Bei 2,0 m ist der Weg, den man tatsächlich
+zurücklegen muss, derselbe — 3,0 hätten sich beim Tier deutlich weiter angefühlt als beim
+Shop. Nebenbei ist 2,0 exakt `PICKUP_RADIUS_BASE`: „`F` an einer Kippe" und „`B` am Hund"
+fühlen sich damit gleich an.
+
+**Warum die Trennung der Konstante zwingend war:** `PET_FOLLOW_DISTANCE` war zugleich die
+Rufweite **und** der Radius, in dem ein gerufenes Tier frei umherstreifen darf. Ein Wert, zwei
+Bedeutungen — dasselbe Muster, das bei `occupied_positions` zweimal zugeschlagen hat. Hätte
+man einfach „die Range" geändert, wäre nebenbei das Umherstreifen verstellt worden, das am
+2026-09-22 ausdrücklich abgenommen wurde. `PET_FOLLOW_DISTANCE` bleibt bei 6,0 und heißt jetzt
+nur noch das eine.
+
+**Der Blickkegel ist bewusst derselbe wie beim Aufheben**, nicht ein zweiter eigener: Ein
+zweiter Winkeltest wäre genau die Art Doppelung, die später auseinanderläuft. Die Funktion
+`player_is_looking_at()` ist dafür aus `find_nearby_litter()` herausgezogen worden, inhaltlich
+unverändert — reine Gier-Drehung des Spielers, waagerecht projiziert, mit der Ausnahme
+„innerhalb der eigenen Standfläche zählt draufstehen statt hinsehen".
+
+---
+
+## 2026-09-23 — Bewegung in 3D vor dem Gelände, das zweite Gebiet zuletzt
+
+Ausgelöst durch einen Befund aus dem Playtest: Seit Hügel keine Laufhindernisse mehr sind,
+laufen Tiere **durch** den Berg statt außen herum. Nachgesehen und bestätigt: Nur der Spieler
+ist ein `CharacterBody3D` mit echter Physik. Tiere und Passanten bewegen sich per
+`position +=`, ihre Kapsel aus `add_capsule_collision()` ist ein `StaticBody3D` — und zwei
+statische Körper berühren sich in Godot nie. Ihre Kapsel existiert allein dafür, dass der
+**Spieler** gegen sie läuft. Nicht der Hügel ist kaputt, die Bewegung ist zweidimensional.
+
+Der Nutzer wollte daraus einen eigenen Auftrag machen und schlug vor, dafür ein **zweites
+Gebiet** neben die bestehende Karte zu setzen: Grundstruktur dupliziert (Zäune, Wege), aber
+bergig, gräulichere Grundfarbe, die Zäune in der Mitte geöffnet — und darin mit ein, zwei
+Passanten das Höhen-Movement erproben.
+
+**Entschieden: in drei Schritten, und das zweite Gebiet zuletzt.** Der Nutzer: „Ich halte
+deine Vorgehensweise für so gut, was das Gebirge angeht."
+
+1. **Bewegung in 3D**, auf der bestehenden Karte. Tiere und Passanten fragen die
+   Geländehöhe ab, statt ihre Spawn-Höhe für immer zu behalten.
+2. **Gelände grundsätzlich** (*Jetzt* Punkt 6 in [TASKS.md](TASKS.md)). Dort gehören
+   richtige Berge hinein.
+3. **Das zweite Gebiet** bleibt, was es im [GDD](GDD.md) schon ist: eines der vier
+   angrenzenden Gebiete, deren Zugang beim Kippen-Händler bezahlt wird.
+
+**Warum:** Was erprobt werden soll — ob Tiere und Passanten Höhen bewältigen — ist an den
+drei vorhandenen Hügeln heute testbar. Es fehlen keine Berge, es fehlt die Höhenabfrage, und
+die setzt an genau zwei Stellen an. Ein neues Gebiet macht diesen Test nicht besser, nur
+später. Dazu kommt: „Die Berge, die wir jetzt hier haben, die sind Quatsch" ist inzwischen
+die **vierte** unabhängige Meldung zum Gelände — ein zweites Gebiet auf dem heutigen
+Kuppel-Generator würde verdoppeln, was ohnehin ersetzt werden soll.
+
+**Und es ist teurer, als es klingt:** Die Welt ist heute genau *ein* Quadrat. `WORLD_SIZE`
+steckt an 8 Stellen, der Zaun ist als Weltgrenze daraus gerechnet, `random_world_position()`
+würfelt darin, und es gibt **24** feste Zonen-Konstanten. „Das Gebiet duplizieren" heißt: die
+Weltgenerierung von „ein Quadrat" auf „mehrere Quadrate" verallgemeinern — das berührt alles,
+was irgendetwas platziert. Ein größerer Umbau als die Höhenabfrage, nicht ihr Nebenprodukt.
+
+**Nicht verworfen, nur eingeordnet:** Der Gedanke hinter dem Vorschlag — ein getrenntes
+Gebiet kann nichts kaputtmachen, was schon läuft — ist richtig. Diese Sicherheit gibt aber
+schon der Branch; dafür braucht es keinen zweiten Landstrich.
+
+**Offen geblieben:** Was bis dahin mit den Hügeln passiert. Sie sind seit dem 2026-09-23
+begehbar eingetragen, Tiere laufen also durch sie hindurch, bis Schritt 1 steht. Die Rückkehr
+zum alten Stand wäre ein Einzeiler.
+
+## 2026-09-23 — Tiere werden mit `B` gerufen, nicht mehr mit `F`
+
+`F` trug fünf Bedeutungen in einer Rangfolge: Shop schließen, Müll aufheben, Tier loslassen,
+Shop öffnen, Tier rufen. Der Nutzer im Playtest: „Ich würde das tatsächlich auf eine andere
+Taste als auf `F` legen, weil das ist sonst sehr verwirrend." Vorgeschlagen und **bestätigt:
+`B`** — Rufen und Wegschicken wandern dorthin, `F` behält Aufheben und Shop.
+
+**Warum:** Die Rangfolge auf `F` war schon eine Notlösung. Sie brauchte sogar einen eigenen
+Hinweistext („zuerst Müll aufheben"), weil die Taste je nach Umgebung etwas anderes tat. Mit
+einer eigenen Taste fällt dieser Text ersatzlos weg.
+
+**Mitentschieden: keine Leine.** Der Nutzer hat sie erwogen und selbst verworfen („ist
+Quatsch"), auch für den Hund. Damit ist das Wort „loslassen" hinfällig — es klingt nach einer
+Leine, die es nicht gibt. Welches Wort stattdessen, steht im Eintrag darunter.
+
+**Ausdrücklich nicht mitentschieden: die Rufweite.** Der Wunsch, sie zu erhöhen, steht weiter
+offen. `PET_FOLLOW_DISTANCE` ist zugleich der Streifradius eines folgenden Tiers — beides muss
+erst auseinander, bevor eine Zahl steigt, sonst verstellt sich nebenbei das
+Begleittier-Verhalten, das am 2026-09-22 abgenommen wurde. Eigene Aufgabe in
+[TASKS.md](TASKS.md).
+
+## 2026-09-23 — Wort für „Tier loslassen" wird „wegschicken"
+
+Der Nutzer hat „loslassen" ausdrücklich bemängelt, weil es nach Leine klingt — eine Leine
+hat er selbst erwogen und verworfen („ist Quatsch"). Die Aufgabe verlangte einen eigenen
+Vorschlag aus zwei bis drei Wortpaaren; entschieden für die Umsetzung (`feature/tier-rufen-
+taste-b`) wurde **„rufen" / „wegschicken"**.
+
+**Erwogen und verworfen:**
+- „herbeirufen" / „verabschieden" — „verabschieden" klingt nach endgültigem Abschied, nicht
+  nach "geh jetzt wieder deiner Wege, du darfst zurückkommen".
+- „rufen" / „entlassen" — "entlassen" hat einen Job-/Kündigungs-Beiklang, der hier fehl am
+  Platz wirkt.
+
+**Warum „wegschicken":** kurz, alltagssprachlich, kommt ohne jedes Leine- oder Job-Bild
+aus, und ist das genaue Gegenstück zu „rufen" (kommen lassen / weggehen lassen).
+
+**Nicht endgültig:** Der Nutzer entscheidet am Ende selbst, welches Wortpaar bleibt — diese
+Wahl ist nur die Umsetzung, keine Festlegung. Ebenso vorläufig sind die Zahlen für die
+beiden Pfeiftöne (500→1100 Hz / 1100→500 Hz, 0,35 s) — Vorschlagswerte, im Code als solche
+kommentiert, nur im Spiel zu beurteilen.
+
+## 2026-09-23 — Passanten-Movement ist abgenommen
+
+„Passanten laufen nun auch gut, ist auch gelöst." Damit stehen die acht Zahlen aus
+`test/passanten` (Ankunftstoleranz 1,2 m, Spurversatz 0,15–0,6 m, Trennungsradius 1,0 m und
+-stärke 1,5, Kopf-an-Kopf-Schwelle 0,3, Beiseitetreten 0,7 m/s, Pausenwahrscheinlichkeit
+55 %, Anteil langer Pausen 25 %) nicht mehr als Vorschläge, sondern als abgenommen.
+
+**Warum das hier steht:** Sie waren ausdrücklich als „Vorschläge, keine Festlegungen"
+eingetragen. Ohne diesen Eintrag wüsste beim nächsten Anfassen niemand, dass sie inzwischen
+im Spiel bestätigt sind — und würde sie für frei verstellbar halten.
+
+**Offen bleibt die Form, nicht die Sache:** Der `reviewer` hat den Branch nie gesehen. Laut
+Arbeitsregel 8 müsste er das vor einem Merge; wann er läuft, entscheidet der Nutzer.
+
+---
+
 ## 2026-09-20 — Durchsprache der gesamten Aufgabenliste
 
 Der Nutzer ist die komplette Liste durchgegangen und hat sechs offene Punkte entschieden.

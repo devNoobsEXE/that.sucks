@@ -60,15 +60,46 @@ const PET_MODELS = [
 # insgesamt großzügig bemessen, damit sie neben den großen Bäumen/Häusern nicht untergehen.
 # Reihenfolge passend zu PET_MODELS: dog, cat, fox, bunny, deer, pig
 const PET_SCALES = [0.56, 0.32, 0.41, 0.21, 0.71, 0.50]
-# Per Video-Feedback bestätigt (Hasen "schweben") und nachgemessen: NUR das Reh-Modell
-# beginnt tatsächlich bei Y=-0.30 (Beinspielraum fürs Animieren). Hund/Katze/Fuchs/Hase/
-# Schwein starten alle schon bei Y=0 - der bisherige EINE gemeinsame Wert hat sie fälschlich
-# angehoben. Reihenfolge passend zu PET_MODELS: dog, cat, fox, bunny, deer, pig
-const PET_Y_OFFSETS = [0.0, 0.0, 0.0, 0.0, 0.30, 0.0]
-# Doppelte Rolle (Nutzer, 2026-09-20: "Die müssen ja nur in meiner Range sein"): Rufweite für
-# find_nearby_pet() (F drücken) UND Radius, in dem ein gerufenes Tier frei um den Spieler
-# herumstreifen darf, statt stur hinterherzulaufen - siehe update_pet_follow().
+# Y-Versatz je Tierart, in MODELL-Einheiten (wird beim Spawnen mit pet_scale multipliziert).
+# Reihenfolge passend zu PET_MODELS: dog, cat, fox, bunny, deer, pig.
+# Aktuell braucht KEINS der sechs Modelle einen Versatz. Es bleibt trotzdem ein Array und kein
+# einzelner Wert: Die Modelle kommen aus verschiedenen Packs, das nächste kann anders gebaut
+# sein - und genau dafür ist die Liste da.
+#
+# Korrigiert am 2026-09-23 (Playtest: "die Rehe sind zu hoch"). Hier stand für das Reh 0.30,
+# begründet mit: "NUR das Reh-Modell beginnt tatsächlich bei Y=-0.30 (Beinspielraum fürs
+# Animieren)". Nachgemessen stimmt das nicht:
+#   - Ruhepose: Das Reh beginnt bei Y=0.0000, genau wie Hund/Katze/Fuchs/Hase/Schwein.
+#   - Über die vollen idle- und walk-Zyklen in 21 Schritten abgetastet liegt der tiefste Punkt
+#     des Rehs bei -0.0365 - exakt derselbe Wert wie beim Hund. Kein Sonderfall, nirgends.
+# Die 0.30 haben das Reh also um 0.30 x 0.71 = 0,213 m angehoben, bei 1,415 m Gesamthöhe rund
+# 15 % seiner selbst. Genau das war im Spiel zu sehen.
+# Die Modelle haben keine Skelette - sie werden über Node-Transforms animiert. Wer hier
+# nachmisst, muss deshalb die Transform-Kette mitrechnen, nicht nur mesh.get_aabb() lesen.
+const PET_Y_OFFSETS = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+# Radius, in dem ein GERUFENES Tier frei um den Spieler herumstreifen darf, statt stur
+# hinterherzulaufen (update_pet_follow()). Nutzer am 2026-09-20: "Die müssen ja nur in meiner
+# Range sein."
+#
+# Bis zum 2026-09-23 war das ZUGLEICH die Rufweite in find_nearby_pet() - ein Wert mit zwei
+# Bedeutungen, dasselbe Muster, das bei occupied_positions zweimal zugeschlagen hat. Wer nur
+# "die Rufweite ändern" wollte, verstellte damit unbemerkt das Umherstreifen, das der Nutzer
+# am 2026-09-22 ausdrücklich abgenommen hatte. Die Rufweite steht jetzt eigenständig direkt
+# darunter; dieser Wert bedeutet nur noch das Streifen.
+# PET_FOLLOW_RESUME_DISTANCE weiter unten hängt an DIESER Bedeutung, nicht an der Rufweite.
 const PET_FOLLOW_DISTANCE = 6.0
+# Rufweite: So nah muss man an Hund oder Katze heran, um sie mit B zu rufen. Nutzer am
+# 2026-09-23: "Man muss wirklich zu den beiden hingehen und dann auf B drücken. Das ist
+# vielleicht sogar jetzt noch ein bisschen zu weit - ich würde das so weit machen, ähnlich wie
+# beim Shop." Vorher 6.0, also das Dreifache.
+#
+# Warum 2.0 und nicht die 3.0 von SHOP_INTERACT_RANGE, obwohl der Shop das genannte Maß ist:
+# In dessen 3,0 m steckt der 2,6 m breite Marktstand mit drin, davor bleiben nur rund 1,7 m
+# freier Raum. Ein Hund ist keine Bude - bei 2.0 ist der Weg, den man tatsächlich zurücklegen
+# muss, derselbe. 3.0 hätten sich am Tier spürbar weiter angefühlt als am Shop.
+# Nebenbei ist es exakt PICKUP_RADIUS_BASE: "F an einer Kippe" und "B am Hund" fühlen sich
+# damit gleich an. Vorschlag, im Spiel zu beurteilen.
+const PET_CALL_RANGE = 2.0
 # Hysterese zu PET_FOLLOW_DISTANCE (reviewer-Befund 2026-09-20, "schwer"): Ohne einen
 # niedrigeren Rückkehr-Schwellwert kippte update_pet_follow() sofort wieder in den
 # Aufschließ-Zweig, sobald ein frisch gewähltes Wanderziel (bis zu wander_radius = 5.0 vom
@@ -157,6 +188,12 @@ const FOOD_BURGER = preload("res://assets/models/food/burger.glb")
 const FOOD_CARROT = preload("res://assets/models/food/carrot.glb")
 const FOOD_BARREL = preload("res://assets/models/food/barrel.glb")
 
+# Das Fass ist die einzige Shop-Requisite, die groß genug ist, dass man sie umläuft statt
+# durchquert. Halbe Breite direkt aus der GLB vermessen (0,38 Modell-Einheiten) mal der
+# Platzierungs-Skalierung 1,9 = 0,722 m, plus 0,35 m für die halbe Breite dessen, der da
+# herumläuft - Anhalt ist die Spielerkapsel mit Radius 0,32.
+const BARREL_BLOCK_RADIUS = 1.07
+
 # Echte Modellmaße, direkt aus den GLB-Dateien ausgelesen. Fast alle Modelle haben ihren
 # Ursprung bereits an der Unterkante (Y beginnt bei 0) und brauchen daher keinen Höhenversatz.
 const STRUCTURE_HEIGHT = 1.0
@@ -205,7 +242,17 @@ const PICKUP_RADIUS_BASE = 2.0
 ## bloße Hindrehen zur Kippe reichen soll. Gefühlswert, nicht gemessen - Vorschlag, keine
 ## Festlegung.
 const PICKUP_LOOK_ANGLE_MAX_DEG = 40.0
-const SHOP_INTERACT_RANGE = 7.0
+# Abstand zur MITTE des Marktstands, ab dem "F drücken zum Einkaufen" gilt. Aus dem Playtest
+# mit dem Kumpel (2026-09-22): "Die Shop-Hitbox ist zu groß." Sie stand auf 7.0 - der Stand
+# selbst ist aber nur 2,6 m breit (building-structure.glb misst 1,0 Einheiten, mal SHOP_SCALE
+# 2.6), seine halbe Breite also 1,3 m. Mit 7.0 lag der komplette Rondell-Ring (Radius 4,5) im
+# Einkaufsbereich: Wer außen am Shop vorbeilief, bekam durchgehend die Aufforderung.
+# 3.0 = 1,3 m halbe Standbreite + 1,7 m davorstehen. Die Kollision des Stands hält den Spieler
+# ohnehin bei ~1,6 m von der Mitte ab (1,3 + Kapselradius 0,32), es bleibt also gut ein Meter
+# Spielraum - man muss zum Stand hingehen, aber nicht zielen.
+# Offen und bewusst nicht mitgeändert: Der Bereich ist ein KREIS, man kann also weiterhin von
+# hinten durch die Rückwand einkaufen. Das war nicht der gemeldete Befund.
+const SHOP_INTERACT_RANGE = 3.0
 const MAGNET_RANGE = 9.0
 const MAGNET_PULL_SPEED = 7.0
 
@@ -226,6 +273,10 @@ var hof_spine = []
 var dorf_spine = []
 var tree_positions = []
 var f_key_was_pressed = false
+# Eigene Flanke für B (Tier rufen/wegschicken) - getrennt von f_key_was_pressed, seit beide
+# Aktionen aus main.gd:handle_interaction() auf eine eigene Taste gewandert sind (Playtest
+# 2026-09-23: "auf eine andere Taste als F, weil das ist sonst sehr verwirrend").
+var b_key_was_pressed = false
 var pickup_shape: CollisionShape3D
 var shop_open = false
 var shop_panel: PanelContainer
@@ -254,7 +305,13 @@ var walking_routes = []
 ## Start- bzw. Endpunkt an. Gefüllt von build_route_connections(), genutzt beim Routenwechsel
 ## in update_walking_npcs().
 var route_connections = []
+# Jeder Eintrag: {pos, radius, block_radius}. radius sperrt das PLATZIEREN von Deko,
+# block_radius das DURCHLAUFEN - siehe mark_occupied(), wo steht, warum das zwei Werte sind.
 var occupied_positions = []
+# Je Hügel {pos, radius, peak, seed_offset} - für get_hill_height_at(), das damit die
+# Kosinus-Formel aus build_hill_mesh() rückwärts rechnet. Ohne seed_offset läge man am
+# wabbelnden Rand (±8%) bis zu 0,3 m daneben, siehe dortiger Kommentar.
+var hill_terrain_data = []
 var walking_npcs = []
 var pets = []
 var followed_pet = null
@@ -341,6 +398,8 @@ var shop_items = [
 
 var pickup_sound: AudioStreamWAV
 var levelup_sound: AudioStreamWAV
+var pet_call_sound: AudioStreamWAV
+var pet_release_sound: AudioStreamWAV
 
 const LEVEL_MILESTONES = [0, 10, 25, 50, 100, 250, 500, 1000, 2500, 5000]
 const LEVEL_TITLES = [
@@ -414,16 +473,19 @@ func handle_escape_key():
 
 ## F hat je nach Situation eine andere Bedeutung. Für den TASTENDRUCK gilt eine feste
 ## Rangfolge (Vorschlag, siehe Bericht): Shop-Menü offen -> schließen. Sonst: Müll aufheben
-## (häufigste Aktion) -> Tier loslassen -> Shop öffnen -> Tier rufen. Die letzten drei bleiben
-## untereinander exklusiv wie bisher, das war nicht Teil eines Befunds.
+## (häufigste Aktion) -> Shop öffnen. Tier rufen/wegschicken lag früher mit in dieser Kette,
+## ist aber seit dem Playtest 2026-09-23 auf B ausgelagert (siehe unten) - der Nutzer fand
+## fünf Bedeutungen auf einer Taste "sehr verwirrend".
 ##
-## Reviewer-Befund 4 (schwer): Die erste Fassung endete im Müll-Zweig mit einem harten
-## `return`, bevor Tier/Shop überhaupt geprüft wurden. Lag ständig Müll in Reichweite+Blick
-## (z.B. weil der Magnet ohne Ballon unaufhörlich welchen heranzog, siehe apply_magnet_pull()),
-## verschwand die Aufforderung fürs Tier-Loslassen komplett aus dem HUD, und man konnte sein
-## Tier nicht mehr loslassen, ohne zu erfahren, warum. Jetzt gilt die Rangfolge nur noch dafür,
-## WAS F tatsächlich auslöst - die ANZEIGE stapelt alle zutreffenden Aufforderungen als
-## eigene Zeile, auch wenn F gerade etwas anderes täte.
+## Reviewer-Befund 4 (schwer, historisch): Die erste Fassung endete im Müll-Zweig mit einem
+## harten `return`, bevor Tier/Shop überhaupt geprüft wurden. Jetzt gilt die Rangfolge nur
+## noch dafür, WAS F tatsächlich auslöst - die ANZEIGE stapelt alle zutreffenden
+## Aufforderungen als eigene Zeile, auch wenn F gerade etwas anderes täte.
+##
+## B ist ausschließlich für Tiere da: Loslassen und Rufen schließen sich ohnehin gegenseitig
+## aus (find_nearby_pet() liefert nur etwas, wenn followed_pet leer ist), es gibt also
+## innerhalb von B keine Rangfolge und damit auch keinen Konkurrenz-Hinweistext nötig, wie
+## ihn F sich mit dem Shop teilen muss.
 func handle_interaction():
 	if player == null or settings_open or start_menu_open:
 		return
@@ -431,6 +493,10 @@ func handle_interaction():
 	var f_pressed = Input.is_key_pressed(KEY_F)
 	var f_just_pressed = f_pressed and not f_key_was_pressed
 	f_key_was_pressed = f_pressed
+
+	var b_pressed = Input.is_key_pressed(KEY_B)
+	var b_just_pressed = b_pressed and not b_key_was_pressed
+	b_key_was_pressed = b_pressed
 
 	if shop_open:
 		if f_just_pressed:
@@ -440,23 +506,32 @@ func handle_interaction():
 	var nearby_litter = find_nearby_litter()
 	var near_shop = player.global_position.distance_to(shop_position) <= SHOP_INTERACT_RANGE
 	var nearby_pet = find_nearby_pet() if followed_pet == null else null
+	# Wegschicken verlangt seit dem 2026-09-23 ebenfalls Blickkontakt (Nutzer: "dass man da
+	# auch drauf gucken muss ... dass das halt ein bisschen intuitiver wird"), aber ausdrücklich
+	# KEINE Nähe: Ein folgendes Tier streift bis zu PET_FOLLOW_DISTANCE weit umher, mit einer
+	# Nähebedingung müsste man warten, bis es zufällig herankommt. Eine eigene Variable statt
+	# der Prüfung an zwei Stellen, damit Aufforderung und Tastendruck nie auseinanderlaufen.
+	var pet_to_release = null
+	if followed_pet != null and is_instance_valid(followed_pet.node) \
+			and player_is_looking_at(followed_pet.node.global_position):
+		pet_to_release = followed_pet
 
-	# Reviewer-Nachprüfung Punkt 3: Steht Müll UND eine der selteneren Aktionen zugleich zur
-	# Wahl, gewinnt beim Tastendruck immer der Müll (Rangfolge oben) - ohne diesen Zusatz würde
-	# die zweite Zeile "F drücken zum ..." etwas versprechen, das die Taste gerade nicht tut.
-	# Ein Text-Zusatz statt optischer Abschwächung (kleiner/blasser), weil ein einzelnes Label
-	# nicht zwei Stile in einer Zeile mischen kann, ohne auf RichTextLabel umzusteigen.
+	# Reviewer-Nachprüfung Punkt 3: Liegt Müll UND ist man am Shop, gewinnt beim Tastendruck
+	# immer der Müll (Rangfolge oben) - ohne diesen Zusatz würde die Shop-Zeile "F drücken
+	# zum Einkaufen" etwas versprechen, das die Taste gerade nicht tut. Ein Text-Zusatz statt
+	# optischer Abschwächung (kleiner/blasser), weil ein einzelnes Label nicht zwei Stile in
+	# einer Zeile mischen kann, ohne auf RichTextLabel umzusteigen.
 	var secondary_suffix = " (zuerst Müll aufheben)" if nearby_litter != null else ""
 
 	var prompt_lines = []
 	if nearby_litter != null:
 		prompt_lines.append("🗑️ F drücken zum Aufheben")
-	if followed_pet != null:
-		prompt_lines.append("🐾 F drücken, um %s loszulassen%s" % [followed_pet.name, secondary_suffix])
-	elif near_shop:
+	if near_shop:
 		prompt_lines.append("🏪 F drücken zum Einkaufen%s" % secondary_suffix)
+	if pet_to_release != null:
+		prompt_lines.append("🐾 B drücken, um %s wegzuschicken" % pet_to_release.name)
 	elif nearby_pet != null:
-		prompt_lines.append("🐾 F drücken, um %s zu rufen%s" % [nearby_pet.name, secondary_suffix])
+		prompt_lines.append("🐾 B drücken, um %s zu rufen" % nearby_pet.name)
 
 	if prompt_lines.is_empty():
 		ui_shop_prompt.visible = false
@@ -464,17 +539,19 @@ func handle_interaction():
 	ui_shop_prompt.visible = true
 	ui_shop_prompt.text = "\n".join(prompt_lines)
 
-	if not f_just_pressed:
-		return
+	if f_just_pressed:
+		if nearby_litter != null:
+			nearby_litter.collect()
+		elif near_shop:
+			open_shop()
 
-	if nearby_litter != null:
-		nearby_litter.collect()
-	elif followed_pet != null:
-		release_pet()
-	elif near_shop:
-		open_shop()
-	elif nearby_pet != null:
-		follow_pet(nearby_pet)
+	if b_just_pressed:
+		if pet_to_release != null:
+			release_pet()
+			play_sound(pet_release_sound)
+		elif nearby_pet != null:
+			follow_pet(nearby_pet)
+			play_sound(pet_call_sound)
 
 func open_shop():
 	shop_open = true
@@ -660,6 +737,8 @@ func setup_ground():
 func setup_sounds():
 	pickup_sound = create_pickup_sound()
 	levelup_sound = create_levelup_sound()
+	pet_call_sound = create_pet_call_sound()
+	pet_release_sound = create_pet_release_sound()
 
 func create_pickup_sound() -> AudioStreamWAV:
 	var sample_rate = 44100
@@ -673,6 +752,50 @@ func create_pickup_sound() -> AudioStreamWAV:
 		var frequency = lerp(700.0, 1400.0, progress)
 		var envelope = 1.0 - progress
 		var sample = sin(TAU * frequency * t) * 0.3 * envelope
+		var sample_int = int(clamp(sample * 32767, -32768, 32767))
+		data[i * 2] = sample_int & 0xFF
+		data[i * 2 + 1] = (sample_int >> 8) & 0xFF
+
+	var stream = AudioStreamWAV.new()
+	stream.data = data
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = sample_rate
+	stream.stereo = false
+	return stream
+
+## Ruf- und Entlass-Pfeifton für Tiere (Playtest 2026-09-23, wörtlich: "ein Pfeifton, der
+## nicht von niedrig nach hoch, sondern von hoch nach niedrig ist [...], was genau das
+## Entgegengesetzte, finde ich ganz cool"). Beide sind derselbe Gleitton aus
+## create_pet_sweep_sound(), nur mit vertauschten Eckfrequenzen.
+##
+## 500 -> 1100 Hz und 0.35 s Dauer sind ein VORSCHLAG, keine Festlegung - liegen im
+## Pfeif-Register (eine gute Oktave Gleitweg) und sind lang genug, dass man die Bewegung des
+## Tons überhaupt hört, ohne bei jedem Ruf spürbar aufzuhalten.
+func create_pet_call_sound() -> AudioStreamWAV:
+	return create_pet_sweep_sound(500.0, 1100.0, 0.35)
+
+func create_pet_release_sound() -> AudioStreamWAV:
+	return create_pet_sweep_sound(1100.0, 500.0, 0.35)
+
+## Gemeinsamer Baustein für Ruf- und Entlasston. Anders als create_pickup_sound() (dort
+## reicht sin(TAU*frequency*t) direkt aus t, weil sich die Frequenz in 0.15 s kaum bewegt)
+## wird die Phase hier Sample für Sample AUFSUMMIERT statt aus t neu berechnet - bei einer
+## vollen Oktave Gleitweg über 0.35 s würde die direkte Formel eine hörbare Unstetigkeit
+## (Knacksen) erzeugen, weil sin(TAU*f(t)*t) keine korrekte Chirp-Phase ist.
+## Kurzes Ein-/Ausblenden (10% der Dauer an jedem Ende) statt hartem Start/Stop verhindert
+## zusätzlich ein Klicken beim Einsetzen und Verklingen.
+func create_pet_sweep_sound(freq_start: float, freq_end: float, duration: float) -> AudioStreamWAV:
+	var sample_rate = 44100
+	var num_samples = int(sample_rate * duration)
+	var data = PackedByteArray()
+	data.resize(num_samples * 2)
+	var phase = 0.0
+	for i in range(num_samples):
+		var progress = float(i) / num_samples
+		var frequency = lerp(freq_start, freq_end, progress)
+		phase += TAU * frequency / sample_rate
+		var fade = min(1.0, min(progress, 1.0 - progress) / 0.1)
+		var sample = sin(phase) * 0.3 * fade
 		var sample_int = int(clamp(sample * 32767, -32768, 32767))
 		data[i * 2] = sample_int & 0xFF
 		data[i * 2 + 1] = (sample_int >> 8) & 0xFF
@@ -1126,7 +1249,7 @@ func build_shop_panel():
 ## (_physics_process, _input) und in handle_interaction()/handle_escape_key() hier. Sobald
 ## sie frei belegbar werden (TASKS.md, "Tastenbelegung im Einstellungsmenü änderbar"), wird
 ## diese Liste zur Quelle und die Tastenabfragen holen sich ihren Wert hier ab - deshalb
-## steht sie schon jetzt an einer Stelle statt in neun einzelnen Labels.
+## steht sie schon jetzt an einer Stelle statt in zehn einzelnen Labels.
 const CONTROL_BINDINGS = [
 	["Bewegen", "W / A / S / D"],
 	["Umschauen", "Maus"],
@@ -1134,7 +1257,8 @@ const CONTROL_BINDINGS = [
 	["Sprinten", "Shift halten"],
 	["Ducken", "Strg halten"],
 	["Ansicht wechseln", "V"],
-	["Aufheben, Shop, Tier rufen", "F"],
+	["Aufheben, Shop", "F"],
+	["Tier rufen / wegschicken", "B"],
 	["Menü / zurück", "ESC"],
 	["Debug-Infos", "F3"],
 ]
@@ -1799,6 +1923,11 @@ func update_walking_npcs(delta: float):
 			if active_cigarettes < MAX_CIGARETTES:
 				start_npc_drop(npc_data)
 
+		# Geländehöhe folgen, wie bei den Tieren (siehe update_pets()/get_hill_height_at()).
+		# Kein eigener Modell-Offset nötig: Der Charakterursprung liegt an den Füßen (Y=0),
+		# wie beim Spieler (setup_player()/attach_character_model()).
+		node.position.y = get_hill_height_at(node.position)
+
 ## Der sichtbare Wegwerf-Moment: anhalten, Armbewegung, Müll fällt aus Handhöhe vor die
 ## eigenen Füße. Vorher landete er mit zufälligem Versatz irgendwo neben dem Passanten,
 ## ohne dass der überhaupt reagiert hätte.
@@ -1963,6 +2092,11 @@ func spawn_pet(spawn_pos: Vector3, model_index: int, pet_name: String, behavior:
 		# Aufschließen und freiem Umherstreifen fest, damit der Zweigwechsel nicht bei jedem
 		# Frame um PET_FOLLOW_DISTANCE herum neu entscheidet.
 		"catching_up": false,
+		# Modell-Ursprungsversatz in Weltmaß (PET_Y_OFFSETS * pet_scale, siehe oben in dieser
+		# Funktion) - update_pets() addiert ihn auf die Geländehöhe, damit Tiere weiter korrekt
+		# auf dem Boden stehen (Fallstrick "Tiere schweben über dem Boden") UND den Hügeln
+		# folgen, statt eins von beidem zu verlieren.
+		"height_offset": PET_Y_OFFSETS[model_index] * pet_scale,
 	})
 
 ## Manuelles Aufheben (Entscheidung 2026-09-20, siehe PICKUP_RADIUS_BASE/-ANGLE oben): nur
@@ -1999,10 +2133,6 @@ func find_nearby_litter():
 	if player == null or pickup_shape == null:
 		return null
 	var reach = pickup_shape.shape.radius
-	var max_angle = deg_to_rad(PICKUP_LOOK_ANGLE_MAX_DEG)
-	var forward = -player.global_transform.basis.z
-	forward.y = 0.0
-	forward = forward.normalized()
 	var closest = null
 	var closest_dist = reach
 	for node in get_tree().get_nodes_in_group("cigarette"):
@@ -2015,31 +2145,55 @@ func find_nearby_litter():
 		var dist = player.global_position.distance_to(node.global_position)
 		if dist > closest_dist:
 			continue
-		var to_item_flat = node.global_position - player.global_position
-		to_item_flat.y = 0.0
-		# 0.32 = Kapselradius aus setup_player() - innerhalb der eigenen Standfläche zählt
-		# "steht man drauf", nicht die Drehung (siehe Funktionskommentar, Vorschlag angenommen).
-		if to_item_flat.length() >= 0.32 and forward.angle_to(to_item_flat) > max_angle:
+		if not player_is_looking_at(node.global_position):
 			continue
 		closest = node
 		closest_dist = dist
 	return closest
+
+## Schaut der Spieler ungefähr auf diesen Punkt? Reine Gier-Drehung des Spielers, waagerecht
+## projiziert - KEIN voller 3D-Winkel ab der Kamera. Genau das steckt hinter
+## PICKUP_LOOK_ANGLE_MAX_DEG (reviewer-Befund 2026-09-20, "schwer"): Der 3D-Winkel war in Ego-
+## und V-Sicht unterschiedlich streng und in Ego-Sicht bei waagerechtem Blick praktisch
+## unerfüllbar, weil die Kamera dort im Kopf sitzt und in V-Sicht 3,2 m dahinter.
+##
+## Am 2026-09-23 aus find_nearby_litter() herausgezogen, weil jetzt auch Rufen und Wegschicken
+## denselben Test brauchen (Nutzer: "dass man da auch drauf gucken muss ... dass das halt ein
+## bisschen intuitiver wird"). Ein zweiter, eigener Winkeltest wäre genau die Art Doppelung,
+## die später auseinanderläuft - siehe PET_FOLLOW_DISTANCE, wo das schon einmal passiert ist.
+func player_is_looking_at(target_pos: Vector3) -> bool:
+	if player == null:
+		return false
+	var to_target = target_pos - player.global_position
+	to_target.y = 0.0
+	# 0.32 = Kapselradius aus setup_player() - innerhalb der eigenen Standfläche zählt
+	# "steht man drauf", nicht die Drehung (Vorschlag vom 2026-09-20, angenommen).
+	if to_target.length() < 0.32:
+		return true
+	var forward = -player.global_transform.basis.z
+	forward.y = 0.0
+	return forward.normalized().angle_to(to_target) <= deg_to_rad(PICKUP_LOOK_ANGLE_MAX_DEG)
 
 ## Nur Hund und Katze (companion) lassen sich rufen - Reh, Hase, Schwein & Fuchs ignorieren F.
 func find_nearby_pet():
 	if player == null:
 		return null
 	var closest = null
-	var closest_dist = PET_FOLLOW_DISTANCE
+	var closest_dist = PET_CALL_RANGE
 	for pet_data in pets:
 		if pet_data.behavior != "companion" or pet_data == followed_pet:
 			continue
 		if not is_instance_valid(pet_data.node):
 			continue
 		var dist = pet_data.node.global_position.distance_to(player.global_position)
-		if dist < closest_dist:
-			closest = pet_data
-			closest_dist = dist
+		if dist >= closest_dist:
+			continue
+		# Seit dem 2026-09-23 muss man das Tier auch ANSEHEN, nicht nur danebenstehen -
+		# derselbe Test wie beim Aufheben, damit sich B am Hund wie F an einer Kippe anfühlt.
+		if not player_is_looking_at(pet_data.node.global_position):
+			continue
+		closest = pet_data
+		closest_dist = dist
 	return closest
 
 func follow_pet(pet_data):
@@ -2048,7 +2202,7 @@ func follow_pet(pet_data):
 	# update_pet_follow() beim freien Umherstreifen wiederverwendet (die kennt nur idle/walk/flee).
 	#
 	# state/timer/catching_up trotzdem aktiv zurücksetzen (reviewer-Befund 2026-09-20, "mittel"):
-	# Traf der F-Druck das Tier mitten in einer Ruhepause (state idle, timer bis zu 6 s), passierte
+	# Traf der Ruf-Tastendruck das Tier mitten in einer Ruhepause (state idle, timer bis zu 6 s), passierte
 	# vorher bis zu 6 s lang sichtbar nichts - eine Verschlechterung gegenüber main, wo das Tier
 	# sofort losgelaufen ist. timer = 0.0 sorgt dafür, dass update_wandering_pet() im selben Frame
 	# noch, in dem gerufen wird, sofort ein neues Ziel um den Spieler würfelt.
@@ -2088,6 +2242,14 @@ func update_pets(delta: float):
 		else:
 			update_wandering_pet(pet_data, delta)
 
+		# Geländehöhe folgen (seit 2026-09-23 nötig, siehe get_hill_height_at()) - alle
+		# Bewegungsfunktionen oben lassen position.y unangetastet (sie rechnen nur in der
+		# x/z-Ebene), deshalb reicht EIN Zugriff hier für Hund/Katze/Fuchs/Hase/Reh/Schwein
+		# gleichermaßen. Der gefangene Hase ist über das "caught"-continue oben schon
+		# ausgenommen - seine Höhe zieht update_hunting_fox() automatisch über
+		# `prey.node.position = node.position + ...` an der Fuchsposition nach.
+		pet_data.node.position.y = get_hill_height_at(pet_data.node.position) + pet_data.height_offset
+
 ## Dreht ein Node sanft zur Blickrichtung statt sie hart zu snappen - bei Flucht-/Trennungs-/
 ## Kohäsionskräften, die sich framegenau leicht ändern können, sah das bisherige harte
 ## node.rotation.y = atan2(...) wie ein Sekunden-Takt-Umdrehen aus (Feedback: sehen aus "als
@@ -2121,28 +2283,33 @@ func get_tree_avoidance_push(position: Vector3) -> Vector3:
 ## hindernisfreien Heimatzone zu bleiben. NICHT in update_wandering_pet() fest eingebaut, siehe
 ## Kommentar dort - wird nur gezielt von update_pet_follow() übergeben.
 ##
-## allowed_pos (reviewer-Befund 2026-09-20, "schwer"): occupied.radius ist der
-## Platzierungs-Sperrradius aus is_placement_free()/mark_occupied(), also grob und pauschal
-## bemessen (ein kleines Haus bekommt denselben 6-m-Kreis wie ein großes), KEIN gemessenes
-## Bauwerksmaß. Ohne Korrektur drückt die Kraft ein gerufenes Begleittier aus genau den
-## Bereichen heraus, in denen sich der Spieler selbst aufhält - dem Hof beim Rufen, dem
-## Shop-Rondell, dem Fuß eines Hügels. Deshalb wird der wirksame Sperrradius je Punkt nie
-## größer gesetzt als der Abstand, den der Spieler selbst GERADE zu diesem Punkt hat: Wo der
-## Spieler stehen darf, darf auch sein Begleittier hin. Steht der Spieler weiter weg als
-## occupied.radius, ändert sich nichts am bisherigen Verhalten.
+## Gelesen wird block_radius, NICHT radius: Der Platzierungsradius beantwortet die Frage "darf
+## hier ein Baum stehen", nicht "darf hier jemand langlaufen" - die Trennung der beiden steht
+## bei mark_occupied(). Einträge mit block_radius 0.0 (Hügel, begehbar) fallen ganz heraus.
+##
+## allowed_pos (reviewer-Befund 2026-09-20, "schwer"): block_radius ist bei Gebäuden noch
+## derselbe grobe Pauschalwert wie der Platzierungsradius (ein kleines Haus bekommt denselben
+## 6-m-Kreis wie ein großes), KEIN gemessenes Bauwerksmaß. Ohne Korrektur drückt die Kraft ein
+## gerufenes Begleittier aus genau den Bereichen heraus, in denen sich der Spieler selbst
+## aufhält - dem Hof beim Rufen, dem Shop-Rondell. Deshalb wird der wirksame Sperrradius je
+## Punkt nie größer gesetzt als der Abstand, den der Spieler selbst GERADE zu diesem Punkt hat:
+## Wo der Spieler stehen darf, darf auch sein Begleittier hin. Steht der Spieler weiter weg als
+## block_radius, ändert sich nichts am bisherigen Verhalten.
 ##
 ## allowed_pos ist deshalb bewusst OPTIONAL (Standard: ungeklemmt). Die Regel "wo der Spieler
 ## stehen darf, darf auch sein Tier hin" gilt nur für Begleittiere - die sind extra dafür da,
 ## dem Spieler nahe zu sein. Für Passanten (update_walking_npcs()) ist sie falsch: Ein Passant
 ## soll nicht durch den Shop laufen dürfen, nur weil der Spieler dort gerade einkauft. Wird
-## allowed_pos weggelassen, bleibt der volle Sperrradius aus occupied.radius wirksam.
+## allowed_pos weggelassen, bleibt der volle block_radius wirksam.
 func get_building_avoidance_push(position: Vector3, allowed_pos = null) -> Vector3:
 	var push = Vector3.ZERO
 	for occupied in occupied_positions:
+		if occupied.block_radius <= 0.0:
+			continue
 		var to_pos = position - occupied.pos
 		to_pos.y = 0
 		var dist = to_pos.length()
-		var margin = occupied.radius
+		var margin = occupied.block_radius
 		if allowed_pos != null:
 			var allowed_to_pos = allowed_pos - occupied.pos
 			allowed_to_pos.y = 0
@@ -2586,8 +2753,12 @@ func setup_hill():
 		var hill_pos = find_free_hill_spot(spec.radius)
 		if hill_pos == null:
 			continue
+		# Wird VOR build_hill_mesh() gewürfelt (statt darin, wie ursprünglich), weil er sonst
+		# nach dem Bauen verlorenginge - get_hill_height_at() braucht ihn, um den wabbelnden
+		# Rand für Tiere/Passanten exakt zurückzurechnen (siehe hill_terrain_data oben).
+		var seed_offset = randf_range(0, TAU)
 		var hill = MeshInstance3D.new()
-		hill.mesh = build_hill_mesh(spec.radius, spec.peak)
+		hill.mesh = build_hill_mesh(spec.radius, spec.peak, seed_offset)
 		hill.position = hill_pos
 		var mat = StandardMaterial3D.new()
 		mat.albedo_color = Color(0.32, 0.62, 0.28)
@@ -2596,7 +2767,15 @@ func setup_hill():
 		hill.set_surface_override_material(0, mat)
 		add_child(hill)
 		hill.create_trimesh_collision()
-		mark_occupied(hill_pos, spec.radius + 2.0)
+		# block_radius 0.0: Hügel sind BEGEHBAR und bringen ihre eigene Kollision mit (die
+		# create_trimesh_collision()-Zeile direkt darüber). Sie stehen hier nur, damit keine
+		# Deko auf ihnen landet - als Laufhindernis gehören sie ausdrücklich nicht in die
+		# Liste. Solange beide Bedeutungen ein Wert waren, schob die Ausweichkraft jedes Tier
+		# vom Hügel weg; im Playtest am 2026-09-22 lief die Katze deshalb außen herum.
+		mark_occupied(hill_pos, spec.radius + 2.0, 0.0)
+		hill_terrain_data.append({
+			"pos": hill_pos, "radius": spec.radius, "peak": spec.peak, "seed_offset": seed_offset,
+		})
 
 ## is_placement_free() ist für punktförmige Deko (Bäume, Büsche) gedacht und prüft nur den
 ## Mittelpunkt gegen den Radius des JEWEILS ANDEREN Objekts - die eigene Ausdehnung des
@@ -2632,10 +2811,9 @@ func find_free_hill_spot(radius: float) -> Variant:
 ## Konzentrische Ringe um einen Mittelpunkt, Höhe fällt kosinus-förmig vom Zentrum zum Rand ab -
 ## ergibt eine abgerundete Kuppel statt eines spitzen Kegels. Leichte Wobble-Verzerrung wie beim
 ## See sorgt für einen organischeren, weniger perfekt-kreisrunden Umriss.
-func build_hill_mesh(radius: float, peak_height: float) -> ArrayMesh:
+func build_hill_mesh(radius: float, peak_height: float, seed_offset: float) -> ArrayMesh:
 	var rings = 10
 	var segments = 24
-	var seed_offset = randf_range(0, TAU)
 
 	var ring_points = []
 	for r in range(rings + 1):
@@ -2671,6 +2849,27 @@ func build_hill_mesh(radius: float, peak_height: float) -> ArrayMesh:
 	st.index()
 	st.generate_normals()
 	return st.commit()
+
+## Geländehöhe an einem Weltpunkt - die Umkehrung der Kosinus-Formel oben, für Tiere/Passanten,
+## die sich per position += ohne echte Physik bewegen und sonst auf Spawn-Höhe blieben (seit
+## Hügel keine Laufhindernisse mehr sind, liefen sie dadurch sichtbar MITTEN durch den Berg).
+## Bewusst KEIN Raycast gegen die Hügel-Trimesh-Kollision: Bäume bekommen über
+## create_trimesh_collision() ebenfalls Kollision auf der ganzen Blätterkrone, ein Tier
+## darunter würde in den Wipfel gehoben. Die Formel kennt nur Hügel und ist daher genau.
+## Überlappen sich zwei Hügel, zählt die größere Höhe; außerhalb aller Hügel bleibt es beim
+## ebenen Boden (0.0).
+func get_hill_height_at(position: Vector3) -> float:
+	var height = 0.0
+	for hill in hill_terrain_data:
+		var offset = position - hill.pos
+		var dist = Vector2(offset.x, offset.z).length()
+		# Winkelkonvention wie in build_hill_mesh(): lokal x = cos(angle)*r, z = sin(angle)*r.
+		var angle = atan2(offset.z, offset.x)
+		var wobble = 1.0 + 0.08 * sin(angle * 4.0 + hill.seed_offset)
+		var t = dist / (hill.radius * wobble)
+		if t < 1.0:
+			height = max(height, hill.peak * cos(t * PI / 2.0))
+	return height
 
 ## Einzelne, abgelegene Hütte fernab von Wegen und anderen Gebäuden (siehe HERMIT_HUT_POS) -
 ## bewusst ohne Weganschluss, dafür mit einem einsamen Bewohner davor. Später ein guter
@@ -2839,8 +3038,26 @@ func offset_house_away_from(point: Vector3, away_from: Vector3, distance: float)
 
 	return point + away * max(max_dist, 9.0)
 
-func mark_occupied(pos: Vector3, radius: float):
-	occupied_positions.append({"pos": pos, "radius": radius})
+## Zwei Radien, weil die Liste zwei Fragen beantwortet, die nur MEISTENS dieselbe Antwort haben:
+## - radius:       Platzierungssperre, "hier darf keine Deko hin" (is_placement_free(),
+##                 find_free_hill_spot()). Pauschal vergeben - jedes Haus bekommt 6.0,
+##                 unabhängig von seiner tatsächlichen Größe.
+## - block_radius: Laufhindernis, "hier darf niemand durchlaufen"
+##                 (get_building_avoidance_push()). 0.0 heißt: begehbar.
+## Ohne dritten Parameter gilt block_radius = radius, also genau das Verhalten von vorher.
+##
+## Warum das überhaupt getrennt ist (2026-09-23): Bis dahin war es EIN Wert für beides, und das
+## hat an einem Tag zweimal zugeschlagen. Hügel stehen mit radius + 2.0 in der Liste, damit
+## keine Bäume auf ihnen wachsen - seit get_building_avoidance_push() dieselbe Liste als
+## Laufhindernis liest, lief die Katze im Playtest außen um den Hügel herum statt darüber,
+## obwohl Hügel begehbar sind und eigene Kollision haben. Und ein Passant blieb vor dem Shop
+## stehen, weil sein Wegziel 1,5 m INNERHALB des 6-m-Platzierungskreises lag.
+func mark_occupied(pos: Vector3, radius: float, block_radius: float = -1.0):
+	occupied_positions.append({
+		"pos": pos,
+		"radius": radius,
+		"block_radius": radius if block_radius < 0.0 else block_radius,
+	})
 
 ## Der Weg hat Vorrang (Nutzer-Feedback): hof_spine/dorf_spine sind feste, durchgehende
 ## Wegpunkte - die Häuser stehen seitlich davon (siehe setup_map_layout), nie auf der Strecke.
@@ -3241,18 +3458,25 @@ func build_shop_sign():
 ## Jedes Objekt hat sein eigenes Größenverhältnis, da die Roh-Modelle stark variieren
 ## (Fass 0.68 hoch, Brot nur 0.04 hoch - eine gemeinsame Skalierung sah wie Kraut und Rüben aus).
 func setup_shop_decor():
-	place_food_prop(FOOD_BARREL, shop_position + Vector3(-2.3, 0, 0.9), 1.9)
-	place_food_prop(FOOD_BARREL, shop_position + Vector3(2.3, 0, 0.9), 1.9)
+	place_food_prop(FOOD_BARREL, shop_position + Vector3(-2.3, 0, 0.9), 1.9, BARREL_BLOCK_RADIUS)
+	place_food_prop(FOOD_BARREL, shop_position + Vector3(2.3, 0, 0.9), 1.9, BARREL_BLOCK_RADIUS)
 	place_food_prop(FOOD_BREAD, shop_position + Vector3(-1.1, 0, 1.5), 2.0)
 	place_food_prop(FOOD_APPLE, shop_position + Vector3(-0.35, 0, 1.5), 1.8)
 	place_food_prop(FOOD_BURGER, shop_position + Vector3(0.4, 0, 1.5), 1.25)
 
-func place_food_prop(model: PackedScene, pos: Vector3, item_scale: float):
+## block_radius > 0 trägt die Requisite als LAUFHINDERNIS ein - ohne Platzierungssperre, denn
+## die liegt hier ohnehin schon im 6-m-Kreis um den Shop. Nur für Deko, die groß genug ist, dass
+## man sie umlaufen würde: Im Playtest am 2026-09-22 lief ein Passant mitten durch ein Fass,
+## weil Deko über place_food_prop()/spawn_model() entsteht und damit in keiner einzigen
+## Hindernisliste auftaucht.
+func place_food_prop(model: PackedScene, pos: Vector3, item_scale: float, block_radius: float = 0.0):
 	var prop = model.instantiate()
 	prop.scale = Vector3.ONE * item_scale
 	prop.position = pos
 	prop.rotation.y = randf_range(0, TAU)
 	add_child(prop)
+	if block_radius > 0.0:
+		mark_occupied(pos, 0.0, block_radius)
 
 ## Der Grundbestand beim Start und nach "Neues Spiel". Alles Weitere entsteht ausschließlich
 ## dadurch, dass Passanten etwas wegwerfen - es gibt keinen Spawner mehr, der Müll aus dem
