@@ -88,6 +88,17 @@ Passanten-Movement zusammen. Sechs Befunde, alle gegen den Code geprüft.
       Gesamthöhe rund 15 % seiner selbst. Der Wert steht jetzt auf 0.0.
       Der Fallstrick in [CLAUDE.md](../CLAUDE.md) ist mitgezogen: Dort stand **zweimal** eine
       Zahl, die als „nachgemessen" bezeichnet war und es nicht war.
+- [x] **Die beiden Pfeiftöne sitzen.** „Pfeifen ist super, passt." Damit sind die Zahlen
+      dahinter **keine Vorschläge mehr**, sondern abgenommen: aufsteigend **500 → 1100 Hz**
+      beim Rufen, exakt gespiegelt **1100 → 500 Hz** beim Wegschicken, **0,35 s** lang,
+      Amplitude 0,3 wie beim Aufheb-Ton. Beide entstehen zur Laufzeit als `AudioStreamWAV`
+      über den gemeinsamen Baustein `create_pet_sweep_sound()` — **ohne jede
+      Asset-Beschaffung**, nach dem Vorbild von `create_pickup_sound()`.
+      Eine Besonderheit darin ist bewusst so und darf nicht „aufgeräumt" werden: Die Phase
+      wird Sample für Sample aufsummiert statt aus der Zeit neu gerechnet. Bei einer vollen
+      Oktave Gleitweg über 0,35 s knackst die direkte Formel hörbar.
+      **Noch offen am selben Umbau:** ob **„wegschicken"** das richtige Wort ist. Erwogen
+      wurden „verabschieden" (klingt endgültig) und „entlassen" (klingt nach Kündigung).
 - [x] **Die Rufweite war zu groß — und zwar andersherum, als ich gedacht hatte.** Ich hatte
       nach dem ersten Hinweis („die Range vielleicht ein bisschen erhöhen") angeboten, sie zu
       **verdoppeln**. Im Spiel wollte der Nutzer das Gegenteil: „Man muss wirklich zu den
