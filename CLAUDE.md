@@ -79,7 +79,13 @@ Diese Datei bleibt schlank. Inhalte stehen in `docs/` und werden hier **nicht** 
    ```
    `git branch -d` verweigert von sich aus, was noch nicht gemergt ist. Das ist ein
    Sicherheitsnetz — wer es mit `-D` übergeht, muss vorher nachgesehen haben.
-3. **Nach jeder Aufgabe `docs/TASKS.md` aktualisieren und committen.**
+3. **Nach jeder Aufgabe `docs/TASKS.md` aktualisieren und committen** — und **danach
+   `bash tools/aufgaben-uebersicht.sh` laufen lassen.** Der Nutzer verfolgt den Stand über
+   `docs/aufgaben.html`, nicht über die Markdown-Datei: „So finde ich es immer, ich muss sehr
+   viel scrollen und habe nicht so einen guten Überblick" (2026-09-23). Ohne den Aufruf zeigt
+   die Übersicht einen alten Stand, und das fällt niemandem auf — sie sieht ja aus wie immer.
+   Die HTML wird erzeugt, nie von Hand bearbeitet, und ist bewusst nicht versioniert; sie
+   überlebt Branch-Wechsel auf der Platte. Fehlt sie doch einmal: einfach neu bauen.
 4. **Entscheidungen gehören in `docs/DECISIONS.md`** — mit Datum und dem *Warum*,
    nicht nur dem Was.
 5. **Bei Änderungen, die der Nutzer nicht eindeutig verlangt hat: nachfragen statt raten.**
