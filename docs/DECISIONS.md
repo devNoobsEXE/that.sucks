@@ -9,6 +9,54 @@ Offene, noch nicht entschiedene Fragen stehen dagegen in [TASKS.md](TASKS.md).
 
 ---
 
+## 2026-09-23 — Wurfhäufigkeit verdoppelt, Obergrenze mit angehoben
+
+Der Nutzer bei der Durchsicht der Liste: „Wurfhäufigkeit der Passanten müsste doch auch erhöht
+worden sein. Wenn nicht, kann man das ja machen. Ich sage so, einmal in 30 Sekunden gefühlt so
+ein bisschen." Sie war tatsächlich nie erhöht worden — der Punkt stand seit dem Playtest mit
+dem Kumpel offen.
+
+`NPC_DROP_INTERVAL_MIN/MAX` von 60–120 s auf **30–60 s**. Die genannten 30 Sekunden sind
+bewusst der **schnellste** Fall, nicht der mittlere, und die Spanne behält ihr 1:2-Verhältnis.
+Bei 17 Passanten ergibt das rund **23 Stück pro Minute** statt 11.
+
+**Die Zahl zeigt beim dritten Anlauf in die richtige Richtung.** Ursprünglich 6–15 s, also gut
+100 Stück pro Minute — dagegen kam niemand an. Dann 60–120 s, was die Gegenrichtung war: Dem
+Spieler ging der Müll aus. 30–60 s liegt dazwischen.
+
+**`MAX_CIGARETTES` von 110 auf 140.** Das ist keine Kosmetik, sondern notwendig: Ist die
+Grenze erreicht, wirft **niemand** mehr — dann ist die ganze Wegwerf-Inszenierung unsichtbar,
+genau der Fehler, den die 110 schon einmal behoben haben. Vom Grundbestand 50 aus wären sie
+bei der neuen Rate nach 2,6 Minuten erreicht statt nach 5,3. Die 140 stellen gut vier Minuten
+wieder her.
+
+**Der saubere Weg wäre ein anderer**, und er steht als Aufgabe: am Limit das **älteste Stück
+weit weg vom Spieler** ersetzen, statt das Werfen einzustellen. Dann bliebe die Inszenierung
+sichtbar und die Zahl trotzdem gedeckelt. Das ist eine Entscheidung und keine Reparatur.
+
+## 2026-09-23 — Gehaltenes `F` hebt nicht wiederholt auf
+
+Aus dem Playtest mit dem Kumpel stand die Frage offen, ob Gedrückthalten wiederholt aufheben
+soll. **Entschieden: nein.** Der Nutzer: „Finde ich in Ordnung, kannst du löschen. Will ich so
+eigentlich haben — dass man halt öfter `F` drücken muss."
+
+**Warum das zusammenpasst:** Am 2026-09-20 ist entschieden worden, das Sammeln überhaupt von
+automatisch auf manuell umzustellen. Ein gehaltener Knopf wäre wieder eine Automatik, nur mit
+einem Finger darauf — der Unterschied zum abgeschafften Zustand wäre allein die Haltung der
+Hand.
+
+## 2026-09-23 — „Man rutscht durch Bäume und Häuser" vom Nutzer geschlossen
+
+„Ich glaube, das ist nicht mehr so, das kann man auch löschen." Der Punkt stammte aus dem
+Playtest mit dem Bruder und stand seither unter *Mittelfristig*.
+
+**Festgehalten, weil es wichtig ist: Am Code hat sich dafür nichts geändert.** Die Kollision
+ist weiterhin ein konkaves Dreiecksnetz aus `create_trimesh_collision()`, beim Baum inklusive
+Blätterkrone als dünner Haut. Wenn das Durchrutschen zurückkommt, ist die Ursache unverändert
+die alte — sie steht deshalb im Protokoll weiterhin ausgeschrieben, statt gelöscht zu werden.
+
+---
+
 ## 2026-09-23 — Laufradien um Bauwerke werden gemessen, nicht pauschal vergeben
 
 Letzter Teil der Trennung von `occupied_positions`. Bis dahin trug jedes Haus im Laufwert

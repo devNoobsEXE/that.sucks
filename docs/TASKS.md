@@ -65,20 +65,17 @@ Passanten-Movement zusammen. Sechs Befunde, alle gegen den Code geprüft.
       schon mal gut aus." Bestätigt die Reparatur vom selben Tag — der gemessene
       Hindernis-Radius von 1,07 m reicht aus, und der Abstand ist nicht so groß, dass der
       Umweg auffiele.
-- [ ] **Die Katze läuft jetzt durch den Hügel.** „Anscheinend ist irgendeine Kollision mit
-      dem Hügel nicht fähig. Oder ist sie da nicht fähig? Vielleicht bin nur ich imstande, da
-      drüberzugehen."
-      **Genau so ist es, und es ist nachgesehen:** `add_capsule_collision()` hängt an jedes
-      Tier einen **`StaticBody3D`**. Die Hügel bekommen über `create_trimesh_collision()`
-      ebenfalls einen `StaticBody3D`. Zwei statische Körper berühren sich in Godot nie — sie
-      sind Hindernisse **für andere**, nicht für einander. Die Kapsel am Tier existiert also
-      allein dafür, dass **der Spieler** gegen das Tier läuft.
-      Der Spieler ist ein `CharacterBody3D` mit echter Physik und läuft deshalb sauber über
-      den Hügel. Tier und Passant bewegen sich per `position +=` und spüren **nichts**: weder
-      Hügel noch Haus noch Baum. Alles, was sie bisher von Hindernissen fernhält, sind
-      handgeschriebene Ausweichkräfte — und keine davon kennt Höhe.
-      **Nicht der Hügel ist kaputt, sondern die Bewegung ist zweidimensional.** Weiter unter
-      *Mittelfristig* und *Wartet auf Entscheidung*.
+- [x] **Die Katze lief durch den Hügel.** „Anscheinend ist irgendeine Kollision mit dem Hügel
+      nicht fähig. Vielleicht bin nur ich imstande, da drüberzugehen."
+      **Genau so war es:** `add_capsule_collision()` hängt an jedes Tier einen
+      **`StaticBody3D`**, und die Hügel bekommen über `create_trimesh_collision()` ebenfalls
+      einen. Zwei statische Körper berühren sich in Godot nie — sie sind Hindernisse **für
+      andere**, nicht füreinander. Die Kapsel am Tier existiert allein dafür, dass **der
+      Spieler** gegen das Tier läuft. Nur der Spieler ist ein `CharacterBody3D` mit echter
+      Physik. Nicht der Hügel war kaputt, die Bewegung war zweidimensional.
+      **Behoben am 2026-09-23** (`feature/tiere-gelaendehoehe`): Tiere und Passanten fragen die
+      Geländehöhe ab. Im Spiel bestätigt: „Ich habe es jetzt mit dem Hund geprüft, aber der
+      läuft den Hügel hoch tatsächlich."
 - [x] **Rehe schweben.** „Die Rehe sind zu hoch." **Gemessen und behoben**
       (`fix/reh-hoehe`): `PET_Y_OFFSETS` trug fürs Reh 0.30 mit der Begründung, nur dieses
       Modell beginne bei Y = −0.30. Nachgemessen stimmt das nicht — in der Ruhepose beginnt
@@ -111,28 +108,23 @@ Passanten-Movement zusammen. Sechs Befunde, alle gegen den Code geprüft.
       eigene Aufgabe in der Liste und ist damit miterledigt.
       **Merkposten für mich:** Eine beiläufige Richtungsangabe („ein bisschen erhöhen") ist
       keine Zahl. Hätte ich sie ungefragt verdoppelt, wäre es doppelt falsch gewesen.
-- [ ] **Tiere rufen gehört auf eine eigene Taste, nicht auf `F`.** „Das ist sonst sehr
-      verwirrend." Vorschlag des Nutzers: **`B`**. `F` trägt heute fünf Bedeutungen in einer
-      Rangfolge (Shop schließen, Müll aufheben, Tier loslassen, Shop öffnen, Tier rufen) —
-      in `CONTROL_BINDINGS` steht dafür eine einzige Zeile: „Aufheben, Shop, Tier rufen".
-      Dazu zwei Dinge, die der Nutzer im selben Zug genannt hat:
-      - **„Loslassen" klingt komisch.** Eine Leine hat er erwogen und selbst verworfen
-        („ist Quatsch"), auch für den Hund. Es braucht also ein Wort, das ohne Leine auskommt.
-      - **Zwei Pfeiftöne.** Beim Rufen ein Ton **von niedrig nach hoch**, beim Entlassen der
-        genau entgegengesetzte, **von hoch nach niedrig** — „was genau das Entgegengesetzte
-        [ist], finde ich ganz cool". Alternativ ein gesprochenes „Go" beim Entlassen.
-        **Das braucht keine Asset-Beschaffung:** `create_pickup_sound()` und
-        `create_levelup_sound()` erzeugen ihre Töne schon heute zur Laufzeit als
-        `AudioStreamWAV`. Ein gleitender Pfeifton ist genau dieselbe Technik.
-- [ ] **Die Aufgabenliste war zum Überfliegen zu lang.** „So finde ich es immer, ich muss sehr
+- [x] **Tiere rufen gehört auf eine eigene Taste, nicht auf `F`.** „Das ist sonst sehr
+      verwirrend." **Gebaut am 2026-09-23** und im Spiel bestätigt: Rufen und Wegschicken
+      liegen auf **`B`**, `F` behält Aufheben und Shop. Dazu das Wort „wegschicken" statt
+      „loslassen" (eine Leine hat der Nutzer erwogen und selbst verworfen) und zwei Pfeiftöne,
+      aufsteigend beim Rufen, gespiegelt beim Wegschicken — „Pfeifen ist super, passt."
+      Ohne jede Asset-Beschaffung, zur Laufzeit erzeugt.
+      Nachgezogen am selben Tag: Rufweite von 6,0 auf **2,0 m**, und Blickkontakt beim Rufen
+      wie beim Wegschicken. Einzelheiten in [DECISIONS.md](DECISIONS.md).
+- [x] **Die Aufgabenliste war zum Überfliegen zu lang.** „So finde ich es immer, ich muss sehr
       viel scrollen und habe nicht so einen guten Überblick."
-      **Gebaut** (`docs/aufgaben-uebersicht`): `bash tools/aufgaben-uebersicht.sh` erzeugt
-      `docs/aufgaben.html` — Zähler oben, alle Abschnitte zugeklappt mit Fortschrittsbalken,
-      je Aufgabe eine Zeile zum Aufklappen, dazu Filter und Suche. Diese Datei hier bleibt die
-      einzige Quelle; die Ansicht wird erzeugt und nie von Hand bearbeitet.
-      Offen bleibt nur: **nach jeder Änderung hier neu bauen** — das ist bisher ein
-      Handgriff und kein Automatismus.
-
+      **Gebaut am 2026-09-23:** `bash tools/aufgaben-uebersicht.sh` erzeugt `docs/aufgaben.html`
+      — die Ansicht, über die der Nutzer den Stand seither verfolgt. Zähler oben (anklickbar
+      als Filter), Abschnitte zugeklappt, jede Aufgabe einzeln aufklappbar, dazu ein zweiter
+      Reiter mit den Branches und dem Commit-Graphen als Liniennetz. Diese Datei hier bleibt
+      die einzige Quelle; die Ansicht wird erzeugt und nie von Hand bearbeitet.
+      Verankert als **Arbeitsregel 3** in [CLAUDE.md](../CLAUDE.md): nach jeder Änderung hier
+      neu bauen.
 ## Aus dem Playtest mit dem Kumpel (2026-09-22)
 
 Zweiter Mensch am Steuer, der Nutzer daneben. **Vier Befunde, alle gegen den Code geprüft**
@@ -161,22 +153,31 @@ nächste Schritte benannt, sie sind mit **→ benannt** markiert.
       halbe Breite dessen, der da herumläuft; Anhalt ist die Spielerkapsel mit 0,32).
       **Für Begleittiere sofort wirksam, für Passanten erst**, wenn deren Ausweichkraft aus
       `fix/passanten-movement` in `main` ist — die nutzen dieselbe Funktion.
-- [ ] **→ benannt: Die Wurfhäufigkeit der Passanten soll hoch**, damit dem Spieler der Müll
-      nicht ausgeht. Aktuell ~11 Stück pro Minute bei 50 Grundbestand und einer Obergrenze
-      von `MAX_CIGARETTES = 110`. **Vorsicht bei der Obergrenze:** Ist sie erreicht, wirft
-      niemand mehr — das würde bei erhöhter Frequenz schneller passieren und die
-      Wegwerf-Inszenierung stillstehen lassen.
+- [x] **→ benannt: Die Wurfhäufigkeit der Passanten soll hoch**, damit dem Spieler der Müll
+      nicht ausgeht. **Erhöht am 2026-09-23**, nachdem der Nutzer bei der Durchsicht bemerkte,
+      dass es nie passiert war: „Ich sage so, einmal in 30 Sekunden gefühlt so ein bisschen."
+      `NPC_DROP_INTERVAL_MIN/MAX` von 60–120 s auf **30–60 s** — der schnellste Fall ist damit
+      genau die genannte halbe Minute, und die Spanne behält ihr 1:2-Verhältnis. Bei 17
+      Passanten macht das rund **23 Stück pro Minute** statt 11.
+      **Die Obergrenze musste mit:** Ist `MAX_CIGARETTES` erreicht, wirft **niemand** mehr —
+      dann wäre die ganze Wegwerf-Inszenierung unsichtbar. Vom Grundbestand 50 aus wären 110
+      bei der neuen Rate schon nach 2,6 Minuten erreicht statt nach 5,3. Deshalb **140**, was
+      die alte Luft von rund vier Minuten wiederherstellt.
+      **Im Spiel zu beurteilen:** ob 23 pro Minute sich richtig anfühlen — und ob die Grenze
+      trotzdem erreicht wird. Der saubere Weg wäre, am Limit das **älteste Stück weit weg vom
+      Spieler** zu ersetzen statt das Werfen einzustellen; dann bliebe die Inszenierung
+      sichtbar und die Zahl trotzdem gedeckelt. Das wäre eine Entscheidung, keine Reparatur.
 - [ ] **→ benannt: Mülleimer-Mechanik einbauen und mit dem Fortschrittssystem verheiraten.**
       Der Punkt steht schon unter *Mittelfristig* („Mülleimer als Ort, nicht als Automat") —
       neu ist die Verknüpfung mit dem Fortschritt und die Idee, dass **NPCs den Eimer selbst
       benutzen**, also weniger wegwerfen, wo einer steht. Braucht ein Mülleimer-Modell,
       hängt also an der Asset-Freigabe (*Jetzt* Punkt 4, Kenney Furniture Kit, „Trashcan").
-- [ ] **`F` zum Aufheben reagiert nicht aufs Gedrückthalten** — jedes Stück braucht einen
-      neuen Tastendruck. **Ursache:** `handle_interaction()` hängt am Flankenwert
-      `f_just_pressed` (≈ `main.gd:428`), nicht am gehaltenen Zustand. Das ist für Shop und
-      Tier-Rufen genau richtig, fürs Aufheben aber die häufigste Aktion des Spiels.
-      **Entscheidung nötig** (siehe *Wartet auf Entscheidung*): Soll Halten wiederholt
-      aufheben, und wenn ja, mit welchem Abstand?
+- [x] **`F` zum Aufheben reagiert nicht aufs Gedrückthalten** — jedes Stück braucht einen
+      neuen Tastendruck, weil `handle_interaction()` am Flankenwert `f_just_pressed` hängt.
+      **Entschieden am 2026-09-23: bleibt so.** Der Nutzer: „Finde ich in Ordnung, kannst du
+      löschen. Will ich so eigentlich haben — dass man halt öfter F drücken muss."
+      Passt zur Entscheidung vom 2026-09-20, das Sammeln überhaupt manuell zu machen: Ein
+      gehaltener Knopf wäre wieder eine Automatik, nur mit einem Finger darauf.
 - [x] **Die Shop-Hitbox ist zu groß.** Dass Objekte davor liegen, ist dagegen **Absicht**
       und ausdrücklich kein Fehler — das hat der Nutzer im Gespräch klargestellt.
       **Ursache gemessen, behoben am 2026-09-23:** `SHOP_INTERACT_RANGE` stand auf **7,0**,
@@ -217,18 +218,19 @@ wiederhergestellt.)
       derselben Skalierung; die Streuung von 1,34 bis 1,59 m kommt allein von den Frisuren
       und gilt für alle gleich. Der Eindruck „ich bin viel größer" kam ausschließlich von der
       Kamera über dem Kopf — mit dem Punkt darüber miterledigt.
-- [ ] **Man rutscht durch Bäume und Häuser** → **offen**, steht unter *Mittelfristig*. Der
-      Nutzer am 2026-09-20: „Das ist jetzt erstmal nebensächlich."
+- [x] **Man rutscht durch Bäume und Häuser** → **vom Nutzer geschlossen** (2026-09-23): „Ich
+      glaube, das ist nicht mehr so, das kann man auch löschen." **Wichtig für später: am
+      Code hat sich dafür nichts geändert** — die Kollision ist weiterhin ein konkaves
+      Dreiecksnetz, bei Bäumen inklusive Blätterkrone. Wenn es wiederkommt, ist die Ursache
+      also unverändert die alte; Einzelheiten standen unter *Mittelfristig* und stehen jetzt
+      hier.
 - [ ] **Pickup- und Levelup-Sound sind synthetisierte Töne** → **offen**, steht als *Jetzt*
       Punkt 5, zusammengelegt mit Hintergrundmusik und Ambiente. Hängt an der
       Asset-Beschaffung.
-- [ ] **Hügel-Geometrie wirkt „weird"** → **offen**, steht als *Jetzt* Punkt 6. Inzwischen
-      dreifach gemeldet (Bruder, ein älteres Feedback, der Nutzer selbst am 2026-09-20:
-      „also Gelände quasi grundsätzlich").
-
-Schon vor der Umgliederung abgearbeitet und deshalb nicht mehr einzeln aufgeführt: die zu
-kleine UI auf 4K und der Müll-Ursprung (Müll kommt seither nur noch von den Passanten).
-
+- [x] **Hügel-Geometrie wirkt „weird"** → **mit *Jetzt* Punkt 6 zusammengelegt** (2026-09-23,
+      auf Wunsch des Nutzers: „Das ist ja das Gleiche wie Punkt 6, Gelände grundsätzlich
+      verbessern — kann man zusammenlegen"). Dort steht es als eine Aufgabe mit inzwischen
+      **vier** unabhängigen Meldungen zum selben Ding.
 ---
 
 ## Passanten-Movement — im Spiel abgenommen (2026-09-23)
@@ -343,12 +345,22 @@ Vom Nutzer am 2026-09-20 als das Nächste benannt. Von oben nach unten.
 
 - [ ] Der Nutzer: „Das sieht bis jetzt nur aus wie eine Art halbe Kugel, so Kuppeln halt.
       Die müssen wir verbessern, also Gelände quasi grundsätzlich."
-      Deckt sich mit zwei früheren Rückmeldungen („Hügel wirken weird", „muss viel
-      dynamischer sein") — drei unabhängige Meldungen zum selben Ding. Inzwischen sind es
-      mehrere kleinere Hügel mit geglätteten Normalen, es reicht erkennbar nicht.
-      **Vorsicht:** Die Hügel haben eigene Kollision über `create_trimesh_collision()`, und
-      der Fallstrick „Meshes zeigen ein Karo-Muster" (`st.index()` + `generate_normals()`)
-      hängt direkt daran.
+      Deckt sich mit drei früheren Rückmeldungen („Hügel wirken weird" aus dem Playtest mit
+      dem Bruder, „muss viel dynamischer sein", und der Befund des Nutzers selbst) — **vier
+      unabhängige Meldungen zum selben Ding**, am 2026-09-23 auf seinen Wunsch hier
+      zusammengelegt: „Das ist ja das Gleiche wie Punkt 6." Inzwischen sind es mehrere
+      kleinere Hügel mit geglätteten Normalen, es reicht erkennbar nicht.
+      **Neu dazugekommen (2026-09-23):** Der Nutzer will „schon irgendwann Berge reinbringen",
+      und die Reihenfolge dahin ist entschieden — erst die Bewegung in 3D (steht, Tiere und
+      Passanten folgen der Geländehöhe), dann **dieser Punkt**, danach erst ein zweites
+      Gebiet. Er ist damit der nächste große Brocken. Über seine eigenen Worte zum jetzigen
+      Stand: „Die Berge, die wir jetzt hier haben, die sind Quatsch."
+      **Vorsicht, zwei Dinge hängen jetzt daran:** Die Hügel haben eigene Kollision über
+      `create_trimesh_collision()`, und der Fallstrick „Meshes zeigen ein Karo-Muster"
+      (`st.index()` + `generate_normals()`) hängt direkt daran. **Dazu neu:**
+      `get_hill_height_at()` rechnet die Kuppelformel aus `build_hill_mesh()` zurück, damit
+      Tiere und Passanten der Höhe folgen. Wer die Geländeerzeugung ersetzt, muss diese
+      Umkehrung mit ersetzen — sonst laufen alle wieder durch den Berg.
 
 ---
 
@@ -457,15 +469,14 @@ Größere, aber klar umrissene Bausteine. Nichts davon ist dringend, alles ist e
       zusammenhängendes Straßen-Mesh entlang einer Kurve (`Path3D`/`Curve3D` +
       prozedurale Extrusion) statt Einzelkacheln. **Braucht einen technischen Anlauf** —
       mit den bisherigen Bausteinen nicht nachrüstbar.
-- [ ] **Man rutscht durch Bäume und Häuser** — `spawn_model()` gibt jedem Modell Kollision
-      per `create_trimesh_collision()` (≈ `main.gd:2289`), also **konkave Dreiecksnetze**.
-      Beim Baum ist die ganze Blätterkrone Kollision, und zwar als dünne Haut. Für einen
-      `CharacterBody3D` bei 8–11 m/s der schlechteste Fall: man schiebt sich durch Lücken
-      und wird wieder herausgedrückt. Einfache Formen wären robuster — Zylinder für den
-      Stamm, Box fürs Haus. **Vorsicht:** Die Tiere weichen Bäumen über eine eigene Kraft
-      aus, nicht über Kollision; wer die Formen tauscht, muss dort nachsehen.
-      Der Nutzer am 2026-09-20: „Ich hab es geschafft, dass ich so ein bisschen durch die
-      Häuser geflutscht bin, aber nicht wirklich. Das ist jetzt erstmal nebensächlich."
+- [x] **Man rutscht durch Bäume und Häuser — vom Nutzer geschlossen am 2026-09-23**, ohne dass
+      etwas geändert wurde: „Ich glaube, das ist nicht mehr so." Die Ursache steht hier, falls
+      es zurückkommt: `spawn_model()` gibt jedem Modell Kollision per
+      `create_trimesh_collision()`, also **konkave Dreiecksnetze**. Beim Baum ist die ganze
+      Blätterkrone Kollision, und zwar als dünne Haut — für einen `CharacterBody3D` bei
+      8–11 m/s der schlechteste Fall: man schiebt sich durch Lücken und wird wieder
+      herausgedrückt. Einfache Formen wären robuster (Zylinder für den Stamm, Box fürs Haus).
+      **Vorsicht dann:** Tiere weichen Bäumen über eine eigene Kraft aus, nicht über Kollision.
 - [ ] Kollisionsprüfung für Bäume/Hütten/Shop-Deko **gegeneinander** — aktuell wird nur
       der Abstand zu Wegen und zu `occupied_positions` geprüft, Deko kann sich
       untereinander noch leicht überlappen.
@@ -728,12 +739,9 @@ Nicht anfangen, bevor der Nutzer entschieden hat. Ergebnis gehört nach
       also nicht mehr sichtbar in den Berg ein, sondern läuft auf dessen Oberfläche. Die
       eigentliche Frage bleibt aber offen — es läuft weiterhin geradewegs über die Kuppe statt
       außen herum, nur eben sichtbar korrekt hoch statt unsichtbar im Berg.
-- [ ] **Soll gehaltenes `F` wiederholt aufheben?** Aus dem Playtest mit dem Kumpel: Jedes
-      Stück braucht heute einen neuen Tastendruck. Fürs Aufheben — der häufigsten Aktion des
-      Spiels — ist das womöglich zu zäh; für Shop und Tier-Rufen wäre eine Wiederholung
-      dagegen falsch. Wenn ja: mit welchem Abstand zwischen zwei Aufhebevorgängen? Ein zu
-      kurzer Abstand macht aus dem Umbau wieder das automatische Sammeln, das du abgeschafft
-      hast.
+- [x] **Soll gehaltenes `F` wiederholt aufheben? Entschieden am 2026-09-23: nein.** Der
+      Nutzer: „Finde ich in Ordnung, will ich so eigentlich haben — dass man halt öfter F
+      drücken muss." Begründung in [DECISIONS.md](DECISIONS.md).
 - [ ] **Ist das noch „Anschauen"?** Deine Vorgabe war: „Muss mal gucken, dass man die auch
       wirklich anschauen muss." Der `reviewer` sagt dazu klar **nein** — der Test verlangt
       jetzt „in die ungefähre Richtung gedreht stehen", die Kopfneigung geht mathematisch

@@ -5,9 +5,17 @@ const PLAYER_SCENE = preload("res://scenes/player.tscn")
 const WORLD_SIZE = 100.0
 ## Sicherheitsventil, kein Normalzustand: ab hier werfen die Passanten nichts mehr weg. Lag
 ## früher bei 50 und war zusammen mit dem alten Auto-Spawner dauernd erreicht - dadurch hat
-## kein Passant mehr geworfen und die ganze Wegwerf-Inszenierung blieb unsichtbar. 110 lässt
-## vom Grundbestand aus rund fünf Minuten Nachschub zu, ohne dass der Spieler etwas aufsammelt.
-const MAX_CIGARETTES = 110
+## kein Passant mehr geworfen und die ganze Wegwerf-Inszenierung blieb unsichtbar.
+##
+## Am 2026-09-23 von 110 auf 140 angehoben, weil die Wurfhäufigkeit im selben Zug verdoppelt
+## wurde (NPC_DROP_INTERVAL_MIN/MAX). Die 110 liessen vom Grundbestand 50 aus rund fünf
+## Minuten Nachschub zu; bei 23 Stück pro Minute wären es nur noch 2,6 gewesen. 140 stellt die
+## alte Luft von gut vier Minuten wieder her, in denen der Spieler nichts aufsammeln muss.
+##
+## Der saubere Weg wäre ein anderer: am Limit das ÄLTESTE Stück weit weg vom Spieler ersetzen,
+## statt das Werfen ganz einzustellen. Dann bliebe die Inszenierung sichtbar und die Zahl
+## trotzdem gedeckelt. Das ist eine Entscheidung und keine Reparatur - steht als Aufgabe.
+const MAX_CIGARETTES = 140
 ## Grundbestand beim Start und nach "Neues Spiel" - alles Weitere kommt von den Passanten.
 const INITIAL_LITTER_COUNT = 50
 
@@ -1665,13 +1673,19 @@ const NPC_DROP_FALL_TIME = 0.45
 const NPC_COMMENT_RADIUS = 16.0
 ## Steht der Spieler direkt daneben, ist er sichtbar gemeint statt bloß zufällig dabei
 const NPC_COMMENT_CONFRONT_RADIUS = 6.0
-## 17 Passanten laufen auf der Karte. Bei 60-120 s pro Person kommen daraus etwa 11 Stück
-## Müll pro Minute zusammen - langsam genug, dass Aufräumen sichtbar vorankommt (Entscheidung
-## "verdreckt wieder, aber langsam", siehe docs/DECISIONS.md), und selten genug, dass jeder
-## einzelne Wurf ein Ereignis ist statt Dauerregen. Vorher waren es 6-15 s, also gut 100
-## Stück pro Minute - dagegen kam niemand an.
-const NPC_DROP_INTERVAL_MIN = 60.0
-const NPC_DROP_INTERVAL_MAX = 120.0
+## 17 Passanten laufen auf der Karte. Bei 30-60 s pro Person kommen daraus rund 23 Stück Müll
+## pro Minute zusammen.
+##
+## Die Zahl hat schon zweimal in die andere Richtung gezeigt und ist jetzt beim dritten Anlauf:
+## Ursprünglich 6-15 s, also gut 100 Stück pro Minute - dagegen kam niemand an. Dann 60-120 s
+## und damit 11 pro Minute, was die Gegenrichtung war: Dem Spieler ging der Müll aus. Der
+## Nutzer am 2026-09-23, bei der Durchsicht der Liste: "Ich sage so, einmal in 30 Sekunden
+## gefühlt so ein bisschen." Die 30 s sind deshalb der SCHNELLSTE Fall, nicht der mittlere,
+## und die Spanne behält ihr 1:2-Verhältnis - so bleibt jeder einzelne Wurf ein Ereignis statt
+## Dauerregen (Entscheidung "verdreckt wieder, aber langsam", siehe docs/DECISIONS.md).
+## Vorschlag, im Spiel zu beurteilen.
+const NPC_DROP_INTERVAL_MIN = 30.0
+const NPC_DROP_INTERVAL_MAX = 60.0
 const NPC_COMMENT_DURATION = 2.4
 ## Knapp über dem Kopf der größten Variante (1.55 Welt-Einheiten, s.o.) - hing vorher
 ## auf 2.1 und damit einen halben Körper zu hoch über den kleineren Figuren
