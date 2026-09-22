@@ -9,6 +9,41 @@ Offene, noch nicht entschiedene Fragen stehen dagegen in [TASKS.md](TASKS.md).
 
 ---
 
+## 2026-09-23 — Laufradien um Bauwerke werden gemessen, nicht pauschal vergeben
+
+Letzter Teil der Trennung von `occupied_positions`. Bis dahin trug jedes Haus im Laufwert
+dieselbe **6,0**, die eigentlich die Platzierungssperre ist („hier darf kein Baum stehen") —
+absichtlich großzügig und ohne jeden Bezug zur Größe des Hauses. Die kleinste Hütte der Karte
+ist 2,25 m breit, die größte 3,0 m; beide ließen Tiere und Passanten einen 6-m-Bogen laufen,
+also gut das Doppelte ihrer selbst.
+
+**Jetzt gemessen**, aus den GLB-Vertexdaten: `building-structure.glb` ist 1,0 × 1,0 (halbe
+Diagonale 0,7071), `building-platform.glb` 1,3 × 1,3 (0,9192). Beide bekommen in
+`spawn_model()` Kollision, das Dach nicht — die Plattform zählt also mit, sobald ein Haus eine
+hat. `building_block_radius()` rechnet `Skalierung × halbe Diagonale + 0,35`.
+
+**Warum die Diagonale und nicht die Breite:** Die Modelle sind quadratisch. Ein Kreis mit der
+halben Breite schneidet die vier Ecken ab — jemand würde durch die Hausecke laufen. Der Kreis
+muss das Quadrat enthalten, nicht in ihm stecken.
+
+**Warum + 0,35:** halbe Breite dessen, der da herumläuft. Anhalt ist die Spielerkapsel mit
+Radius 0,32. Derselbe Zuschlag steckt in `BARREL_BLOCK_RADIUS`.
+
+**Teich und Gehege ohne Messung:** Ihr Radius **ist** schon das Bauwerk. Der Sandstrand um den
+Teich ist begehbar, das Wasser beginnt bei `POND_RADIUS`; der Zaun des Geheges steht auf
+`PIG_PEN_RADIUS`. Die +2,0 darüber sind reiner Platzierungspuffer und haben im Laufen nichts
+verloren.
+
+**Nachgeprüft zur Laufzeit:** Shop 2,19 · Häuser 2,05 bis 3,11 je nach eigener Größe ·
+Einsiedlerhütte 2,05 · Teich 9,0 · Gehege 5,5 · Hügel 0,0 · Fässer 1,07.
+
+**Die `allowed_pos`-Klemmung bleibt.** Sie war der Flicken für genau diese zu großen Radien
+und wäre jetzt größtenteils entbehrlich. Sie kann aber nur verkleinern, nie vergrößern, und
+schadet deshalb nicht. Sie herauszunehmen wäre eine eigene Entscheidung — die Regel dahinter
+(„wo der Spieler stehen darf, darf auch sein Tier hin") ist ja unabhängig davon gewollt.
+
+---
+
 ## 2026-09-23 — Tiere ruft man aus der Nähe und mit Blickkontakt
 
 Erst war die Richtung unklar: Auf die Frage, wie weit man rufen können soll, lautete mein

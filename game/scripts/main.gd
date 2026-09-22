@@ -215,6 +215,17 @@ const TREE_HIGH_SCALE = 2.4
 const BUSH_SCALE = 3.5
 const SHOP_SCALE = 2.6
 const HOUSE_SCALE = 3.0
+# Halbe Diagonale der Bauwerksmodelle in MODELL-Einheiten, direkt aus den GLB-Vertexdaten
+# vermessen: building-structure.glb ist 1,0 x 1,0 (halbe Diagonale 0,7071),
+# building-platform.glb ist 1,3 x 1,3 (0,9192). Beide bekommen in spawn_model() Kollision,
+# das Dach nicht - deshalb zählt die Plattform mit, sobald ein Haus eine hat, und das Dach nie.
+# Wer die Modelle tauscht, misst nach (Konvention "Maße werden gemessen, nicht geschätzt").
+const STRUCTURE_HALF_DIAGONAL = 0.7071
+const PLATFORM_HALF_DIAGONAL = 0.9192
+# Halbe Breite dessen, der um das Bauwerk herumläuft. Anhalt ist die Spielerkapsel (Radius
+# 0,32 in setup_player()); Tiere und Passanten liegen in derselben Größenordnung. Derselbe
+# Zuschlag steckt in BARREL_BLOCK_RADIUS - die beiden gehören gedanklich zusammen.
+const WALKER_HALF_WIDTH = 0.35
 
 const PATH_SCALE = 3.0
 const PATH_TILE_SIZE = 1.0 * PATH_SCALE
@@ -3001,12 +3012,31 @@ func setup_map_layout():
 		{"pos": dorf_spine[4] + Vector3(8, 0, 10), "scale": HOUSE_SCALE * 0.85, "facing": deg_to_rad(-90), "platform": true},
 	]
 
-	mark_occupied(shop_position, 6.0)
+	# Erster Wert: Platzierungssperre, pauschal und großzügig ("hier darf keine Deko hin").
+	# Zweiter Wert: Laufhindernis, GEMESSEN - siehe building_block_radius().
+	# Teich und Gehege brauchen keine Messung, ihr Radius ist selbst schon das Bauwerk: Der
+	# Sandstrand um den Teich ist begehbar, das Wasser beginnt bei POND_RADIUS; der Zaun des
+	# Geheges steht auf PIG_PEN_RADIUS. Die +2.0 darüber sind reiner Platzierungspuffer.
+	mark_occupied(shop_position, 6.0, building_block_radius(SHOP_SCALE, false))
 	for house in house_data:
-		mark_occupied(house.pos, 6.0)
-	mark_occupied(POND_CENTER, POND_RADIUS + 2.0)
-	mark_occupied(PIG_PEN_CENTER, PIG_PEN_RADIUS + 2.0)
-	mark_occupied(HERMIT_HUT_POS, 6.0)
+		mark_occupied(house.pos, 6.0, building_block_radius(house.scale, house.platform))
+	mark_occupied(POND_CENTER, POND_RADIUS + 2.0, POND_RADIUS)
+	mark_occupied(PIG_PEN_CENTER, PIG_PEN_RADIUS + 2.0, PIG_PEN_RADIUS)
+	mark_occupied(HERMIT_HUT_POS, 6.0, building_block_radius(HOUSE_SCALE * 0.8, false))
+
+## Wie weit ein Tier oder Passant um dieses Bauwerk herumlaufen muss - GEMESSEN statt pauschal.
+## Bis zum 2026-09-23 stand hier für jedes Haus dieselbe 6.0, die eigentlich die
+## Platzierungssperre ist ("hier darf kein Baum stehen"). Die ist absichtlich großzügig und
+## kennt die Größe des Hauses gar nicht: Die kleinste Hütte der Karte ist 2,25 m breit, die
+## größte 3,0 m - beide bekamen denselben 6-m-Bogen, also gut das Doppelte ihrer selbst.
+##
+## Gerechnet wird mit der halben DIAGONALE, nicht der halben Breite: Die Modelle sind
+## quadratisch, ein Kreis mit der halben Breite würde die vier Ecken abschneiden und ließe
+## jemanden durch die Hausecke laufen. Dazu WALKER_HALF_WIDTH, damit nicht die Nasenspitze in
+## der Wand steckt, sondern der ganze Körper davor bleibt.
+func building_block_radius(hut_scale: float, with_platform: bool) -> float:
+	var halbe_diagonale = PLATFORM_HALF_DIAGONAL if with_platform else STRUCTURE_HALF_DIAGONAL
+	return hut_scale * halbe_diagonale + WALKER_HALF_WIDTH
 
 func offset_house_beside_path(spine: Array, index: int, side: Vector3, distance: float) -> Vector3:
 	return spine[index] + side.normalized() * distance

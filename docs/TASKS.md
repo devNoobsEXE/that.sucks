@@ -358,22 +358,32 @@ Größere, aber klar umrissene Bausteine. Nichts davon ist dringend, alles ist e
 
 ### Welt und Karte
 
-- [~] **`occupied_positions` trug zwei Bedeutungen in einem Wert — die Trennung steht, die
-      Messung fehlt noch.** `mark_occupied(pos, radius)` hieß ursprünglich „hier darf keine
-      Deko stehen": ein **Platzierungs**-Abstand, pauschal vergeben, jedes Haus bekommt 6,0
+- [x] **`occupied_positions` trug zwei Bedeutungen in einem Wert — am 2026-09-23 ganz
+      aufgelöst.** `mark_occupied(pos, radius)` hieß ursprünglich „hier darf keine Deko
+      stehen": ein **Platzierungs**-Abstand, pauschal vergeben, jedes Haus bekam 6,0
       unabhängig von seiner Größe. Seit dem Begleittier-Umbau las
       `get_building_avoidance_push()` dieselbe Liste als „hier darf **niemand hinlaufen**".
       Zwei belegte Folgen: die Katze außen um den Hügel, und ein Passant, der vor dem Shop
       stehenblieb, weil sein Wegziel 1,5 m innerhalb des Sperrkreises lag.
-      **Am 2026-09-23 zur Hälfte erledigt** (`fix/laufhindernisse-trennen`):
-      `mark_occupied()` hat jetzt einen dritten Parameter `block_radius`. Ohne Angabe gilt
-      `block_radius = radius`, das alte Verhalten bleibt also überall, wo nichts gesagt wird.
-      Hügel stehen mit 0,0 drin (begehbar), die Fässer am Shop mit 1,07 (gemessen).
-      **Was noch fehlt:** Für Häuser, Teich und Gehege ist `block_radius` weiterhin der
-      pauschale 6-m-Kreis und **kein gemessenes Bauwerksmaß**. Genau dafür gibt es noch die
-      `allowed_pos`-Klemmung, die den Radius am Ziel zurechtstutzt — die wäre bei gemessenen
-      Werten größtenteils überflüssig. Das ist reine Messarbeit an den GLB-Daten, nach dem
-      Muster von `BARREL_BLOCK_RADIUS`.
+      **Erster Teil** (`fix/laufhindernisse-trennen`): `mark_occupied()` bekam einen dritten
+      Parameter `block_radius`. Hügel stehen seither mit 0,0 drin (begehbar), die Fässer am
+      Shop mit 1,07 (gemessen).
+      **Zweiter Teil** (`fix/gemessene-laufradien`): Jetzt ist auch für Häuser, Shop,
+      Einsiedlerhütte, Teich und Gehege **gemessen** statt pauschal. Die Bauwerksmodelle sind
+      quadratisch — `building-structure.glb` misst 1,0 × 1,0 (halbe Diagonale 0,7071),
+      `building-platform.glb` 1,3 × 1,3 (0,9192). Beide haben Kollision, das Dach nicht.
+      `building_block_radius()` rechnet daraus `Skalierung × halbe Diagonale + 0,35` (halbe
+      Breite dessen, der herumläuft — derselbe Zuschlag wie beim Fass).
+      Gerechnet wird mit der **Diagonale**, nicht der Breite: Ein Kreis mit der halben Breite
+      schnitte die vier Ecken ab und ließe jemanden durch die Hausecke laufen.
+      **Ergebnis zur Laufzeit nachgeprüft:** Shop 2,19 · Häuser 2,05 bis 3,11 je nach eigener
+      Größe · Einsiedlerhütte 2,05 · Teich 9,0 (der Sandstrand bleibt begehbar, das Wasser
+      nicht) · Gehege 5,5 (der Zaun) · Hügel 0,0 · Fässer 1,07. Vorher stand überall 6,0 —
+      die Bögen um Gebäude sind jetzt also grob halb so weit und passen zum Bauwerk.
+      **Was bewusst geblieben ist:** die `allowed_pos`-Klemmung. Sie wurde als Flicken für die
+      zu großen Radien gebaut und wäre jetzt größtenteils entbehrlich — sie kann aber nur
+      **verkleinern**, nie vergrößern, und schadet damit nicht. Sie herauszunehmen wäre eine
+      eigene Entscheidung, keine Aufräumarbeit.
 - [x] **Tiere und Passanten passen ihre Höhe nie an — seit die Hügel begehbar sind, fällt das
       auf.** Beide bewegen sich per `position +=` und behielten ihre Spawn-Höhe für immer. Bis
       zum 2026-09-23 fiel das kaum auf, weil die Ausweichkraft sie von jedem Hügel wegschob;
