@@ -57,3 +57,12 @@ $RECYCLE.BIN/
 .DS_Store
 *.swp
 *~
+
+
+# --- Erzeugte Ansichten ---
+
+# docs/aufgaben.html wird aus docs/TASKS.md gebaut (tools/aufgaben-uebersicht.sh) und bleibt
+# absichtlich draussen: eine 77-KB-Datei mit EINER sehr langen Base64-Zeile, die bei jedem
+# Branch-Merge kollidieren wuerde, mit immer derselben Aufloesung - neu bauen. Auf der Platte
+# ueberlebt sie Branch-Wechsel, ist also trotzdem immer da.
+docs/aufgaben.html
