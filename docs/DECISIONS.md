@@ -9,6 +9,45 @@ Offene, noch nicht entschiedene Fragen stehen dagegen in [TASKS.md](TASKS.md).
 
 ---
 
+## 2026-09-23 — Tiere ruft man aus der Nähe und mit Blickkontakt
+
+Erst war die Richtung unklar: Auf die Frage, wie weit man rufen können soll, lautete mein
+Vorschlag, die Weite zu **verdoppeln**. Der Nutzer wollte im Spiel das Gegenteil: „Man muss
+wirklich zu den beiden hingehen und dann auf `B` drücken. Das ist vielleicht sogar jetzt noch
+ein bisschen zu weit — ich würde das so weit machen, ähnlich wie beim Shop."
+
+**Entschieden:**
+- **Rufweite 2,0 m** statt 6,0. Eigene Konstante `PET_CALL_RANGE`, getrennt von
+  `PET_FOLLOW_DISTANCE`.
+- **Rufen verlangt Blickkontakt**, mit demselben Test wie das Aufheben
+  (`PICKUP_LOOK_ANGLE_MAX_DEG`, 40° Halbwinkel um die Gier-Drehung, waagerecht projiziert).
+- **Wegschicken verlangt ebenfalls Blickkontakt**, aber **keine Nähe**: „Ich würde sogar beim
+  Loslassen sagen, dass man da auch drauf gucken muss … dass das halt ein bisschen intuitiver
+  wird." Eine Nähebedingung wäre hier falsch — ein folgendes Tier streift bis zu 6 m weit
+  umher, man müsste sonst warten, bis es zufällig herankommt.
+
+**Warum 2,0 und nicht die 3,0 vom Shop**, obwohl der Nutzer den Shop als Maß nannte: In den
+3,0 m des Shops steckt der **2,6 m breite Marktstand** mit drin, davor bleiben also nur rund
+1,7 m freier Raum. Ein Hund ist keine Bude. Bei 2,0 m ist der Weg, den man tatsächlich
+zurücklegen muss, derselbe — 3,0 hätten sich beim Tier deutlich weiter angefühlt als beim
+Shop. Nebenbei ist 2,0 exakt `PICKUP_RADIUS_BASE`: „`F` an einer Kippe" und „`B` am Hund"
+fühlen sich damit gleich an.
+
+**Warum die Trennung der Konstante zwingend war:** `PET_FOLLOW_DISTANCE` war zugleich die
+Rufweite **und** der Radius, in dem ein gerufenes Tier frei umherstreifen darf. Ein Wert, zwei
+Bedeutungen — dasselbe Muster, das bei `occupied_positions` zweimal zugeschlagen hat. Hätte
+man einfach „die Range" geändert, wäre nebenbei das Umherstreifen verstellt worden, das am
+2026-09-22 ausdrücklich abgenommen wurde. `PET_FOLLOW_DISTANCE` bleibt bei 6,0 und heißt jetzt
+nur noch das eine.
+
+**Der Blickkegel ist bewusst derselbe wie beim Aufheben**, nicht ein zweiter eigener: Ein
+zweiter Winkeltest wäre genau die Art Doppelung, die später auseinanderläuft. Die Funktion
+`player_is_looking_at()` ist dafür aus `find_nearby_litter()` herausgezogen worden, inhaltlich
+unverändert — reine Gier-Drehung des Spielers, waagerecht projiziert, mit der Ausnahme
+„innerhalb der eigenen Standfläche zählt draufstehen statt hinsehen".
+
+---
+
 ## 2026-09-23 — Bewegung in 3D vor dem Gelände, das zweite Gebiet zuletzt
 
 Ausgelöst durch einen Befund aus dem Playtest: Seit Hügel keine Laufhindernisse mehr sind,

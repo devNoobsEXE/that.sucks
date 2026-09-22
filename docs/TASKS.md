@@ -88,15 +88,18 @@ Passanten-Movement zusammen. Sechs Befunde, alle gegen den Code geprüft.
       Gesamthöhe rund 15 % seiner selbst. Der Wert steht jetzt auf 0.0.
       Der Fallstrick in [CLAUDE.md](../CLAUDE.md) ist mitgezogen: Dort stand **zweimal** eine
       Zahl, die als „nachgemessen" bezeichnet war und es nicht war.
-- [ ] **Die Rufweite für Hund und Katze soll höher.** „Ich würde die Range, Katze und Hund zu
-      rufen, vielleicht ein bisschen erhöhen."
-      **Vorsicht, hier hängt mehr dran, als es aussieht:** `PET_FOLLOW_DISTANCE = 6.0` wird an
-      **zwei** Stellen gelesen — in `find_nearby_pet()` als Rufweite, und in
-      `update_pet_follow()` als Radius, in dem ein gerufenes Tier frei umherstreifen darf,
-      bevor es aufschließt. Ein einzelner Wert, zwei Bedeutungen — **dasselbe Muster wie bei
-      `occupied_positions`**. Wer die Rufweite hochsetzt, vergrößert stillschweigend auch den
-      Streifradius und verstellt damit das Begleittier-Verhalten, das gerade erst bestätigt
-      wurde. Es braucht also zuerst eine eigene Konstante.
+- [x] **Die Rufweite war zu groß — und zwar andersherum, als ich gedacht hatte.** Ich hatte
+      nach dem ersten Hinweis („die Range vielleicht ein bisschen erhöhen") angeboten, sie zu
+      **verdoppeln**. Im Spiel wollte der Nutzer das Gegenteil: „Man muss wirklich zu den
+      beiden hingehen und dann auf `B` drücken. Das ist vielleicht sogar jetzt noch ein
+      bisschen zu weit — ich würde das so weit machen, ähnlich wie beim Shop." Dazu: „Ich
+      würde sogar beim Loslassen sagen, dass man da auch drauf gucken muss."
+      **Gebaut am 2026-09-23** (`feature/tier-rufen-naeher`): Rufweite 2,0 m in einer eigenen
+      Konstante `PET_CALL_RANGE`, Blickkontakt beim Rufen **und** beim Wegschicken — Letzteres
+      ohne Nähebedingung. Die nötige Trennung von Rufweite und Streifradius stand schon als
+      eigene Aufgabe in der Liste und ist damit miterledigt.
+      **Merkposten für mich:** Eine beiläufige Richtungsangabe („ein bisschen erhöhen") ist
+      keine Zahl. Hätte ich sie ungefragt verdoppelt, wäre es doppelt falsch gewesen.
 - [ ] **Tiere rufen gehört auf eine eigene Taste, nicht auf `F`.** „Das ist sonst sehr
       verwirrend." Vorschlag des Nutzers: **`B`**. `F` trägt heute fünf Bedeutungen in einer
       Rangfolge (Shop schließen, Müll aufheben, Tier loslassen, Shop öffnen, Tier rufen) —
@@ -452,21 +455,37 @@ Größere, aber klar umrissene Bausteine. Nichts davon ist dringend, alles ist e
       **Achtung, Fallstrick:** Tastenabfragen hängen fest verdrahtet in `player.gd` und
       `handle_interaction()`; `CONTROL_BINDINGS` ist bisher nur eine Anzeige. Wer `B` einbaut,
       trägt es **auch dort** ein, sonst zeigt das Einstellungsmenü etwas Falsches an.
-- [ ] **Rufweite und Streifradius sind derselbe Wert — das muss vor jeder Änderung auseinander.**
-      Der Nutzer am 2026-09-23: „Ich würde die Range, Katze und Hund zu rufen, vielleicht ein
-      bisschen erhöhen." `PET_FOLLOW_DISTANCE = 6.0` wird an zwei Stellen gelesen:
-      `find_nearby_pet()` nimmt es als **Rufweite**, `update_pet_follow()` als **Radius, in dem
-      ein gerufenes Tier frei umherstreifen darf**, bevor es aufschließt. Ein Wert, zwei
-      Bedeutungen — **dasselbe Muster wie bei `occupied_positions`**, und diesmal vorher
-      bemerkt statt hinterher.
-      Wer nur die Zahl hochsetzt, vergrößert stillschweigend den Streifradius mit und
-      verstellt das Begleittier-Verhalten, das der Nutzer am 2026-09-22 ausdrücklich bestätigt
-      hat. Also: erst eine eigene Konstante für die Rufweite, dann die Zahl. Wie weit genau,
-      ist ein Gefühlswert und gehört in den Playtest — ein Vorschlag wäre, die Rufweite zu
-      verdoppeln und den Streifradius bei 6,0 zu lassen.
-      **Mit im Blick behalten:** `PET_FOLLOW_RESUME_DISTANCE` (3,0) ist bewusst die Hälfte des
-      Streifradius, nicht der Rufweite — die Hysterese hängt an der Streif-Bedeutung.
-
+- [x] **Rufweite und Streifradius waren derselbe Wert — getrennt am 2026-09-23.**
+      `PET_FOLLOW_DISTANCE = 6.0` wurde an zwei Stellen gelesen: `find_nearby_pet()` als
+      **Rufweite**, `update_pet_follow()` als **Streifradius** eines folgenden Tiers. Ein Wert,
+      zwei Bedeutungen — dasselbe Muster wie bei `occupied_positions`, diesmal vorher bemerkt.
+      Es gibt jetzt `PET_CALL_RANGE`; `PET_FOLLOW_DISTANCE` bedeutet nur noch das Streifen.
+      **Und die Richtung war eine andere als gedacht:** Mein Vorschlag war, die Rufweite zu
+      verdoppeln. Der Nutzer wollte im Spiel das Gegenteil — „man muss wirklich zu den beiden
+      hingehen … das ist vielleicht sogar jetzt noch ein bisschen zu weit, ähnlich wie beim
+      Shop". Jetzt **2,0 m** statt 6,0, dazu **Blickkontakt** wie beim Aufheben. Das
+      Wegschicken verlangt ebenfalls Blickkontakt, aber ausdrücklich **keine** Nähe — ein
+      folgendes Tier streift bis zu 6 m weit, man müsste sonst warten, bis es herankommt.
+      Herleitung der 2,0 (und warum nicht die 3,0 des Shops) in [DECISIONS.md](DECISIONS.md).
+      **Im Spiel zu beurteilen:** ob 2,0 m und 40° sich richtig anfühlen, und ob das
+      Wegschicken ohne Nähebedingung nicht doch zu leicht aus Versehen passiert.
+- [ ] **Upgrade-Idee: „Tier immer herbeirufen".** Der Nutzer am 2026-09-23, ausdrücklich als
+      Notiz und nicht als Auftrag: „Was ich ganz cool fände, wäre, dass man zum Beispiel
+      freischalten kann: Tier immer herbeirufen. Dass man, wenn man einmal mit einem Tier
+      verbunden ist sozusagen, und das loslässt, dass man dann aber auch wieder `B` drücken
+      kann und dann kommt das halt über die ganze Map quasi daher gelaufen zu dir. Oder spawnt
+      vielleicht auch einfach direkt neben dir. Dass es dann immer so an dich gebunden ist.
+      Das finde ich ganz süß."
+      **Passt zum Konzept**, im Gegensatz zu den meisten Shop-Ideen: Das Upgrade zahlt auf
+      **Zugang und Reichweite** ein (du erreichst dein Tier überall), nicht auf
+      Sammelgeschwindigkeit — genau das, was das GDD von Upgrades verlangt.
+      **Was vorher zu klären wäre:** herlaufen oder danebenspawnen? Herlaufen ist das
+      schönere Bild und zugleich das teurere — quer über die Karte laufen heißt Wegfindung,
+      und die haben Tiere nicht (`position +=` plus Ausweichkräfte, siehe *Rehe staggern*).
+      Danebenspawnen ist ein Einzeiler, kostet aber genau das Süße daran.
+      **Achtung Fallstrick:** Ein neues Shop-Item darf nur **hinten angehängt** werden — der
+      Spielstand speichert gekaufte Upgrades als Bool-Array nach Index, siehe „Gekaufte
+      Upgrades landen im falschen Item" in [CLAUDE.md](../CLAUDE.md).
 - [ ] **Rehe staggern und finden ihren Weg nicht** — im Spiel bestätigt (2026-09-20): „Die
       staggern immer noch so ein bisschen rum und kriegen ihr Pathfinding nicht hin, gerade
       durch die Wälder — das ist ein bisschen schwierig." Tiere bewegen sich ohne Physik und
