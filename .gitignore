@@ -43,6 +43,10 @@ docs/playtests/*.webm
 # CLAUDE.md und .claude/agents/ werden dagegen mitcommittet - die gelten fürs Team.
 .claude/settings.local.json
 
+# Arbeitskopien der Agenten (git worktrees). Liegen im Repo, gehoeren aber nicht hinein -
+# ein "git add -A" wuerde sonst eine komplette zweite Checkout-Kopie mit einchecken.
+.claude/worktrees/
+
 
 # --- Betriebssystem / Editor ---
 

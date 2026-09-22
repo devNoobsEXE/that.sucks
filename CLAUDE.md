@@ -121,6 +121,12 @@ Zeilennummern sind Anhaltspunkte, die Funktionsnamen sind verlässlicher.
 (`radius 0.32`, `PLAYER_CAPSULE_HEIGHT = 1.4`) wird erst in `setup_player()` gesetzt.
 Wer diese Funktion umbaut, hat sofort einen Spieler, der durch alles fällt.
 
+Seit dem Sprint-/Duck-Umbau hängt auch `player.gd:_ready()` an dieser Reihenfolge: Es liest
+die Steh-Kapselhöhe aus der Form, die `setup_player()` vorher gesetzt hat. Gegen Höhe 0 ist
+es im Code abgesichert, die Abhängigkeit selbst bleibt aber — wer `setup_player()` später
+aufruft oder die Form woanders setzt, bekommt eine Duckhöhe, die aus einer Null gerechnet
+ist.
+
 ### Spielstand lädt, dann crasht das Spiel
 Godots JSON-Parser liefert Zahlen **immer als float**. Ohne `int()`-Cast wird
 `selected_character` zu einem float und `cycle_character()` crasht am `%`-Operator
@@ -130,6 +136,21 @@ Godots JSON-Parser liefert Zahlen **immer als float**. Ohne `int()`-Cast wird
 `load_save_data()` **liest nur Daten**. `apply_loaded_upgrades()` muss **danach** und
 erst **nach** `setup_player()` laufen — vorher existiert `pickup_shape` noch nicht.
 Die Reihenfolge in `_ready()` ist bewusst so.
+An dieser Reihenfolge hängen inzwischen **zwei** Upgrades (Köcher und Ladungsballon), nicht
+mehr nur eines. Wer ein drittes baut, das `pickup_shape` anfasst, hängt mit drin — und
+Godot meldet dabei nichts, das Upgrade wirkt einfach nicht.
+
+### Gekaufte Upgrades landen im falschen Item
+`save_game()` speichert die gekauften Upgrades als reines **Bool-Array nach Index**, ohne
+IDs. In `shop_items` darf deshalb **nur hinten angehängt** werden — kein Einschub, kein
+Entfernen, kein Umsortieren.
+- `apply_loaded_upgrades()` fängt über `min(...)` nur den Fall „Spielstand kürzer als Liste"
+  ab. Eine **Verschiebung** erkennt es nicht und crasht auch nicht: Es wendet still das
+  falsche Upgrade an. Ein alter Spielstand mit gekaufter Greifzange würde nach einem
+  Einschub davor den Magneten anwenden — Fortschrittsverlust ohne eine Fehlermeldung.
+- Der float-Fallstrick von oben greift hier **nicht**: JSON hat einen echten Bool-Typ.
+- Die Ursache ist das Format. Würde nach ID gespeichert (Dictionary), fiele die
+  Einschränkung weg. Das wäre eine Entscheidung, keine Reparatur.
 
 ### Charakter steht bewegungslos da
 Erst `add_child(player)`, **dann** `attach_character_model()`. Andersherum findet der

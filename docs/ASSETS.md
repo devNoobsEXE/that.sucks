@@ -73,12 +73,32 @@ Git-Historie bleibt es ohnehin erhalten.
 
 ## Gesuchte Assets (noch nicht beschafft — brauchen Freigabe)
 
-Aus dem bisherigen Backlog, in den Kenney-Packs nicht vorhanden:
+**Recherchiert am 2026-09-20** durch den `asset`-Agenten. Beschafft ist nach wie vor
+nichts — Arbeitsregel 7 gilt, der Nutzer gibt **je Punkt einzeln** frei.
 
-- Gegenstände zum In-der-Hand-Tragen (Mülleimer, Werkzeug)
-- Detaillierteres Zigarettenstummel-Modell
-- Richtiges Schild-/Ladentisch-Modell für den Shop
-- Kleine Häuser **mit Wänden** (die vorhandenen Hütten sind offene Gerüste)
+| Lücke | Kandidat | Lizenz | Stilrisiko | Aufwand |
+|---|---|---|---|---|
+| Mülleimer | Kenney **Furniture Kit**, Modell „Trashcan" | CC0 | keins — gleiche Familie | Download, Ursprungshöhe messen |
+| Häuser mit Wänden | **schon da**: `kenney_mini_market/wall*.glb`, `floor.glb`, `column.glb` | CC0 | offen — Laden-Wände an Forest-Hütten | nur Code + Messen, **kein Download** |
+| Schild / Ladentresen | erst im vorhandenen Mini-Market-Ordner nachsehen (20 Objekte, nirgends einzeln gelistet) | CC0 | — | Sichtung |
+| Werkzeug / Trage-Gegenstände | Kenney **Survival Kit** oder Quaternius **Survival Pack** (Axt, Schaufel, Rucksack, Messer) | CC0 bzw. QAL | gering | **hoch** — Bone-Attachment an die Hand nötig |
+| Zigarettenstummel | nichts Passendes kostenlos; nur Sketchfab-Einzelstücke, meist fotorealistisch | fremd, uneinheitlich | **am höchsten** — man sieht es aus nächster Nähe | Empfehlung: nicht extern, sondern das prozedurale Mesh verfeinern |
 
-Mögliche Quellen zum Stöbern: weitere Kenney-Packs (Nature Kit, Furniture Kit),
-Poly Pizza, Quaternius — jeweils CC0. **Erst nach Freigabe.**
+### ⚠️ Lizenz-Korrektur: Quaternius ist nicht mehr CC0
+
+Eine frühere Fassung dieser Datei nannte Kenney, Poly Pizza und Quaternius pauschal „jeweils
+CC0". Das stimmt für Quaternius **nicht mehr**: dort gilt inzwischen eine eigene
+**Quaternius Asset License** — kommerzielle Nutzung erlaubt, keine Namensnennungspflicht,
+aber **kein Weiterverkauf als Einzel-Asset**. Für dieses Projekt unproblematisch.
+
+Aggregatoren wie **Poly Pizza** sind grundsätzlich gemischt: CC0 und CC-BY stehen dort
+nebeneinander, je Modell einzeln getaggt, und für gespiegelte Quaternius-Modelle steht
+teils noch das veraltete „CC0". **Maßgeblich ist immer die Lizenzdatei im
+heruntergeladenen Paket**, nicht die Angabe auf der Sammelseite und nicht der Ruf einer
+Quelle von früher.
+
+### Sounds
+
+Für die synthetisierten Platzhalter (`create_pickup_sound()`, `create_levelup_sound()`)
+und für Hintergrundmusik/Ambiente ist **noch keine Quelle gesucht worden**. Steht als
+eigener Punkt in [TASKS.md](TASKS.md) unter *Jetzt*.
