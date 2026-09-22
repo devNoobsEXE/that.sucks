@@ -1666,6 +1666,20 @@ func update_walking_npcs(delta: float):
 			if npc_data.pause_timer <= 0.0:
 				npc_data.state = "walking"
 				play_npc_animation(npc_data, "walk")
+			# Auch im Stehen auseinanderrücken (Playtest-Befund 2026-09-22: "wenn die stehen
+			# bleiben, laufen die manchmal durcheinander"). Vorher brach die Schleife hier
+			# sofort ab - ein pausierender Passant wich also niemandem mehr aus und blieb
+			# stehen, wo ein anderer gerade hinlief. Ohne Laufrichtung greift in
+			# get_npc_separation_push() automatisch die radiale Trennung statt des
+			# tangentialen Ausweichens, und genau das ist hier richtig: Wer steht, soll
+			# beiseitetreten, nicht losgehen.
+			#
+			# Bewusst NUR die Trennungskraft und mit gebremstem Tempo: Der Passant soll
+			# merklich Platz machen, aber nicht seine Pause verlassen oder von der Wegkachel
+			# rutschen. Kein Animationswechsel - er "tritt beiseite", er läuft nicht.
+			var idle_push = get_npc_separation_push(npc_data, Vector3.ZERO)
+			if idle_push.length() > 0.01:
+				node.position += idle_push.normalized() * NPC_IDLE_SIDESTEP_SPEED * delta
 			continue
 
 		# Während der Wegwerfgeste steht der Passant still - sonst wäre die Bewegung im
@@ -1724,9 +1738,23 @@ func update_walking_npcs(delta: float):
 				else:
 					npc_data.direction = -1 if npc_data.target == npc_data.route.size() - 1 else 1
 					npc_data.target += npc_data.direction
-				npc_data.state = "paused"
-				npc_data.pause_timer = randf_range(3.0, 8.0)
-				play_npc_animation(npc_data, "idle")
+				# Nicht mehr jedes Mal stehen bleiben, und wenn, dann unterschiedlich lang
+				# (Playtest-Befund 2026-09-22: "die müssen auch nicht immer stehenbleiben,
+				# oder unterschiedlich lang auch gerne"). Vorher pausierte JEDER Passant an
+				# JEDEM Streckenende 3-8 s - bei 17 Passanten auf festen Strecken ergab das
+				# ein gleichförmiges Muster, das man als Muster erkennt.
+				#
+				# Zwei Stufen statt einer breiten Spanne: Eine einzelne randf_range(1, 14)
+				# würde mittlere Werte häufen und wäre damit wieder gleichförmig, nur mit
+				# anderem Mittelwert. Kurz stehen ist der Normalfall ("kurz umsehen"), lange
+				# Pausen sind die Ausnahme ("da steht jemand und macht etwas").
+				if randf() < NPC_PAUSE_CHANCE:
+					npc_data.state = "paused"
+					if randf() < NPC_PAUSE_LONG_CHANCE:
+						npc_data.pause_timer = randf_range(6.0, 14.0)
+					else:
+						npc_data.pause_timer = randf_range(1.0, 4.0)
+					play_npc_animation(npc_data, "idle")
 				continue
 			npc_data.target += npc_data.direction
 		else:
@@ -2147,6 +2175,19 @@ const NPC_SEPARATION_STRENGTH = 1.5
 ## schräge), lässt echte Seitenbegegnungen und Begegnungen von hinten in der radialen Logik:
 ## dort gibt es keinen Deadlock, niemand wird gegen die eigene Laufrichtung gedrückt.
 const NPC_HEAD_ON_DOT_THRESHOLD = 0.3
+# Tempo, mit dem ein PAUSIERENDER Passant beiseitetritt, wenn ihm jemand zu nahe kommt.
+# Bewusst weit unter dem Gehtempo (SPEED = 6.0): Es soll nach Platzmachen aussehen, nicht
+# danach, dass er seine Pause abbricht und losgeht. Größer gewählt wäre es ein Weglaufen,
+# kleiner würde die Überlappung nicht sichtbar aufgelöst.
+const NPC_IDLE_SIDESTEP_SPEED = 0.7
+# Wie oft ein Passant am Streckenende überhaupt stehen bleibt. Vorher pausierte jeder an
+# jedem Ende, das ergab ein erkennbares Muster. Knapp über der Hälfte heißt: Pausen bleiben
+# der Normalfall, aber nicht die Regel.
+const NPC_PAUSE_CHANCE = 0.55
+# Anteil der Pausen, die lang ausfallen (6-14 s statt 1-4 s). Bewusst die Ausnahme - eine
+# lange Pause liest sich als "da steht jemand und macht etwas", viele lange Pausen lesen
+# sich als stehengebliebene Figuren.
+const NPC_PAUSE_LONG_CHANCE = 0.25
 
 func get_npc_separation_push(npc_data, direction: Vector3) -> Vector3:
 	var push = Vector3.ZERO
