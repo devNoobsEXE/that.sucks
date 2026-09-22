@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>that.sucks — Aufgaben</title>
+<style>
+  :root {
+    --bg: #12141a; --bg2: #1a1d26; --bg3: #232734;
+    --fg: #e6e8ee; --fg2: #9aa1b4; --fg3: #6b7285;
+    --linie: #2c3140;
+    --offen: #f0a03c; --arbeit: #4aa3f0; --fertig: #4cc38a; --warnung: #f05c5c;
+    --akzent: #8b7cf0;
+  }
+  @media (prefers-color-scheme: light) {
+    :root:not([data-theme="dark"]) {
+      --bg: #f7f8fa; --bg2: #ffffff; --bg3: #eef0f4;
+      --fg: #1a1d26; --fg2: #5a6072; --fg3: #8b91a3;
+      --linie: #dfe2e9;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--fg);
+    font: 15px/1.55 "Segoe UI", system-ui, -apple-system, sans-serif;
+  }
+  .huelle { max-width: 1000px; margin: 0 auto; padding: 28px 16px 80px; }
+
+  header { margin-bottom: 22px; }
+  h1 { font-size: 26px; margin: 0 0 4px; letter-spacing: -0.02em; }
+  h1 span { color: var(--fg3); font-weight: 400; }
+  .quelle { color: var(--fg3); font-size: 13px; }
+  .quelle code { background: var(--bg3); padding: 1px 5px; border-radius: 4px; }
+
+  .zahlen { display: flex; gap: 10px; margin: 18px 0; flex-wrap: wrap; }
+  .kachel {
+    flex: 1 1 140px; background: var(--bg2); border: 1px solid var(--linie);
+    border-radius: 10px; padding: 12px 14px;
+  }
+  .kachel b { display: block; font-size: 26px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .kachel small { color: var(--fg2); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
+  .k-offen b { color: var(--offen); } .k-arbeit b { color: var(--arbeit); }
+  .k-fertig b { color: var(--fertig); } .k-warnung b { color: var(--warnung); }
+
+  .werkzeuge { display: flex; gap: 8px; margin: 16px 0 20px; flex-wrap: wrap; align-items: center; }
+  button {
+    background: var(--bg2); color: var(--fg2); border: 1px solid var(--linie);
+    border-radius: 7px; padding: 6px 12px; font: inherit; font-size: 13px; cursor: pointer;
+  }
+  button:hover { border-color: var(--fg3); color: var(--fg); }
+  button.an { background: var(--akzent); border-color: var(--akzent); color: #fff; }
+  input[type=search] {
+    flex: 1 1 200px; background: var(--bg2); color: var(--fg);
+    border: 1px solid var(--linie); border-radius: 7px; padding: 6px 12px; font: inherit; font-size: 13px;
+  }
+  input[type=search]:focus { outline: none; border-color: var(--akzent); }
+
+  section.abschnitt { border-top: 1px solid var(--linie); }
+  .kopf {
+    display: flex; align-items: center; gap: 10px; width: 100%;
+    padding: 13px 4px; cursor: pointer; user-select: none;
+    background: none; border: none; color: inherit; text-align: left; font: inherit;
+  }
+  .kopf:hover { border: none; color: inherit; background: var(--bg2); }
+  .kopf .pfeil { color: var(--fg3); transition: transform .15s; font-size: 11px; width: 10px; }
+  .abschnitt.auf .pfeil { transform: rotate(90deg); }
+  .kopf .titel { font-weight: 600; flex: 1; }
+  .kopf .balken { display: flex; height: 5px; width: 90px; border-radius: 3px; overflow: hidden; background: var(--bg3); }
+  .kopf .balken i { display: block; }
+  .zaehler { color: var(--fg3); font-size: 12px; font-variant-numeric: tabular-nums; min-width: 58px; text-align: right; }
+
+  .inhalt { display: none; padding: 0 0 14px 22px; }
+  .abschnitt.auf .inhalt { display: block; }
+  .vorwort { color: var(--fg2); font-size: 13px; margin: 0 0 12px; padding-left: 2px; }
+  h3.unter { font-size: 12px; text-transform: uppercase; letter-spacing: .07em;
+             color: var(--fg3); margin: 16px 0 6px; }
+
+  .eintrag { border-bottom: 1px solid var(--linie); }
+  .eintrag:last-child { border-bottom: none; }
+  .zeile { display: flex; align-items: flex-start; gap: 9px; padding: 8px 2px; cursor: pointer; }
+  .zeile:hover { background: var(--bg2); }
+  .punkt { width: 8px; height: 8px; border-radius: 50%; flex: none; margin-top: 7px; }
+  .s-offen .punkt { background: var(--offen); }
+  .s-arbeit .punkt { background: var(--arbeit); }
+  .s-fertig .punkt { background: var(--fertig); }
+  .s-fertig .kurz { color: var(--fg3); }
+  .kurz { flex: 1; }
+  .mehr { color: var(--fg3); font-size: 11px; flex: none; margin-top: 3px; }
+  .eintrag:not(.hat-detail) .mehr { visibility: hidden; }
+  .eintrag:not(.hat-detail) .zeile { cursor: default; }
+  .detail { display: none; padding: 2px 2px 14px 17px; color: var(--fg2); font-size: 14px; }
+  .eintrag.auf .detail { display: block; }
+  code { background: var(--bg3); padding: 1px 5px; border-radius: 4px;
+         font: 12.5px/1 ui-monospace, "Cascadia Code", Consolas, monospace; }
+  .detail strong, .kurz strong { color: var(--fg); font-weight: 600; }
+  .leer { color: var(--fg3); padding: 40px 0; text-align: center; }
+</style>
+</head>
+<body>
+<div class="huelle">
+  <header>
+    <h1>that.sucks <span>— Aufgaben</span></h1>
+    <div class="quelle">Erzeugt aus <code>docs/TASKS.md</code> am __STAND__ · neu bauen mit <code>tools/aufgaben-uebersicht.sh</code></div>
+  </header>
+  <div class="zahlen" id="zahlen"></div>
+  <div class="werkzeuge">
+    <button data-filter="alle" class="an">Alle</button>
+    <button data-filter="offen">Offen</button>
+    <button data-filter="arbeit">In Arbeit</button>
+    <button data-filter="fertig">Erledigt</button>
+    <input type="search" id="suche" placeholder="Suchen … (Hügel, Passanten, Shop)">
+    <button id="allesAuf">Alles aufklappen</button>
+  </div>
+  <div id="liste"></div>
+</div>
+<script>
+const DATEN = "__DATEN__";
+const md = new TextDecoder("utf-8").decode(Uint8Array.from(atob(DATEN), c => c.charCodeAt(0)));
+
+function entschaerfen(s) {
+  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+function inline(s) {
+  return entschaerfen(s)
+    .replace(/`([^`]+)`/g, "<code>$1</code>")
+    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, "$1");
+}
+
+function lesen(text) {
+  const zeilen = text.split(/\r?\n/);
+  const abschnitte = [];
+  let a = null, u = null, e = null;
+  function neuerUnter(titel) { u = { titel: titel, eintraege: [] }; a.unter.push(u); e = null; }
+
+  for (const roh of zeilen) {
+    const z = roh.replace(/\s+$/, "");
+    let m;
+    if ((m = z.match(/^##\s+(?!#)(.*)$/))) {
+      a = { titel: m[1].trim(), vorwort: [], unter: [] };
+      abschnitte.push(a); neuerUnter(null); continue;
+    }
+    if (!a) continue;
+    if ((m = z.match(/^###\s+(.*)$/))) { neuerUnter(m[1].trim()); continue; }
+    if ((m = z.match(/^-\s+\[([ x~])\]\s*(.*)$/))) {
+      const status = m[1] === "x" ? "fertig" : (m[1] === "~" ? "arbeit" : "offen");
+      e = { status: status, roh: [m[2]] };
+      u.eintraege.push(e); continue;
+    }
+    if (z.trim() === "") continue;
+    if (/^\s/.test(z) && e) { e.roh.push(z.trim()); continue; }
+    e = null;
+    if (/^---/.test(z)) continue;
+    if (u.eintraege.length === 0 && !u.titel) a.vorwort.push(z.replace(/^>\s?/, ""));
+  }
+  for (const ab of abschnitte)
+    for (const un of ab.unter)
+      for (const ei of un.eintraege) aufbereiten(ei);
+  return abschnitte;
+}
+
+function aufbereiten(e) {
+  const ganz = e.roh.join(" ").replace(/\s+/g, " ").trim();
+  e.suchtext = ganz.toLowerCase();
+  e.warnung = ganz.indexOf("⚠") >= 0;
+  let kurz, rest;
+  const fett = ganz.match(/^(⚠️\s*)?\*\*([^*]+)\*\*\s*([\s\S]*)$/);
+  if (fett) { kurz = (fett[1] || "") + fett[2]; rest = fett[3]; }
+  else {
+    const punkt = ganz.search(/\.\s/);
+    if (punkt > 0 && punkt < 110) { kurz = ganz.slice(0, punkt + 1); rest = ganz.slice(punkt + 2); }
+    else { kurz = ganz; rest = ""; }
+  }
+  kurz = kurz.replace(/\*\*/g, "").replace(/:$/, "");
+  // Zeilen bleiben einzeilig. Was nicht in die Kurzfassung passt, verschwindet nicht - dann
+  // steht im Detail ausnahmsweise der GANZE Text statt nur des Rests, sonst faende man das
+  // Abgeschnittene nirgends wieder.
+  if (kurz.length > 110) { rest = ganz; kurz = kurz.slice(0, 104).replace(/\s\S*$/, "") + " …"; }
+  e.kurz = kurz;
+  e.detail = rest.trim();
+}
+
+const abschnitte = lesen(md);
+let filter = "alle", suche = "";
+
+function passt(e) {
+  if (filter !== "alle" && e.status !== filter) return false;
+  if (suche && e.suchtext.indexOf(suche) < 0) return false;
+  return true;
+}
+
+function zeichnen() {
+  const liste = document.getElementById("liste");
+  liste.innerHTML = "";
+  let gezeigt = 0;
+
+  for (const ab of abschnitte) {
+    const alle = ab.unter.reduce((s, u) => s.concat(u.eintraege), []);
+    const sichtbar = alle.filter(passt);
+    if (sichtbar.length === 0 && (suche || filter !== "alle")) continue;
+    gezeigt += sichtbar.length;
+
+    const n = s => alle.filter(e => e.status === s).length;
+    const anteil = s => alle.length ? (n(s) / alle.length * 100) : 0;
+    const sec = document.createElement("section");
+    sec.className = "abschnitt";
+
+    const kopf = document.createElement("button");
+    kopf.className = "kopf";
+    kopf.innerHTML =
+      '<span class="pfeil">▶</span><span class="titel">' + entschaerfen(ab.titel) + "</span>" +
+      (alle.length
+        ? '<span class="balken">' +
+            '<i style="background:var(--fertig);width:' + anteil("fertig") + '%"></i>' +
+            '<i style="background:var(--arbeit);width:' + anteil("arbeit") + '%"></i>' +
+            '<i style="background:var(--offen);width:' + anteil("offen") + '%"></i>' +
+          "</span>" +
+          '<span class="zaehler">' + (n("offen") + n("arbeit")) + " / " + alle.length + "</span>"
+        : '<span class="zaehler">Text</span>');
+    kopf.onclick = () => sec.classList.toggle("auf");
+    sec.appendChild(kopf);
+
+    const inhalt = document.createElement("div");
+    inhalt.className = "inhalt";
+    if (ab.vorwort.length)
+      inhalt.innerHTML = '<p class="vorwort">' + inline(ab.vorwort.join(" ")) + "</p>";
+
+    for (const un of ab.unter) {
+      const teil = un.eintraege.filter(passt);
+      if (!teil.length) continue;
+      if (un.titel) {
+        const h = document.createElement("h3");
+        h.className = "unter"; h.textContent = un.titel;
+        inhalt.appendChild(h);
+      }
+      for (const e of teil) {
+        const div = document.createElement("div");
+        div.className = "eintrag s-" + e.status + (e.detail ? " hat-detail" : "");
+        div.innerHTML =
+          '<div class="zeile"><span class="punkt"></span>' +
+          '<span class="kurz">' + inline(e.kurz) + "</span>" +
+          '<span class="mehr">▼</span></div>' +
+          (e.detail ? '<div class="detail">' + inline(e.detail) + "</div>" : "");
+        if (e.detail) div.querySelector(".zeile").onclick = () => div.classList.toggle("auf");
+        inhalt.appendChild(div);
+      }
+    }
+    sec.appendChild(inhalt);
+    if (suche || filter !== "alle") sec.classList.add("auf");
+    liste.appendChild(sec);
+  }
+  if (!gezeigt) liste.innerHTML = '<p class="leer">Nichts gefunden.</p>';
+}
+
+function kachel(k, wert, text) {
+  return '<div class="kachel ' + k + '"><b>' + wert + "</b><small>" + text + "</small></div>";
+}
+function zahlen() {
+  const alle = abschnitte.reduce((s, a) => s.concat(a.unter.reduce((t, u) => t.concat(u.eintraege), [])), []);
+  const n = s => alle.filter(e => e.status === s).length;
+  document.getElementById("zahlen").innerHTML =
+    kachel("k-offen", n("offen"), "offen") +
+    kachel("k-arbeit", n("arbeit"), "in Arbeit") +
+    kachel("k-fertig", n("fertig"), "erledigt") +
+    kachel("k-warnung", alle.filter(e => e.warnung).length, "gegen das Konzept");
+}
+
+document.querySelectorAll("[data-filter]").forEach(b => b.onclick = () => {
+  document.querySelectorAll("[data-filter]").forEach(x => x.classList.remove("an"));
+  b.classList.add("an"); filter = b.dataset.filter; zeichnen();
+});
+document.getElementById("suche").oninput = ev => { suche = ev.target.value.toLowerCase().trim(); zeichnen(); };
+document.getElementById("allesAuf").onclick = ev => {
+  const auf = ev.target.textContent.indexOf("Alles auf") === 0;
+  document.querySelectorAll(".abschnitt").forEach(s => s.classList.toggle("auf", auf));
+  ev.target.textContent = auf ? "Alles zuklappen" : "Alles aufklappen";
+};
+
+zahlen(); zeichnen();
+</script>
+</body>
+</html>
