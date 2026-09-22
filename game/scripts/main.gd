@@ -1737,12 +1737,24 @@ func update_walking_npcs(delta: float):
 			# dagegen: dieselbe Gebäude-Ausweichkraft wie bei den Begleittieren, und eine
 			# Trennungskraft untereinander nach Vorbild der Reh-Herde (update_shy_pet()).
 			#
-			# get_building_avoidance_push() bewusst OHNE zweiten Parameter (allowed_pos): Die
-			# Klemmung "wo der Spieler stehen darf, darf auch sein Tier hin" gilt nur für
-			# Begleittiere, die extra dafür da sind, dem Spieler nahe zu sein. Ein Passant soll
-			# nicht durch den Shop laufen dürfen, bloß weil der Spieler dort gerade einkauft -
-			# ohne allowed_pos bleibt der volle, ungeklemmte Sperrradius wirksam.
-			var push = get_building_avoidance_push(node.position) + get_npc_separation_push(npc_data, direction)
+			# allowed_pos ist hier das eigene Wegziel, nicht die Spielerposition (Begleittiere
+			# übergeben dort den Spieler, siehe update_pet_follow()). Der Gedanke ist derselbe:
+			# Wohin ein Passant laufen SOLL, darf die Ausweichkraft ihn nicht hindern.
+			#
+			# Playtest-Befund 2026-09-22 ("Der Typ mit dem Bart hängt dennoch vor dem Shop"):
+			# Ohne diese Klemmung war das eine geometrische Unmöglichkeit. Der Shop steht mit
+			# Sperrradius 6,0 in occupied_positions, die erste Route endet aber bei
+			# shop_position + SHOP_ROUNDABOUT_RADIUS, also 4,5 m vom Mittelpunkt - 1,5 m INNERHALB
+			# des Sperrkreises. Die Wegkraft zog hinein, die Gebäudekraft drückte heraus, der
+			# Passant stand bei ~5,5 m fest. Dasselbe droht bei jedem Haus, dessen Wegziel
+			# innerhalb seines Sperrkreises liegt.
+			#
+			# Der Kern des Problems ist, dass occupied.radius ein PLATZIERUNGS-Sperrradius ist
+			# ("hier darf keine Deko stehen") und kein Bauwerksmaß - für "hier darf niemand
+			# hinlaufen" ist er zu groß. Solange das so bleibt, ist die Klemmung die Lösung:
+			# Sie senkt den Radius genau dort, wo jemand hin darf, und lässt ihn sonst voll.
+			# Durch den Shop läuft ein Passant deshalb weiterhin nicht.
+			var push = get_building_avoidance_push(node.position, effective_target) + get_npc_separation_push(npc_data, direction)
 			var combined = direction + push
 			if combined.length() > 0.01:
 				direction = combined.normalized()
