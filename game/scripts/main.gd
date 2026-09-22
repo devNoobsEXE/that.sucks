@@ -266,6 +266,10 @@ const UI_SCALE_OPTIONS = [1.0, 1.25, 1.5, 2.0]
 var current_ui_scale_index = 0
 var path_segments = []
 var walking_routes = []
+## Für jede Route (parallel zu walking_routes indiziert): welche andere Route dockt an ihrem
+## Start- bzw. Endpunkt an. Gefüllt von build_route_connections(), genutzt beim Routenwechsel
+## in update_walking_npcs().
+var route_connections = []
 # Jeder Eintrag: {pos, radius, block_radius}. radius sperrt das PLATZIEREN von Deko,
 # block_radius das DURCHLAUFEN - siehe mark_occupied(), wo steht, warum das zwei Werte sind.
 var occupied_positions = []
@@ -1556,6 +1560,25 @@ const NPC_COMMENT_DURATION = 2.4
 ## auf 2.1 und damit einen halben Körper zu hoch über den kleineren Figuren
 const NPC_COMMENT_HEIGHT = 1.85
 
+## Playtest 2026-09-22: "Es sieht so aus, als ob die auf Gleisen fahren würden." Ursache: alle
+## Passanten auf derselben Route liefen exakt dieselbe Linie zu exakt demselben Punkt (0.6 m
+## Toleranz). Nutzer-Entscheidung, Option A: Ziele nur noch ungefähr anlaufen (höhere Toleranz)
+## UND jeder Passant bekommt eine eigene, einmalig gewürfelte seitliche Spur (lane_offset).
+##
+## 1.2 m: doppelt so groß wie vorher, spürbar über NPC_SEPARATION_RADIUS (1.0 m) - das
+## "Ankommen" wird nicht von der Trennungskraft zweier sich begegnender Passanten dominiert -,
+## aber klar unter der halben Wegbreite (PATH_TILE_SIZE 3.0 m / 2 = 1.5 m), damit niemand beim
+## Herumrunden um den Wegpunkt sichtbar von der Kachel rutscht.
+const NPC_ARRIVAL_TOLERANCE = 1.2
+## 0.15-0.6 m mit erzwungenem Vorzeichen (kein randf_range(-0.6, 0.6)): eine gleichverteilte
+## Zufallszahl läge zu oft nahe 0 und würde den sichtbaren Effekt (zwei getrennte Spuren statt
+## einer) verwässern. Obergrenze 0.6 m: mit eigenem Kapselradius (0.35 m, add_capsule_collision
+## in spawn_walking_npc()) liegt der äußerste Rand eines Passanten bei 0.95 m von der
+## Wegmitte - klar innerhalb der halben Wegbreite von 1.5 m (s.o.), mit Sicherheitsabstand zur
+## sichtbaren Kachelkante.
+const NPC_LANE_OFFSET_MIN = 0.15
+const NPC_LANE_OFFSET_MAX = 0.6
+
 ## Der trockene Ton aus dem GDD: nicht bösartig, sondern vollkommen selbstverständlich.
 ## Das Wegwerfen ist für diese Leute kein Thema, sondern Alltag - genau daraus entsteht
 ## die Diskrepanz zum Aufwand des Einsammelns.
@@ -1623,9 +1646,16 @@ func spawn_walking_npc(route: Array, index: int):
 		"node": npc,
 		"anim": anim_player,
 		"route": route,
+		# Index in walking_routes - hält mit "route" Schritt, wenn update_walking_npcs() am
+		# Streckenende auf eine andere Route wechselt. Nötig, um route_connections
+		# nachzuschlagen (das Array selbst verrät nicht, an welcher Stelle es steht).
+		"route_index": index,
 		"target": min(start_index + 1, route.size() - 1),
 		"direction": 1,
 		"speed": randf_range(2.2, 3.4),
+		# Eigene Spur quer zur Laufrichtung, einmalig gewürfelt und für die Lebensdauer des
+		# Passanten fest - Begründung und Zahlen bei NPC_LANE_OFFSET_MIN/MAX.
+		"lane_offset": randf_range(NPC_LANE_OFFSET_MIN, NPC_LANE_OFFSET_MAX) * (1.0 if randf() > 0.5 else -1.0),
 		# Der erste Wurf ist über das ganze Intervall gestreut - ohne das werfen alle 17
 		# Passanten in den ersten Sekunden nach dem Start fast gleichzeitig.
 		"drop_timer": randf_range(NPC_DROP_INTERVAL_MIN * 0.25, NPC_DROP_INTERVAL_MAX),
@@ -1654,6 +1684,20 @@ func update_walking_npcs(delta: float):
 			if npc_data.pause_timer <= 0.0:
 				npc_data.state = "walking"
 				play_npc_animation(npc_data, "walk")
+			# Auch im Stehen auseinanderrücken (Playtest-Befund 2026-09-22: "wenn die stehen
+			# bleiben, laufen die manchmal durcheinander"). Vorher brach die Schleife hier
+			# sofort ab - ein pausierender Passant wich also niemandem mehr aus und blieb
+			# stehen, wo ein anderer gerade hinlief. Ohne Laufrichtung greift in
+			# get_npc_separation_push() automatisch die radiale Trennung statt des
+			# tangentialen Ausweichens, und genau das ist hier richtig: Wer steht, soll
+			# beiseitetreten, nicht losgehen.
+			#
+			# Bewusst NUR die Trennungskraft und mit gebremstem Tempo: Der Passant soll
+			# merklich Platz machen, aber nicht seine Pause verlassen oder von der Wegkachel
+			# rutschen. Kein Animationswechsel - er "tritt beiseite", er läuft nicht.
+			var idle_push = get_npc_separation_push(npc_data, Vector3.ZERO)
+			if idle_push.length() > 0.01:
+				node.position += idle_push.normalized() * NPC_IDLE_SIDESTEP_SPEED * delta
 			continue
 
 		# Während der Wegwerfgeste steht der Passant still - sonst wäre die Bewegung im
@@ -1671,22 +1715,95 @@ func update_walking_npcs(delta: float):
 				play_npc_animation(npc_data, "walk")
 			continue
 
-		var to_target = npc_data.route[npc_data.target] - node.position
+		# Zielpunkt der Route, verschoben um die eigene Spur (lane_offset) quer zum aktuellen
+		# Streckensegment (Start- zu Zielpunkt der Route, NICHT die Ist-Richtung des Passanten
+		# zum Ziel - die würde sich während der Bewegung zum verschobenen Ziel leicht mitdrehen).
+		# Ankunftsprüfung und Bewegung zielen konsequent auf denselben (verschobenen) Punkt,
+		# sonst könnte der Versatz größer als die Toleranz sein und der Passant sein Ziel nie
+		# erreichen - siehe Warnung bei NPC_LANE_OFFSET_MIN/MAX.
+		var segment_start = npc_data.route[npc_data.target - npc_data.direction]
+		var segment_dir = npc_data.route[npc_data.target] - segment_start
+		segment_dir.y = 0
+		var lane_vector = Vector3.ZERO
+		if segment_dir.length() > 0.01:
+			var lane_side = Vector3(-segment_dir.z, 0.0, segment_dir.x).normalized()
+			lane_vector = lane_side * npc_data.lane_offset
+		var effective_target = npc_data.route[npc_data.target] + lane_vector
+
+		var to_target = effective_target - node.position
 		to_target.y = 0
 
-		if to_target.length() < 0.6:
-			# Am Ende der Route angekommen - umdrehen statt (wie bei einem Kreis) zum Start
-			# zu springen, denn diese Wege sind offene Strecken, keine Schleifen.
+		if to_target.length() < NPC_ARRIVAL_TOLERANCE:
+			# Am Ende der Route angekommen. Docken dort andere Routen an (build_route_connections()),
+			# wechselt der Passant zufällig auf eine davon, statt (wie bisher) einfach umzudrehen -
+			# Nutzer-Entscheidung 2026-09-22: "zufällig eine andere Route wählen, die dort anschließt,
+			# statt umzudrehen". Ohne Anschlussroute (z.B. am Rondell, wo die Speichen enden, ohne
+			# Teil einer eigenen Route zu sein) bleibt das alte Umdrehen der einzige Ausweg - diese
+			# Wege sind offene Strecken, keine Schleifen.
 			if npc_data.target == npc_data.route.size() - 1 or npc_data.target == 0:
-				npc_data.direction = -1 if npc_data.target == npc_data.route.size() - 1 else 1
-				npc_data.target += npc_data.direction
-				npc_data.state = "paused"
-				npc_data.pause_timer = randf_range(3.0, 8.0)
-				play_npc_animation(npc_data, "idle")
+				var arrived_end = "end" if npc_data.target == npc_data.route.size() - 1 else "start"
+				var options = route_connections[npc_data.route_index][arrived_end]
+				if options.size() > 0:
+					var choice = options[randi() % options.size()]
+					npc_data.route_index = choice.route
+					npc_data.route = walking_routes[choice.route]
+					if choice.end == "start":
+						npc_data.direction = 1
+						npc_data.target = min(1, npc_data.route.size() - 1)
+					else:
+						npc_data.direction = -1
+						npc_data.target = max(npc_data.route.size() - 2, 0)
+				else:
+					npc_data.direction = -1 if npc_data.target == npc_data.route.size() - 1 else 1
+					npc_data.target += npc_data.direction
+				# Nicht mehr jedes Mal stehen bleiben, und wenn, dann unterschiedlich lang
+				# (Playtest-Befund 2026-09-22: "die müssen auch nicht immer stehenbleiben,
+				# oder unterschiedlich lang auch gerne"). Vorher pausierte JEDER Passant an
+				# JEDEM Streckenende 3-8 s - bei 17 Passanten auf festen Strecken ergab das
+				# ein gleichförmiges Muster, das man als Muster erkennt.
+				#
+				# Zwei Stufen statt einer breiten Spanne: Eine einzelne randf_range(1, 14)
+				# würde mittlere Werte häufen und wäre damit wieder gleichförmig, nur mit
+				# anderem Mittelwert. Kurz stehen ist der Normalfall ("kurz umsehen"), lange
+				# Pausen sind die Ausnahme ("da steht jemand und macht etwas").
+				if randf() < NPC_PAUSE_CHANCE:
+					npc_data.state = "paused"
+					if randf() < NPC_PAUSE_LONG_CHANCE:
+						npc_data.pause_timer = randf_range(6.0, 14.0)
+					else:
+						npc_data.pause_timer = randf_range(1.0, 4.0)
+					play_npc_animation(npc_data, "idle")
 				continue
 			npc_data.target += npc_data.direction
 		else:
 			var direction = to_target.normalized()
+			# Passanten liefen bisher wie die Tiere (siehe "Tiere laufen durch Bäume", CLAUDE.md)
+			# ungebremst durch Gebäude UND durch einander hindurch, weil ihre Bewegung genauso rein
+			# über position += läuft, ohne dass sie selbst irgendetwas davon spüren. Zwei Kräfte
+			# dagegen: dieselbe Gebäude-Ausweichkraft wie bei den Begleittieren, und eine
+			# Trennungskraft untereinander nach Vorbild der Reh-Herde (update_shy_pet()).
+			#
+			# allowed_pos ist hier das eigene Wegziel, nicht die Spielerposition (Begleittiere
+			# übergeben dort den Spieler, siehe update_pet_follow()). Der Gedanke ist derselbe:
+			# Wohin ein Passant laufen SOLL, darf die Ausweichkraft ihn nicht hindern.
+			#
+			# Playtest-Befund 2026-09-22 ("Der Typ mit dem Bart hängt dennoch vor dem Shop"):
+			# Ohne diese Klemmung war das eine geometrische Unmöglichkeit. Der Shop steht mit
+			# Sperrradius 6,0 in occupied_positions, die erste Route endet aber bei
+			# shop_position + SHOP_ROUNDABOUT_RADIUS, also 4,5 m vom Mittelpunkt - 1,5 m INNERHALB
+			# des Sperrkreises. Die Wegkraft zog hinein, die Gebäudekraft drückte heraus, der
+			# Passant stand bei ~5,5 m fest. Dasselbe droht bei jedem Haus, dessen Wegziel
+			# innerhalb seines Sperrkreises liegt.
+			#
+			# Der Kern des Problems ist, dass occupied.radius ein PLATZIERUNGS-Sperrradius ist
+			# ("hier darf keine Deko stehen") und kein Bauwerksmaß - für "hier darf niemand
+			# hinlaufen" ist er zu groß. Solange das so bleibt, ist die Klemmung die Lösung:
+			# Sie senkt den Radius genau dort, wo jemand hin darf, und lässt ihn sonst voll.
+			# Durch den Shop läuft ein Passant deshalb weiterhin nicht.
+			var push = get_building_avoidance_push(node.position, effective_target) + get_npc_separation_push(npc_data, direction)
+			var combined = direction + push
+			if combined.length() > 0.01:
+				direction = combined.normalized()
 			node.position += direction * npc_data.speed * delta
 			# Charaktermodelle schauen entlang +Z
 			face_direction(node, direction, delta)
@@ -2026,14 +2143,21 @@ func get_tree_avoidance_push(position: Vector3) -> Vector3:
 ## hier ein Baum stehen", nicht "darf hier jemand langlaufen" - die Trennung der beiden steht
 ## bei mark_occupied(). Einträge mit block_radius 0.0 (Hügel, begehbar) fallen ganz heraus.
 ##
-## allowed_pos (reviewer-Befund 2026-09-20, "schwer"): Auch block_radius ist bei Gebäuden noch
-## der pauschale 6-m-Kreis und kein gemessenes Bauwerksmaß. Ohne Korrektur drückt die Kraft ein
+## allowed_pos (reviewer-Befund 2026-09-20, "schwer"): block_radius ist bei Gebäuden noch
+## derselbe grobe Pauschalwert wie der Platzierungsradius (ein kleines Haus bekommt denselben
+## 6-m-Kreis wie ein großes), KEIN gemessenes Bauwerksmaß. Ohne Korrektur drückt die Kraft ein
 ## gerufenes Begleittier aus genau den Bereichen heraus, in denen sich der Spieler selbst
 ## aufhält - dem Hof beim Rufen, dem Shop-Rondell. Deshalb wird der wirksame Sperrradius je
 ## Punkt nie größer gesetzt als der Abstand, den der Spieler selbst GERADE zu diesem Punkt hat:
 ## Wo der Spieler stehen darf, darf auch sein Begleittier hin. Steht der Spieler weiter weg als
 ## block_radius, ändert sich nichts am bisherigen Verhalten.
-func get_building_avoidance_push(position: Vector3, allowed_pos: Vector3) -> Vector3:
+##
+## allowed_pos ist deshalb bewusst OPTIONAL (Standard: ungeklemmt). Die Regel "wo der Spieler
+## stehen darf, darf auch sein Tier hin" gilt nur für Begleittiere - die sind extra dafür da,
+## dem Spieler nahe zu sein. Für Passanten (update_walking_npcs()) ist sie falsch: Ein Passant
+## soll nicht durch den Shop laufen dürfen, nur weil der Spieler dort gerade einkauft. Wird
+## allowed_pos weggelassen, bleibt der volle block_radius wirksam.
+func get_building_avoidance_push(position: Vector3, allowed_pos = null) -> Vector3:
 	var push = Vector3.ZERO
 	for occupied in occupied_positions:
 		if occupied.block_radius <= 0.0:
@@ -2041,12 +2165,79 @@ func get_building_avoidance_push(position: Vector3, allowed_pos: Vector3) -> Vec
 		var to_pos = position - occupied.pos
 		to_pos.y = 0
 		var dist = to_pos.length()
-		var allowed_to_pos = allowed_pos - occupied.pos
-		allowed_to_pos.y = 0
-		var margin = min(occupied.block_radius, allowed_to_pos.length())
+		var margin = occupied.block_radius
+		if allowed_pos != null:
+			var allowed_to_pos = allowed_pos - occupied.pos
+			allowed_to_pos.y = 0
+			margin = min(margin, allowed_to_pos.length())
 		if dist < margin and dist > 0.01:
 			push += to_pos.normalized() * (margin - dist) * 2.0
 	return push
+
+## Trennungskraft zwischen Passanten - Vorbild ist die Herdenkohäsion/-Trennung der Rehe
+## (update_shy_pet()). Ohne sie liefen zwei Passanten, die sich auf derselben Route
+## entgegenkommen (Pendelverkehr!), buchstäblich durcheinander hindurch: Sie spüren einander
+## so wenig wie sie Gebäude spüren, siehe get_building_avoidance_push() oben.
+##
+## Radius 1.0 m (Gefühlswert, Vorschlag): klar über der eigentlichen Kontaktdistanz zweier
+## Kapseln (2 x 0.35 m Radius, siehe add_capsule_collision() in spawn_walking_npc() - macht
+## 0.7 m), damit sie sich schon ausweichen, bevor sich die Modelle sichtbar berühren, aber
+## klar unter der Wegbreite (PATH_TILE_SIZE 3.0 m), damit sie dafür nicht von der sichtbaren
+## Wegkachel rutschen. Stärke 1.5 ist ebenfalls ein Gefühlswert: genug, dass das Ausweichen im
+## Vorbeigehen sichtbar wird, ohne die eigentliche Laufrichtung zu dominieren.
+const NPC_SEPARATION_RADIUS = 1.0
+const NPC_SEPARATION_STRENGTH = 1.5
+
+## Playtest 2026-09-22: "wenn jemand vor denen ist, dann buggen die so rum und können nicht
+## weiter" - Kopf-an-Kopf-Deadlock. Die radiale Trennung oben schiebt exakt entgegen der
+## eigenen Laufrichtung, sobald zwei Passanten sich frontal nähern: A drückt B zurück, B
+## drückt A zurück, die Zielkraft drückt beide sofort wieder vor - Zappeln auf der Stelle statt
+## Bewegung. "Ungefähr voraus" wird über das Skalarprodukt der Richtung zum anderen Passanten
+## gegen die eigene Laufrichtung geprüft, nicht nur über den Abstand. Schwelle 0.3 ≈ Kegel von
+## ±72° um die eigene Laufrichtung - breit genug für echte Kollisionskurse (auch leicht
+## schräge), lässt echte Seitenbegegnungen und Begegnungen von hinten in der radialen Logik:
+## dort gibt es keinen Deadlock, niemand wird gegen die eigene Laufrichtung gedrückt.
+const NPC_HEAD_ON_DOT_THRESHOLD = 0.3
+# Tempo, mit dem ein PAUSIERENDER Passant beiseitetritt, wenn ihm jemand zu nahe kommt.
+# Bewusst weit unter dem Gehtempo (SPEED = 6.0): Es soll nach Platzmachen aussehen, nicht
+# danach, dass er seine Pause abbricht und losgeht. Größer gewählt wäre es ein Weglaufen,
+# kleiner würde die Überlappung nicht sichtbar aufgelöst.
+const NPC_IDLE_SIDESTEP_SPEED = 0.7
+# Wie oft ein Passant am Streckenende überhaupt stehen bleibt. Vorher pausierte jeder an
+# jedem Ende, das ergab ein erkennbares Muster. Knapp über der Hälfte heißt: Pausen bleiben
+# der Normalfall, aber nicht die Regel.
+const NPC_PAUSE_CHANCE = 0.55
+# Anteil der Pausen, die lang ausfallen (6-14 s statt 1-4 s). Bewusst die Ausnahme - eine
+# lange Pause liest sich als "da steht jemand und macht etwas", viele lange Pausen lesen
+# sich als stehengebliebene Figuren.
+const NPC_PAUSE_LONG_CHANCE = 0.25
+
+func get_npc_separation_push(npc_data, direction: Vector3) -> Vector3:
+	var push = Vector3.ZERO
+	var node = npc_data.node
+	for other in walking_npcs:
+		if other == npc_data or not is_instance_valid(other.node):
+			continue
+		var to_other = node.position - other.node.position
+		to_other.y = 0
+		var dist = to_other.length()
+		if dist < NPC_SEPARATION_RADIUS and dist > 0.01:
+			var away = to_other.normalized()
+			var strength = (NPC_SEPARATION_RADIUS - dist) * NPC_SEPARATION_STRENGTH
+			# away zeigt von "other" zu "self". Liegt der andere ungefähr in meiner
+			# Laufrichtung, zeigt away ungefähr ENTGEGEN meiner Laufrichtung (negatives
+			# Skalarprodukt) - genau der Deadlock-Fall. Dann seitlich ausweichen statt
+			# zurückweichen: Senkrechte zur eigenen Laufrichtung, nach demselben Muster wie
+			# update_pet_follow()s Sackgassen-Ausweg (dort: Senkrechte zur Ausweichkraft).
+			# Immer dieselbe Seite (Rechtsverkehr) statt pro Frame neu gewürfelt, sonst
+			# zittert die Wahl statt sauber vorbeizugehen.
+			if direction.length() > 0.01 and away.dot(direction) < -NPC_HEAD_ON_DOT_THRESHOLD:
+				var tangent = Vector3(-direction.z, 0.0, direction.x).normalized()
+				push += tangent * strength
+			else:
+				push += away * strength
+	return push
+
 ## Liefert Position und Distanz der nächstgelegenen "Bedrohung" (Spieler oder ein Passant) -
 ## Rehe/Hasen sollen nicht nur vor dem Spieler wegrennen, sondern auch vor NPCs auf den Wegen.
 func find_nearest_threat(from_pos: Vector3) -> Dictionary:
@@ -2741,6 +2932,40 @@ func setup_paths():
 	# zusätzlicher Wegpunkt hier lag frühernah genug an einem Dorf-Haus, um ihm in die Quere
 	# zu kommen)
 	walking_routes.append(add_organic_path(dorf_spine[0], hof_spine[0], 3))
+
+	build_route_connections()
+
+## Toleranz für build_route_connections(): geteilte Wegpunkte wie hof_spine[0] sind oben
+## buchstäblich derselbe Vector3 (an zwei/drei Routen als from_pos/to_pos übergeben), ein
+## exakter Vergleich würde also reichen. Etwas Spielraum schadet trotzdem nicht und fängt ab,
+## falls Wegpunkte sich mal nur noch annähern statt identisch zu sein.
+const ROUTE_CONNECTION_TOLERANCE = 0.5
+
+## Ermittelt für jedes Streckenende, welche andere(n) Route(n) dort andocken - Grundlage für
+## den Routenwechsel in update_walking_npcs() (Nutzer-Entscheidung 2026-09-22: Passanten sollen
+## am Streckenende zufällig auf eine anschließende Route wechseln statt stur umzudrehen). Einmal
+## nach dem Aufbau aller walking_routes berechnet, danach über die Laufzeit unverändert - die
+## Wege selbst ändern sich nie.
+func build_route_connections():
+	route_connections.clear()
+	for i in range(walking_routes.size()):
+		route_connections.append({"start": [], "end": []})
+	for i in range(walking_routes.size()):
+		var route_a = walking_routes[i]
+		if route_a.size() < 2:
+			continue
+		var ends_a = {"start": route_a[0], "end": route_a[route_a.size() - 1]}
+		for end_a in ends_a:
+			for j in range(walking_routes.size()):
+				if j == i:
+					continue
+				var route_b = walking_routes[j]
+				if route_b.size() < 2:
+					continue
+				var ends_b = {"start": route_b[0], "end": route_b[route_b.size() - 1]}
+				for end_b in ends_b:
+					if ends_a[end_a].distance_to(ends_b[end_b]) < ROUTE_CONNECTION_TOLERANCE:
+						route_connections[i][end_a].append({"route": j, "end": end_b})
 
 ## Kleiner Rundweg um den Marktstand, an den die Speichen andocken - wie ein Kreisverkehr.
 func build_shop_roundabout():
