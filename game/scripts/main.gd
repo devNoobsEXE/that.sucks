@@ -185,7 +185,26 @@ const PATH_TILE_THICKNESS = 0.10
 const PATH_SURFACE_HEIGHT = 0.03
 const PATH_CLEARANCE = 5.0
 
-const PICKUP_RADIUS_BASE = 1.3
+## Entscheidung 2026-09-20: Sammeln ist nicht mehr automatisch beim Vorbeilaufen, sondern
+## bewusstes Aufheben mit F (siehe find_nearby_litter()/handle_interaction()). Dieselbe
+## Kugel (pickup_shape auf der PickupArea des Spielers) bleibt der Ansatzpunkt für die
+## Reichweite - sie hieß vorher "Sammelradius", jetzt ist sie die "Aufheb-Reichweite".
+## Der Nutzer wollte sie großzügiger als vorher, weil man ja jetzt zusätzlich noch hinschauen
+## und F drücken muss - die Enge von 1.3 war fürs bloße Durchlaufen gedacht. 2.0 ist ein
+## Vorschlag (ca. +54%), keine gemessene Größe - zur Bestätigung an den Nutzer gemeldet.
+const PICKUP_RADIUS_BASE = 2.0
+## Blickkegel-Test fürs manuelle Aufheben: Ohne ihn könnte man Müll aus dem Augenwinkel
+## mitnehmen, während man in eine ganz andere Richtung schaut - genau das sollte die
+## Umstellung von automatisch auf manuell verhindern (siehe docs/TASKS.md, Entscheidung
+## vom Nutzer 2026-09-20: "Muss mal gucken, dass man die auch wirklich anschauen muss").
+## Reviewer-Befund 2026-09-20 (schwer): Ursprünglich als voller 3D-Winkel ab der Kamera
+## gedacht, dabei aber in Ego- und V-Sicht komplett unterschiedlich streng (siehe
+## find_nearby_litter() für die Herleitung und den Fix - jetzt reine Gier-Drehung des
+## Spielers, auf die Waagerechte projiziert). 40° Halbwinkel (80° Kegel) sind der neu bewertete
+## Vorschlag dafür: großzügiger als die ursprünglichen 35°, weil ohne Kopf-Neigung schon das
+## bloße Hindrehen zur Kippe reichen soll. Gefühlswert, nicht gemessen - Vorschlag, keine
+## Festlegung.
+const PICKUP_LOOK_ANGLE_MAX_DEG = 40.0
 const SHOP_INTERACT_RANGE = 7.0
 const MAGNET_RANGE = 9.0
 const MAGNET_PULL_SPEED = 7.0
@@ -258,10 +277,14 @@ const RESOLUTIONS = [
 ]
 
 var shop_items = [
+	# Reviewer-Hinweis 2026-09-20: 2.0/3.5 sind Kugelradien um die Spielerkapsel (ungefähr
+	# Brusthöhe), keine Bodenreichweiten - am Boden entspricht das real ca. 1,895 -> 3,441 m.
+	# Der Köcher ist durch die neue Basis (1.3 -> 2.0) rechnerisch schwächer geworden
+	# (+82% statt vorher +169%). Balance-Hinweis, nicht eigenmächtig nachjustiert.
 	{
 		"id": "quiver",
 		"name": "Köcher",
-		"desc": "Sammel-Reichweite 1.3 → 3.5",
+		"desc": "Aufheb-Reichweite 2.0 → 3.5",
 		"cost": 20,
 		"bought": false,
 	},
@@ -272,10 +295,17 @@ var shop_items = [
 		"cost": 45,
 		"bought": false,
 	},
+	# Reviewer-Befund 2026-09-20: Ohne Ballon zog der Magnet Müll bis auf 0,1 m an die
+	# Kapselmitte heran und ließ ihn dort liegen (kein Automatismus mehr, der ihn aufnimmt,
+	# und der Blickwinkel zu einem Haufen auf Brusthöhe liegt 83-86° unter der Achse - manuell
+	# nicht mehr erreichbar). Der Haufen wuchs bis MAX_CIGARETTES, ab dem Passanten nichts
+	# mehr werfen. Deshalb wirkt der Magnet jetzt nur noch zusammen mit dem Ballon (siehe
+	# apply_magnet_pull()) - Vorschlag, keine Festlegung. Was der Magnet ohne Ballon einmal
+	# tun soll, ist offen und steht beim Nutzer auf der Entscheidungsliste.
 	{
 		"id": "magnet",
 		"name": "Magnet",
-		"desc": "Zieht Stummel aus der Ferne an",
+		"desc": "Zieht Müll heran (nur mit Ladungsballon)",
 		"cost": 90,
 		"bought": false,
 	},
@@ -284,6 +314,23 @@ var shop_items = [
 		"name": "Greifzange",
 		"desc": "Jeder Stummel zählt doppelt",
 		"cost": 160,
+		"bought": false,
+	},
+	# Der alte Automatismus (Einsammeln beim bloßen Vorbeilaufen, ohne F) kommt als teuerstes
+	# Upgrade zurück - Idee aus dem Brainstorming war ein "Ballon mit statischer Ladung".
+	# ACHTUNG: Sowohl Preis als auch Listenplatz sind ein Vorschlag, keine Festlegung des
+	# Nutzers (siehe Bericht). Der Platz am Ende ist aber nicht nur Geschmackssache: gekaufte
+	# Upgrades landen in save_game() als reines Bool-Array nach INDEX (shop_items_bought,
+	# siehe apply_loaded_upgrades()) - ein Item mittendrin einzufügen hätte alte Spielstände
+	# falsch zugeordnet. Anhängen ist die einzige Position, die alte Spielstände nicht verschiebt.
+	{
+		"id": "balloon",
+		"name": "Ladungsballon",
+		# Kurz gehalten wie die anderen desc-Texte - die Zeile läuft in einer schmalen,
+		# fix breiten Spalte im Shop-Panel (siehe build_shop_panel()), eine lange Erklärung
+		# würde dort über den Rand hinauslaufen statt umzubrechen.
+		"desc": "Sammelt Müll automatisch beim Gehen ein",
+		"cost": 300,
 		"bought": false,
 	},
 ]
@@ -361,9 +408,18 @@ func handle_escape_key():
 	elif not start_menu_open:
 		open_settings()
 
-## F hat je nach Situation eine andere Bedeutung, in dieser Reihenfolge:
-## Shop-Menü offen -> schließen. Tier folgt schon -> loslassen. Nah am Shop -> öffnen.
-## Tier in Ruf-Reichweite -> rufen. Sonst passiert nichts.
+## F hat je nach Situation eine andere Bedeutung. Für den TASTENDRUCK gilt eine feste
+## Rangfolge (Vorschlag, siehe Bericht): Shop-Menü offen -> schließen. Sonst: Müll aufheben
+## (häufigste Aktion) -> Tier loslassen -> Shop öffnen -> Tier rufen. Die letzten drei bleiben
+## untereinander exklusiv wie bisher, das war nicht Teil eines Befunds.
+##
+## Reviewer-Befund 4 (schwer): Die erste Fassung endete im Müll-Zweig mit einem harten
+## `return`, bevor Tier/Shop überhaupt geprüft wurden. Lag ständig Müll in Reichweite+Blick
+## (z.B. weil der Magnet ohne Ballon unaufhörlich welchen heranzog, siehe apply_magnet_pull()),
+## verschwand die Aufforderung fürs Tier-Loslassen komplett aus dem HUD, und man konnte sein
+## Tier nicht mehr loslassen, ohne zu erfahren, warum. Jetzt gilt die Rangfolge nur noch dafür,
+## WAS F tatsächlich auslöst - die ANZEIGE stapelt alle zutreffenden Aufforderungen als
+## eigene Zeile, auch wenn F gerade etwas anderes täte.
 func handle_interaction():
 	if player == null or settings_open or start_menu_open:
 		return
@@ -377,30 +433,44 @@ func handle_interaction():
 			close_shop()
 		return
 
+	var nearby_litter = find_nearby_litter()
+	var near_shop = player.global_position.distance_to(shop_position) <= SHOP_INTERACT_RANGE
+	var nearby_pet = find_nearby_pet() if followed_pet == null else null
+
+	# Reviewer-Nachprüfung Punkt 3: Steht Müll UND eine der selteneren Aktionen zugleich zur
+	# Wahl, gewinnt beim Tastendruck immer der Müll (Rangfolge oben) - ohne diesen Zusatz würde
+	# die zweite Zeile "F drücken zum ..." etwas versprechen, das die Taste gerade nicht tut.
+	# Ein Text-Zusatz statt optischer Abschwächung (kleiner/blasser), weil ein einzelnes Label
+	# nicht zwei Stile in einer Zeile mischen kann, ohne auf RichTextLabel umzusteigen.
+	var secondary_suffix = " (zuerst Müll aufheben)" if nearby_litter != null else ""
+
+	var prompt_lines = []
+	if nearby_litter != null:
+		prompt_lines.append("🗑️ F drücken zum Aufheben")
 	if followed_pet != null:
-		ui_shop_prompt.visible = true
-		ui_shop_prompt.text = "🐾 F drücken, um %s loszulassen" % followed_pet.name
-		if f_just_pressed:
-			release_pet()
+		prompt_lines.append("🐾 F drücken, um %s loszulassen%s" % [followed_pet.name, secondary_suffix])
+	elif near_shop:
+		prompt_lines.append("🏪 F drücken zum Einkaufen%s" % secondary_suffix)
+	elif nearby_pet != null:
+		prompt_lines.append("🐾 F drücken, um %s zu rufen%s" % [nearby_pet.name, secondary_suffix])
+
+	if prompt_lines.is_empty():
+		ui_shop_prompt.visible = false
+		return
+	ui_shop_prompt.visible = true
+	ui_shop_prompt.text = "\n".join(prompt_lines)
+
+	if not f_just_pressed:
 		return
 
-	var dist = player.global_position.distance_to(shop_position)
-	if dist <= SHOP_INTERACT_RANGE:
-		ui_shop_prompt.visible = true
-		ui_shop_prompt.text = "🏪 F drücken zum Einkaufen"
-		if f_just_pressed:
-			open_shop()
-		return
-
-	var nearby_pet = find_nearby_pet()
-	if nearby_pet != null:
-		ui_shop_prompt.visible = true
-		ui_shop_prompt.text = "🐾 F drücken, um %s zu rufen" % nearby_pet.name
-		if f_just_pressed:
-			follow_pet(nearby_pet)
-		return
-
-	ui_shop_prompt.visible = false
+	if nearby_litter != null:
+		nearby_litter.collect()
+	elif followed_pet != null:
+		release_pet()
+	elif near_shop:
+		open_shop()
+	elif nearby_pet != null:
+		follow_pet(nearby_pet)
 
 func open_shop():
 	shop_open = true
@@ -475,6 +545,32 @@ func apply_upgrade(item_id: String):
 			pass  # wird in _process ausgewertet
 		"gloves":
 			value_per_cigarette = 2
+		"balloon":
+			# Der eigentliche Automatismus steckt in cigarette.gd (_on_area_entered prüft
+			# auto_collect_enabled). Schon liegender Müll bekommt das Flag hier sofort
+			# nachgereicht, sonst müsste man erst abwarten, bis neuer Müll nachkommt - neu
+			# gespawnter Müll liest has_upgrade("balloon") ohnehin direkt in
+			# spawn_single_cigarette().
+			for node in get_tree().get_nodes_in_group("cigarette"):
+				if is_instance_valid(node):
+					node.auto_collect_enabled = true
+			# Reviewer-Befund 7: area_entered feuert nur beim EINTRETEN in die PickupArea.
+			# Müll, der beim Kauf schon drin liegt (typischerweise vom Magnet dorthin
+			# gezogen), hätte das Flag zwar bekommen, aber nie erneut "eintreten" können und
+			# wäre für immer dort liegen geblieben. Deshalb wird bereits überlappender Müll
+			# hier einmalig direkt eingesammelt statt auf das nächste Area-Signal zu warten.
+			# Reviewer-Nachprüfung: pickup_shape existiert erst nach setup_player() (siehe
+			# CLAUDE.md, "Upgrades aus dem Spielstand wirken nicht") - mit diesem Zweig hängt
+			# jetzt ein ZWEITES Upgrade (neben dem Köcher) an dieser Reihenfolge. In der
+			# regulären Aufrufkette (apply_loaded_upgrades() nach setup_player(), buy_item()
+			# nur bei existierendem Spieler) ist das immer erfüllt, die Absicherung hier ist
+			# trotzdem billig und verhindert einen stillen Crash, falls das je nicht mehr gilt.
+			if pickup_shape == null:
+				return
+			var pickup_area = pickup_shape.get_parent()
+			for area in pickup_area.get_overlapping_areas():
+				if area.is_in_group("cigarette"):
+					area.collect()
 
 func has_upgrade(item_id: String) -> bool:
 	for item in shop_items:
@@ -482,8 +578,17 @@ func has_upgrade(item_id: String) -> bool:
 			return item.bought
 	return false
 
+## Reviewer-Befund 2026-09-20 (schwer): Ohne diese Kopplung zog der Magnet Müll bis auf 0,1 m
+## an die Kapselmitte heran und ließ ihn dort liegen - ohne den Ballon sammelt niemand ihn dort
+## automatisch ein, und manuell ist ein Haufen auf Brusthöhe kaum noch erreichbar (Blickwinkel
+## 83-86° unter der Kamera-Achse). Der Haufen wuchs bis MAX_CIGARETTES, ab dem die Passanten
+## nichts mehr werfen - die ganze Wegwerf-Inszenierung stirbt. Der Magnet wirkt deshalb jetzt
+## nur noch zusammen mit dem Ballon: er zieht zusammen, die Automatik sammelt ein - das war
+## vermutlich ohnehin die ursprüngliche Idee. VORSCHLAG, keine Festlegung: was der Magnet ohne
+## Ballon tun soll (falls überhaupt etwas), ist eine Spielentscheidung und steht beim Nutzer
+## auf der Entscheidungsliste.
 func apply_magnet_pull(delta: float):
-	if not has_upgrade("magnet") or player == null:
+	if not has_upgrade("magnet") or not has_upgrade("balloon") or player == null:
 		return
 	for node in get_tree().get_nodes_in_group("cigarette"):
 		if not is_instance_valid(node):
@@ -726,6 +831,13 @@ func reset_progress():
 	cigarette_collected = 0
 	current_level = 0
 	value_per_cigarette = 1
+	# Reviewer-Hinweis: item.bought muss VOR dem Neuauslegen unten (spawn_initial_cigarettes())
+	# zurückgesetzt sein. auto_collect_enabled (Ladungsballon-Upgrade) braucht dadurch KEINEN
+	# eigenen Reset hier - jeder frisch gespawnte Müll liest has_upgrade("balloon") in
+	# spawn_single_cigarette() direkt neu aus, und der ist zu diesem Zeitpunkt schon false. Der
+	# gesamte alte Müll wird ohnehin weiter unten gelöscht, es bleibt also nichts mit einem noch
+	# gesetzten Flag übrig. Wer diese Funktion mal so "optimiert", dass liegender Müll bei
+	# "Neues Spiel" erhalten bleibt, reißt genau diese Reihenfolge-Abhängigkeit auf.
 	for item in shop_items:
 		item.bought = false
 	if pickup_shape != null:
@@ -822,7 +934,10 @@ func setup_ui():
 	ui_shop_prompt.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	ui_shop_prompt.offset_left = -300
 	ui_shop_prompt.offset_right = 300
-	ui_shop_prompt.offset_top = -110
+	# Reviewer-Nachprüfung: War für eine Zeile bemessen (40px), handle_interaction() zeigt seit
+	# der Aufheben-Umstellung aber bis zu zwei gestapelte Zeilen gleichzeitig (Müll + Shop/Tier).
+	# Zwei Zeilen bei Schriftgröße 22 brauchen ca. 56-60px - der Kasten ist jetzt entsprechend höher.
+	ui_shop_prompt.offset_top = -130
 	ui_shop_prompt.offset_bottom = -70
 	ui_shop_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	ui_shop_prompt.visible = false
@@ -1015,7 +1130,7 @@ const CONTROL_BINDINGS = [
 	["Sprinten", "Shift halten"],
 	["Ducken", "Strg halten"],
 	["Ansicht wechseln", "V"],
-	["Interagieren (Shop, Tier rufen)", "F"],
+	["Aufheben, Shop, Tier rufen", "F"],
 	["Menü / zurück", "ESC"],
 	["Debug-Infos", "F3"],
 ]
@@ -1732,6 +1847,66 @@ func spawn_pet(spawn_pos: Vector3, model_index: int, pet_name: String, behavior:
 		# Frame um PET_FOLLOW_DISTANCE herum neu entscheidet.
 		"catching_up": false,
 	})
+
+## Manuelles Aufheben (Entscheidung 2026-09-20, siehe PICKUP_RADIUS_BASE/-ANGLE oben): nur
+## Müll, der sowohl in Reichweite liegt ALS AUCH im Blickkegel liegt, lässt sich mit F aufheben.
+##
+## Reviewer-Befund 2026-09-20 (schwer): Die erste Fassung maß den Winkel ab der KAMERA in
+## voller 3D - das verhielt sich in Ego- und V-Sicht völlig unterschiedlich. In Ego liegt sogar
+## der äußerste Müll am Rand der Reichweite so weit unter der waagerechten Blickachse, dass er
+## außerhalb jedes vernünftigen Kegels lag (nachgerechnet: 38° bei geradem Blick, nötig wären
+## Neigungen bis ~50° kurz vor den Füßen) - mit geradem Blick ließ sich nichts aufheben. In
+## V-Sicht dagegen sitzt die Kamera schräg hinter und über dem Charakter, wodurch derselbe
+## Kegel bei geradem Blick den kompletten Nahbereich um die Füße mit abdeckt - der Blicktest
+## war dort wirkungslos, praktisch wieder Automatik mit zusätzlichem Tastendruck.
+##
+## Fix: Blickrichtung ist die reine Gier-Drehung (Yaw) des SPIELERS, nicht die Kamera - die
+## Kamera dreht nur lokal (Pitch, siehe player.gd), der Spieler-Node selbst trägt die Gier-
+## Drehung, unabhängig von Kamerawinkel und Sichtmodus. Zusätzlich wird sowohl diese
+## Blickrichtung als auch die Richtung zum Müll auf die Waagerechte projiziert (y = 0) - der
+## Test fragt damit nur noch "dreht er sich zu der Kippe hin", nicht mehr "neigt er den Kopf
+## exakt genug nach unten". Das macht das Verhalten in Ego- und V-Sicht identisch. Direkt unter/
+## auf dem Spieler ist die waagerechte Richtung undefiniert (Nullvektor) - dort zählt "steht
+## man drauf" statt "schaut man hin", der Winkeltest entfällt in diesem Fall.
+##
+## Reviewer-Nachprüfung (Vorschlag angenommen): Die Nullvektor-Ausnahme lag zunächst bei 5 cm -
+## deutlich enger als die Spielerkapsel (Radius 0.32, siehe setup_player()). Dazwischen gäbe es
+## einen Ring, in dem man sichtbar auf dem Müll steht, ihn aber nur mit passender Drehung
+## aufheben könnte - das widerspricht "steht man drauf" oben. Die Ausnahme greift jetzt bis zum
+## Kapselradius, deckt also die ganze Standfläche ab, nicht nur ihre Mitte.
+##
+## PICKUP_LOOK_ANGLE_MAX_DEG war für den alten (zu strengen) 3D-Test kalibriert; mit dem neuen,
+## rein waagerechten Test schlage ich 40° vor (etwas großzügiger, weil ohne Kopf-Neigung schon
+## das bloße Drehen zur Kippe hin reicht) - Vorschlag, keine Festlegung.
+func find_nearby_litter():
+	if player == null or pickup_shape == null:
+		return null
+	var reach = pickup_shape.shape.radius
+	var max_angle = deg_to_rad(PICKUP_LOOK_ANGLE_MAX_DEG)
+	var forward = -player.global_transform.basis.z
+	forward.y = 0.0
+	forward = forward.normalized()
+	var closest = null
+	var closest_dist = reach
+	for node in get_tree().get_nodes_in_group("cigarette"):
+		if not is_instance_valid(node):
+			continue
+		# Reviewer-Befund 8: mitten im Wurf hängender Müll ist kein gültiges Ziel - dieselbe
+		# Bedingung, mit der auch apply_magnet_pull() fallenden Müll in Ruhe lässt.
+		if node.has_meta("falling"):
+			continue
+		var dist = player.global_position.distance_to(node.global_position)
+		if dist > closest_dist:
+			continue
+		var to_item_flat = node.global_position - player.global_position
+		to_item_flat.y = 0.0
+		# 0.32 = Kapselradius aus setup_player() - innerhalb der eigenen Standfläche zählt
+		# "steht man drauf", nicht die Drehung (siehe Funktionskommentar, Vorschlag angenommen).
+		if to_item_flat.length() >= 0.32 and forward.angle_to(to_item_flat) > max_angle:
+			continue
+		closest = node
+		closest_dist = dist
+	return closest
 
 ## Nur Hund und Katze (companion) lassen sich rufen - Reh, Hase, Schwein & Fuchs ignorieren F.
 func find_nearby_pet():
@@ -2902,6 +3077,9 @@ func spawn_single_cigarette(at_position = null) -> Area3D:
 	var cigarette = CIGARETTE_SCENE.instantiate()
 	var ground_pos = at_position if at_position != null else random_cigarette_position()
 	cigarette.value = litter_type.value
+	# Frisch ausgelegter Müll übernimmt den aktuellen Stand des Ladungsballon-Upgrades direkt -
+	# schon liegender Müll bekommt sein Flag stattdessen in apply_upgrade("balloon") nachgereicht.
+	cigarette.auto_collect_enabled = has_upgrade("balloon")
 
 	if litter_type.kind == "food":
 		build_food_litter_visual(cigarette, ground_pos, litter_type.model, litter_type.item_scale)
