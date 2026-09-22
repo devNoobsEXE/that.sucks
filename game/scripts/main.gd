@@ -211,7 +211,17 @@ const PICKUP_RADIUS_BASE = 2.0
 ## bloße Hindrehen zur Kippe reichen soll. Gefühlswert, nicht gemessen - Vorschlag, keine
 ## Festlegung.
 const PICKUP_LOOK_ANGLE_MAX_DEG = 40.0
-const SHOP_INTERACT_RANGE = 7.0
+# Abstand zur MITTE des Marktstands, ab dem "F drücken zum Einkaufen" gilt. Aus dem Playtest
+# mit dem Kumpel (2026-09-22): "Die Shop-Hitbox ist zu groß." Sie stand auf 7.0 - der Stand
+# selbst ist aber nur 2,6 m breit (building-structure.glb misst 1,0 Einheiten, mal SHOP_SCALE
+# 2.6), seine halbe Breite also 1,3 m. Mit 7.0 lag der komplette Rondell-Ring (Radius 4,5) im
+# Einkaufsbereich: Wer außen am Shop vorbeilief, bekam durchgehend die Aufforderung.
+# 3.0 = 1,3 m halbe Standbreite + 1,7 m davorstehen. Die Kollision des Stands hält den Spieler
+# ohnehin bei ~1,6 m von der Mitte ab (1,3 + Kapselradius 0,32), es bleibt also gut ein Meter
+# Spielraum - man muss zum Stand hingehen, aber nicht zielen.
+# Offen und bewusst nicht mitgeändert: Der Bereich ist ein KREIS, man kann also weiterhin von
+# hinten durch die Rückwand einkaufen. Das war nicht der gemeldete Befund.
+const SHOP_INTERACT_RANGE = 3.0
 const MAGNET_RANGE = 9.0
 const MAGNET_PULL_SPEED = 7.0
 
