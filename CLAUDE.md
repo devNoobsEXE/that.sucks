@@ -63,6 +63,16 @@ Diese Datei bleibt schlank. Inhalte stehen in `docs/` und werden hier **nicht** 
    eine Datei, neues System, oder etwas, das sich im Spiel spürbar anfühlt.
 2. **Ein Branch pro Aufgabe.** Kleine Commits. **Nie direkt auf `main`.**
    Merges gibt ausschließlich der Nutzer frei.
+   **Ist die Aufgabe durch und der Branch gemergt, wird er gelöscht** — lokal und auf
+   GitHub. Sonst sammeln sich Zeiger auf Commits, die längst in `main` stecken; am
+   2026-09-22 waren es vierzehn Branches, von denen elf tot waren. Vor dem Löschen prüfen,
+   dass der Branch wirklich nichts Eigenes mehr trägt:
+   ```bash
+   git rev-list --count main..<branch>    # muss 0 sein
+   git branch -d <branch>                 # kleines -d, nie -D ohne Prüfung
+   ```
+   `git branch -d` verweigert von sich aus, was noch nicht gemergt ist. Das ist ein
+   Sicherheitsnetz — wer es mit `-D` übergeht, muss vorher nachgesehen haben.
 3. **Nach jeder Aufgabe `docs/TASKS.md` aktualisieren und committen.**
 4. **Entscheidungen gehören in `docs/DECISIONS.md`** — mit Datum und dem *Warum*,
    nicht nur dem Was.
@@ -80,6 +90,30 @@ Diese Datei bleibt schlank. Inhalte stehen in `docs/` und werden hier **nicht** 
    Zu Beginn einer Session einmal nachsehen, welche Agenten es überhaupt gibt. Kann eine
    Session keine Agenten starten, ist das **zu sagen** statt still selbst zu machen —
    genau das ist am 2026-09-20 einen Arbeitstag lang passiert, ohne dass es auffiel.
+
+   **Wann der `reviewer` läuft, entscheidet der Nutzer** (seit 2026-09-22): „Bitte nur
+   prüfen, wenn ich das sage." Vor einem Merge soll er weiterhin draufgeschaut haben — aber
+   den Startschuss gibt der Nutzer, nicht der Hauptchat. Nach einer Umsetzung also
+   berichten und **fragen**, statt ihn loszuschicken.
+
+   **Agentenläufe sind teuer.** Ein `reviewer`-Durchgang kostet 115.000–200.000 Tokens,
+   weil die Agenten die Spiellogik nachbauen und mit 60 Hz durchsimulieren. Am 2026-09-22
+   liefen neun Durchgänge in einer Sitzung und der Nutzer lief mitten in der Arbeit in sein
+   Limit. Daraus: **höchstens zwei Agenten gleichzeitig**, vor einer Reihe von Läufen die
+   Größenordnung nennen, und **kleine klar umrissene Korrekturen** (ein Einzeiler, eine
+   Zahl, ein Kommentar) im Hauptchat selbst erledigen — dabei aber **sagen**, dass man es
+   selbst macht und warum.
+9. **Playtest-Rückmeldungen werden als datiertes Protokoll festgehalten**, nicht nur
+   abgearbeitet. Wer gespielt hat und was er gesehen hat, gehört nach `docs/TASKS.md` als
+   eigener Abschnitt — `## Aus dem Playtest mit <wem> (<Datum>)`. Je Befund: die beobachtete
+   Wirkung in den Worten des Spielers, die **im Code nachgesehene** Ursache, und was daraus
+   geworden ist.
+   **Warum das eine eigene Regel ist:** Beim Umgliedern der Liste am 2026-09-20 wurden die
+   Befunde aus dem Playtest mit dem Bruder thematisch einsortiert. Inhaltlich blieb alles
+   erhalten, aber ihre Herkunft verschwand — und damit die Information, dass sie jemand
+   wirklich gesehen hat, statt dass sie jemand vermutete. Der Nutzer hat das am 2026-09-22
+   bemerkt und zurückgefordert. Ein Protokoll ist **keine zweite Aufgabenliste**: Es nennt
+   je Befund, wo er inhaltlich steht, und wird nicht doppelt gepflegt.
 
 ## Konventionen
 
@@ -217,6 +251,20 @@ passen (aktuell 1920×1080).
 Das Spiel wird **vom Nutzer gespielt**, nicht vom Agenten. Der Agent schaut zu und wertet aus
 — Details im `playtest`-Agenten. Vor jeder Übergabe an den Nutzer läuft mindestens der
 Headless-Durchlauf von oben, damit niemand einen Build startet, der ohnehin crasht.
+
+
+**Zum Spielen gehört EIN Branch, auf dem alles zusammenliegt.** Der Nutzer startet das
+Spiel aus dem Hauptarbeitsbaum und sieht einem laufenden Godot nicht an, welcher Branch
+darin steckt. Am 2026-09-22 hat er deshalb dreimal hintereinander eine Änderung gesucht,
+die im ausgecheckten Branch gar nicht lag („Kamerahöhe passt nicht", „manuelles Aufheben
+sehe ich nicht", „die Bewegung der NPCs ist unverändert") — jedes Mal war es der falsche
+Branch, nicht der Code.
+
+Vorgehen: einen Wegwerf-Branch `test/<thema>` aus `main` bauen, die fertigen
+Feature-Branches hineinmergen, Headless-Lauf zur Sicherheit, und den Arbeitsbaum **darauf
+stehen lassen**. Dann genügt „neu starten". Der Branch ist ausdrücklich **nicht** zum
+Mergen da — die Einzelbranches bleiben maßgeblich, und laut Arbeitsregel 2 wird er
+hinterher gelöscht.
 
 Im Spiel selbst hilft **F3** (Debug-Overlay mit FPS, Position, internen Zählern) —
 die Position verrät sofort, ob der Spieler durch den Boden gefallen ist.
