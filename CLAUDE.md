@@ -38,6 +38,7 @@ that.sucks/
 ├── CLAUDE.md            ← diese Datei
 ├── docs/                ← Projektgedächtnis, siehe unten
 ├── .claude/agents/      ← umsetzer, reviewer, playtest, asset
+├── tools/               ← kleine Helfer, siehe unten
 ├── EXPORT/              ← fertige Builds (nicht versioniert)
 └── game/                ← das eigentliche Godot-Projekt
     ├── project.godot
@@ -52,7 +53,12 @@ that.sucks/
 Diese Datei bleibt schlank. Inhalte stehen in `docs/` und werden hier **nicht** wiederholt:
 
 - **[docs/GDD.md](docs/GDD.md)** — Game Design Document: was das Spiel sein will
-- **[docs/TASKS.md](docs/TASKS.md)** — Aufgaben mit Status. Einzige Quelle, es gibt keine zweite TODO-Liste
+- **[docs/TASKS.md](docs/TASKS.md)** — Aufgaben mit Status. Einzige Quelle, es gibt keine zweite TODO-Liste.
+  Zum Überfliegen gibt es eine Ansicht darauf: `bash tools/aufgaben-uebersicht.sh` baut
+  `docs/aufgaben.html` — Abschnitte zugeklappt, mit Zählern, Filter und Suche, jeder Eintrag
+  einzeln aufklappbar. **Nur eine Ansicht, keine zweite Liste**: Die Datei wird erzeugt, nie
+  von Hand bearbeitet, und ist deshalb nicht versioniert. Nach jeder Änderung an TASKS.md neu
+  bauen
 - **[docs/DECISIONS.md](docs/DECISIONS.md)** — getroffene Entscheidungen mit Datum und Begründung
 - **[docs/ASSETS.md](docs/ASSETS.md)** — je Asset: Quelle, Lizenz, Status
 - **[docs/EINGRIFFE.md](docs/EINGRIFFE.md)** — wann der Nutzer eingreifen musste und warum
