@@ -77,11 +77,29 @@ const PET_SCALES = [0.56, 0.32, 0.41, 0.21, 0.71, 0.50]
 # Die Modelle haben keine Skelette - sie werden über Node-Transforms animiert. Wer hier
 # nachmisst, muss deshalb die Transform-Kette mitrechnen, nicht nur mesh.get_aabb() lesen.
 const PET_Y_OFFSETS = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
-# Doppelte Rolle (Nutzer, 2026-09-20: "Die müssen ja nur in meiner Range sein"): Rufweite für
-# find_nearby_pet() (B drücken, seit dem Tasten-Umbau vom 2026-09-23 - vorher F) UND Radius,
-# in dem ein gerufenes Tier frei um den Spieler herumstreifen darf, statt stur
-# hinterherzulaufen - siehe update_pet_follow().
+# Radius, in dem ein GERUFENES Tier frei um den Spieler herumstreifen darf, statt stur
+# hinterherzulaufen (update_pet_follow()). Nutzer am 2026-09-20: "Die müssen ja nur in meiner
+# Range sein."
+#
+# Bis zum 2026-09-23 war das ZUGLEICH die Rufweite in find_nearby_pet() - ein Wert mit zwei
+# Bedeutungen, dasselbe Muster, das bei occupied_positions zweimal zugeschlagen hat. Wer nur
+# "die Rufweite ändern" wollte, verstellte damit unbemerkt das Umherstreifen, das der Nutzer
+# am 2026-09-22 ausdrücklich abgenommen hatte. Die Rufweite steht jetzt eigenständig direkt
+# darunter; dieser Wert bedeutet nur noch das Streifen.
+# PET_FOLLOW_RESUME_DISTANCE weiter unten hängt an DIESER Bedeutung, nicht an der Rufweite.
 const PET_FOLLOW_DISTANCE = 6.0
+# Rufweite: So nah muss man an Hund oder Katze heran, um sie mit B zu rufen. Nutzer am
+# 2026-09-23: "Man muss wirklich zu den beiden hingehen und dann auf B drücken. Das ist
+# vielleicht sogar jetzt noch ein bisschen zu weit - ich würde das so weit machen, ähnlich wie
+# beim Shop." Vorher 6.0, also das Dreifache.
+#
+# Warum 2.0 und nicht die 3.0 von SHOP_INTERACT_RANGE, obwohl der Shop das genannte Maß ist:
+# In dessen 3,0 m steckt der 2,6 m breite Marktstand mit drin, davor bleiben nur rund 1,7 m
+# freier Raum. Ein Hund ist keine Bude - bei 2.0 ist der Weg, den man tatsächlich zurücklegen
+# muss, derselbe. 3.0 hätten sich am Tier spürbar weiter angefühlt als am Shop.
+# Nebenbei ist es exakt PICKUP_RADIUS_BASE: "F an einer Kippe" und "B am Hund" fühlen sich
+# damit gleich an. Vorschlag, im Spiel zu beurteilen.
+const PET_CALL_RANGE = 2.0
 # Hysterese zu PET_FOLLOW_DISTANCE (reviewer-Befund 2026-09-20, "schwer"): Ohne einen
 # niedrigeren Rückkehr-Schwellwert kippte update_pet_follow() sofort wieder in den
 # Aufschließ-Zweig, sobald ein frisch gewähltes Wanderziel (bis zu wander_radius = 5.0 vom
@@ -488,6 +506,15 @@ func handle_interaction():
 	var nearby_litter = find_nearby_litter()
 	var near_shop = player.global_position.distance_to(shop_position) <= SHOP_INTERACT_RANGE
 	var nearby_pet = find_nearby_pet() if followed_pet == null else null
+	# Wegschicken verlangt seit dem 2026-09-23 ebenfalls Blickkontakt (Nutzer: "dass man da
+	# auch drauf gucken muss ... dass das halt ein bisschen intuitiver wird"), aber ausdrücklich
+	# KEINE Nähe: Ein folgendes Tier streift bis zu PET_FOLLOW_DISTANCE weit umher, mit einer
+	# Nähebedingung müsste man warten, bis es zufällig herankommt. Eine eigene Variable statt
+	# der Prüfung an zwei Stellen, damit Aufforderung und Tastendruck nie auseinanderlaufen.
+	var pet_to_release = null
+	if followed_pet != null and is_instance_valid(followed_pet.node) \
+			and player_is_looking_at(followed_pet.node.global_position):
+		pet_to_release = followed_pet
 
 	# Reviewer-Nachprüfung Punkt 3: Liegt Müll UND ist man am Shop, gewinnt beim Tastendruck
 	# immer der Müll (Rangfolge oben) - ohne diesen Zusatz würde die Shop-Zeile "F drücken
@@ -501,8 +528,8 @@ func handle_interaction():
 		prompt_lines.append("🗑️ F drücken zum Aufheben")
 	if near_shop:
 		prompt_lines.append("🏪 F drücken zum Einkaufen%s" % secondary_suffix)
-	if followed_pet != null:
-		prompt_lines.append("🐾 B drücken, um %s wegzuschicken" % followed_pet.name)
+	if pet_to_release != null:
+		prompt_lines.append("🐾 B drücken, um %s wegzuschicken" % pet_to_release.name)
 	elif nearby_pet != null:
 		prompt_lines.append("🐾 B drücken, um %s zu rufen" % nearby_pet.name)
 
@@ -519,7 +546,7 @@ func handle_interaction():
 			open_shop()
 
 	if b_just_pressed:
-		if followed_pet != null:
+		if pet_to_release != null:
 			release_pet()
 			play_sound(pet_release_sound)
 		elif nearby_pet != null:
@@ -2106,10 +2133,6 @@ func find_nearby_litter():
 	if player == null or pickup_shape == null:
 		return null
 	var reach = pickup_shape.shape.radius
-	var max_angle = deg_to_rad(PICKUP_LOOK_ANGLE_MAX_DEG)
-	var forward = -player.global_transform.basis.z
-	forward.y = 0.0
-	forward = forward.normalized()
 	var closest = null
 	var closest_dist = reach
 	for node in get_tree().get_nodes_in_group("cigarette"):
@@ -2122,31 +2145,55 @@ func find_nearby_litter():
 		var dist = player.global_position.distance_to(node.global_position)
 		if dist > closest_dist:
 			continue
-		var to_item_flat = node.global_position - player.global_position
-		to_item_flat.y = 0.0
-		# 0.32 = Kapselradius aus setup_player() - innerhalb der eigenen Standfläche zählt
-		# "steht man drauf", nicht die Drehung (siehe Funktionskommentar, Vorschlag angenommen).
-		if to_item_flat.length() >= 0.32 and forward.angle_to(to_item_flat) > max_angle:
+		if not player_is_looking_at(node.global_position):
 			continue
 		closest = node
 		closest_dist = dist
 	return closest
+
+## Schaut der Spieler ungefähr auf diesen Punkt? Reine Gier-Drehung des Spielers, waagerecht
+## projiziert - KEIN voller 3D-Winkel ab der Kamera. Genau das steckt hinter
+## PICKUP_LOOK_ANGLE_MAX_DEG (reviewer-Befund 2026-09-20, "schwer"): Der 3D-Winkel war in Ego-
+## und V-Sicht unterschiedlich streng und in Ego-Sicht bei waagerechtem Blick praktisch
+## unerfüllbar, weil die Kamera dort im Kopf sitzt und in V-Sicht 3,2 m dahinter.
+##
+## Am 2026-09-23 aus find_nearby_litter() herausgezogen, weil jetzt auch Rufen und Wegschicken
+## denselben Test brauchen (Nutzer: "dass man da auch drauf gucken muss ... dass das halt ein
+## bisschen intuitiver wird"). Ein zweiter, eigener Winkeltest wäre genau die Art Doppelung,
+## die später auseinanderläuft - siehe PET_FOLLOW_DISTANCE, wo das schon einmal passiert ist.
+func player_is_looking_at(target_pos: Vector3) -> bool:
+	if player == null:
+		return false
+	var to_target = target_pos - player.global_position
+	to_target.y = 0.0
+	# 0.32 = Kapselradius aus setup_player() - innerhalb der eigenen Standfläche zählt
+	# "steht man drauf", nicht die Drehung (Vorschlag vom 2026-09-20, angenommen).
+	if to_target.length() < 0.32:
+		return true
+	var forward = -player.global_transform.basis.z
+	forward.y = 0.0
+	return forward.normalized().angle_to(to_target) <= deg_to_rad(PICKUP_LOOK_ANGLE_MAX_DEG)
 
 ## Nur Hund und Katze (companion) lassen sich rufen - Reh, Hase, Schwein & Fuchs ignorieren F.
 func find_nearby_pet():
 	if player == null:
 		return null
 	var closest = null
-	var closest_dist = PET_FOLLOW_DISTANCE
+	var closest_dist = PET_CALL_RANGE
 	for pet_data in pets:
 		if pet_data.behavior != "companion" or pet_data == followed_pet:
 			continue
 		if not is_instance_valid(pet_data.node):
 			continue
 		var dist = pet_data.node.global_position.distance_to(player.global_position)
-		if dist < closest_dist:
-			closest = pet_data
-			closest_dist = dist
+		if dist >= closest_dist:
+			continue
+		# Seit dem 2026-09-23 muss man das Tier auch ANSEHEN, nicht nur danebenstehen -
+		# derselbe Test wie beim Aufheben, damit sich B am Hund wie F an einer Kippe anfühlt.
+		if not player_is_looking_at(pet_data.node.global_position):
+			continue
+		closest = pet_data
+		closest_dist = dist
 	return closest
 
 func follow_pet(pet_data):
