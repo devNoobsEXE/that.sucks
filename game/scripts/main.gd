@@ -2150,6 +2150,25 @@ func update_pet_follow(pet_data, delta: float):
 		# Zielwahl bereits. Die Gebäude-Ausweichkraft kommt als extra_push dazu (siehe dortiger
 		# Kommentar, warum sie nicht fest in update_wandering_pet() eingebaut ist).
 		pet_data.zone_center = player_pos
+		# Das Ziel wandert mit dem Spieler mit (Playtest-Befund 2026-09-22: "Die Haustiere
+		# laufen manchmal noch selber aus dem Radius raus und sprinten dann wieder rein. Sie
+		# sollten erst gar nicht selbständig hinauslaufen").
+		#
+		# Ursache: random_point_in_circle() würfelt EINMAL eine feste Weltposition, bis zu
+		# wander_radius (5,0) vom Spieler entfernt. Danach steht sie still, während der Spieler
+		# weiterläuft - schon ein paar Schritte genügen, und das selbstgewählte Ziel liegt
+		# jenseits von PET_FOLLOW_DISTANCE (6,0). Das Tier lief also erst gemütlich hinaus und
+		# dann mit Aufschließ-Tempo zurück, ohne dass der Spieler etwas getan hätte.
+		#
+		# Das Ziel wird deshalb jeden Frame auf den Radius um die AKTUELLE Spielerposition
+		# zurückgeholt statt einmalig gesetzt. Richtung und Abstand bleiben erhalten, solange
+		# das Ziel drin liegt; wandert der Spieler weg, rutscht das Ziel mit statt liegenzu-
+		# bleiben. Damit verlässt das Tier den Radius nur noch, wenn der SPIELER ihm davonläuft
+		# - und genau dafür ist der Aufschließ-Zweig da.
+		var to_target = pet_data.target - player_pos
+		to_target.y = 0.0
+		if to_target.length() > pet_data.wander_radius:
+			pet_data.target = player_pos + to_target.normalized() * pet_data.wander_radius
 		update_wandering_pet(pet_data, delta, get_building_avoidance_push(node.position, player_pos))
 
 func play_pet_animation(pet_data, anim_name: String):
