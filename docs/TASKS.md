@@ -217,14 +217,17 @@ kleine UI auf 4K und der Müll-Ursprung (Müll kommt seither nur noch von den Pa
 
 ---
 
-## Passanten-Movement — gebaut, im PR, ungeprüft
+## Passanten-Movement — im Spiel abgenommen (2026-09-23)
 
-Branch `test/passanten`, **Pull Request #1**, fünf Commits, zu GitHub gepusht. Der
-`reviewer` hat den Branch **nicht** gesehen — laut Arbeitsregel 8 müsste er das vor einem
-Merge. Vom Nutzer mehrfach angespielt, die letzten drei Commits stammen direkt aus seinen
-Befunden.
+Branch `test/passanten`, **Pull Request #1**, fünf Commits, zu GitHub gepusht. Der Nutzer hat
+es am 2026-09-23 auf `test/hindernisse` gespielt und abgenommen: **„Passanten laufen nun auch
+gut, ist auch gelöst."** Damit ist der größte Punkt aus *Jetzt* Punkt 3 erledigt und die drei
+Befunde aus dem Playtest mit dem Bruder, die daran hingen, ebenfalls.
 
-- [~] **Was drin ist:** Passanten weichen Gebäuden aus (`get_building_avoidance_push()`) und
+**Offen bleibt nur die Formsache:** Der `reviewer` hat den Branch nicht gesehen. Laut
+Arbeitsregel 8 müsste er das vor einem Merge — wann er läuft, entscheidet der Nutzer.
+
+- [x] **Was drin ist:** Passanten weichen Gebäuden aus (`get_building_avoidance_push()`) und
       einander; am Streckenende wechseln sie auf eine dort anschließende Route statt
       umzudrehen; die Ankunftstoleranz ist von 0,6 auf 1,2 m hoch und jeder hat einen eigenen
       seitlichen Spurversatz (0,15–0,6 m), damit sie nicht wie auf Gleisen laufen. Bei
@@ -232,15 +235,20 @@ Befunden.
       per Skalarprodukt, immer dieselbe Seite) — die erste Fassung erzeugte sonst einen
       Kopf-an-Kopf-Deadlock. Auch im Stehen wird beiseitegetreten. Pausen sind seltener
       (55 %) und unterschiedlich lang (meist 1–4 s, selten 6–14 s).
+      **Im Spiel bestätigt am 2026-09-23.** Alle acht Zahlen bleiben damit so stehen — sie
+      waren als Vorschläge eingetragen und sind jetzt abgenommen.
+- [x] **Fässer** — am 2026-09-23 ebenfalls im Spiel bestätigt: „Die laufen jetzt drum rum, das
+      sieht schon mal gut aus." Gebaut auf `fix/laufhindernisse-trennen`, siehe das Protokoll
+      oben.
 - [ ] **Noch offen an diesem Branch:** Am **Rondell** wird weiter umgedreht, weil der Ring
-      selbst keine `walking_route` ist. Alle acht Zahlen sind Vorschläge, keine Festlegungen.
-      **Deko erledigt:** Die Fässer am Shop stehen seit dem 2026-09-23 als Laufhindernis in
-      `occupied_positions` (`fix/laufhindernisse-trennen`) — sobald beide Branches zusammen
-      sind, läuft kein Passant mehr hindurch. Andere Deko (Bäume, Büsche) ist damit **nicht**
-      erfasst; für Bäume gibt es `get_tree_avoidance_push()`, die Passanten aber nicht nutzen.
+      selbst keine `walking_route` ist. Vom Nutzer bisher nicht bemängelt — es fällt
+      offenbar nicht auf. Andere Deko als die Fässer (Bäume, Büsche) ist für Passanten
+      weiterhin kein Hindernis; für Bäume gibt es `get_tree_avoidance_push()`, die Passanten
+      aber nicht nutzen.
 - [ ] **Aufräumen vor dem Merge:** Die beiden obersten Commits sitzen nur auf
       `test/passanten` und nicht auf `fix/passanten-movement`. `test/passanten` ist
-      ursprünglich als Wegwerf-Spielbranch entstanden.
+      ursprünglich als Wegwerf-Spielbranch entstanden — gemergt werden sollte die
+      aufgeräumte Fassung, nicht der Spielbranch.
 
 ---
 
@@ -353,7 +361,8 @@ Größere, aber klar umrissene Bausteine. Nichts davon ist dringend, alles ist e
       Werten größtenteils überflüssig. Das ist reine Messarbeit an den GLB-Daten, nach dem
       Muster von `BARREL_BLOCK_RADIUS`.
 - [ ] **Tiere und Passanten passen ihre Höhe nie an — seit die Hügel begehbar sind, fällt das
-      auf.** Beide bewegen sich per `position +=` und behalten ihre Spawn-Höhe für immer. Bis
+      auf.** **Am 2026-09-23 freigegeben — das ist der nächste Schritt**, siehe *Wartet auf
+      Entscheidung*. Beide bewegen sich per `position +=` und behalten ihre Spawn-Höhe für immer. Bis
       zum 2026-09-23 fiel das kaum auf, weil die Ausweichkraft sie von jedem Hügel wegschob;
       seit Hügel keine Laufhindernisse mehr sind, laufen sie **durch** den Hügel statt außen
       herum. Bei einem 7-m-Hügel mit 2,6 m Höhe heißt das: mehrere Sekunden lang ist das Tier
@@ -616,43 +625,19 @@ Unterliste**, keiner wird nebenbei erledigt.
 Nicht anfangen, bevor der Nutzer entschieden hat. Ergebnis gehört nach
 [DECISIONS.md](DECISIONS.md).
 
-- [ ] **Wie kommt die Bewegung in die dritte Dimension — und braucht es dafür ein zweites
-      Gebiet?** Aus dem Playtest mit dem Nutzer (2026-09-23), nachdem die Katze durch den Hügel
-      lief: „Vielleicht müssen wir da wirklich einen separaten Auftrag machen, dass wir sagen,
-      okay, wir wollen jetzt in den eher dreidimensionalen Bereich gehen, zumindest was das
-      Movement angeht, weil ich würde gerne schon irgendwann Berge reinbringen."
-      **Sein Vorschlag:** den jetzigen Stand so lassen, einen neuen Branch aufmachen und darin
-      ein **zweites Gebiet** neben das bestehende setzen — Grundstruktur dupliziert (Zäune,
-      Wege), aber bergig, gräulichere Grundfarbe, die Zäune in der Mitte geöffnet, sodass beide
-      verbunden sind. Dort dann mit ein, zwei Passanten das Höhen-Movement erproben.
-      **Meine Empfehlung: in drei Schritten, und das zweite Gebiet zuletzt.**
-      1. **Bewegung in 3D zuerst, auf der bestehenden Karte.** Was erprobt werden soll — ob
-         Tiere und Passanten Höhen bewältigen — ist an den drei vorhandenen Hügeln heute
-         testbar. Es fehlen keine Berge, es fehlt die Höhenabfrage, und die setzt an genau
-         zwei Stellen an (siehe *Mittelfristig*). Ein neues Gebiet macht diesen Test nicht
-         besser, nur später.
-      2. **Danach das Gelände** (*Jetzt* Punkt 6). „Die Berge, die wir jetzt hier haben, die
-         sind Quatsch" ist inzwischen die **vierte** unabhängige Meldung zum selben Ding.
-         Richtige Berge gehören dort hinein — ein zweites Gebiet, das auf dem heutigen
-         Kuppel-Generator aufbaut, würde nur verdoppeln, was ohnehin ersetzt werden soll.
-      3. **Das zweite Gebiet bleibt, was es im GDD schon ist:** eines der vier angrenzenden
-         Gebiete unter *Langfristig*, deren Zugang beim Kippen-Händler bezahlt wird. Als
-         Fortschritt hat es einen Sinn, als Testgelände wäre es der teuerste Weg zum billigsten
-         Ergebnis.
-      **Warum es teurer ist, als es klingt:** Die Welt ist heute genau ein Quadrat.
-      `WORLD_SIZE` steckt an 8 Stellen, der Zaun ist als Weltgrenze daraus gerechnet,
-      `random_world_position()` würfelt darin, und es gibt **24** feste Zonen-Konstanten
-      (`FOREST_ZONE_CENTER` und Geschwister). „Das Gebiet duplizieren" heißt: die
-      Weltgenerierung von „ein Quadrat" auf „mehrere Quadrate" verallgemeinern — das berührt
-      alles, was irgendetwas platziert. Das ist ein größerer Umbau als die Höhenabfrage,
-      **nicht** ein Nebenprodukt davon.
-      **Was für seinen Vorschlag spricht** und wogegen ich nicht argumentiere: Ein getrenntes
-      Gebiet kann nichts kaputtmachen, was schon funktioniert. Diese Sicherheit gibt aber schon
-      der Branch — dafür braucht es keinen zweiten Landstrich.
-      **Zu entscheiden ist also nur:** Reihenfolge wie oben, oder das zweite Gebiet doch
-      vorziehen? Und davon unabhängig die kleine Frage: Was passiert bis dahin mit den Hügeln —
-      **(a)** so lassen (Tiere laufen hindurch), **(b)** zurück auf den alten Stand (Tiere
-      laufen außen herum, ein Einzeiler)?
+- [x] **Wie kommt die Bewegung in die dritte Dimension — und braucht es dafür ein zweites
+      Gebiet? Entschieden am 2026-09-23.** Der Nutzer hatte vorgeschlagen, für das Erproben
+      des Höhen-Movements ein **zweites Gebiet** neben die Karte zu setzen: Grundstruktur
+      dupliziert, aber bergig, gräulicher, die Zäune in der Mitte geöffnet.
+      **Entschieden wurde die Gegenempfehlung** — „Ich halte deine Vorgehensweise für so gut,
+      was das Gebirge angeht":
+      1. **Bewegung in 3D zuerst**, auf der bestehenden Karte (der Punkt unter *Mittelfristig*).
+      2. **Danach das Gelände** (*Jetzt* Punkt 6) — dort gehören richtige Berge hinein.
+      3. **Das zweite Gebiet zuletzt**, als das, was es im GDD schon ist: eines der vier
+         angrenzenden Gebiete, Zugang beim Kippen-Händler bezahlt (*Langfristig*).
+      Begründung und Zahlen stehen in [DECISIONS.md](DECISIONS.md).
+      **Was davon offen blieb:** Was bis dahin mit den Hügeln passiert. Tiere laufen derzeit
+      durch sie hindurch; die Rückkehr zum alten Stand (außen herum) wäre ein Einzeiler.
 - [ ] **Welche Assets werden beschafft?** Die Recherche liegt vor (*Jetzt* Punkt 4), die
       Freigabe fehlt — **je Punkt einzeln**, weil sie unterschiedlich sicher sind:
       Mülleimer (sehr sicher, CC0) · Wände (kein Download nötig) · Schild (erst nachsehen) ·
