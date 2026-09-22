@@ -56,6 +56,55 @@ reinen Spiel-Branch, auf dem die drei Code-Branches zusammen lagen.
 offen ist, steht unter *Wartet auf Entscheidung* (Zahlen, die nur im Spiel zu beurteilen
 sind) und unter *Ungeprüft* (Randfälle, die niemand gesehen hat).
 
+## Aus dem Playtest mit dem Kumpel (2026-09-22)
+
+Zweiter Mensch am Steuer, der Nutzer daneben. **Vier Befunde, alle gegen den Code geprüft**
+— die Ursachen unten sind nachgesehen, nicht vermutet. Der Nutzer hat im Gespräch vier
+nächste Schritte benannt, sie sind mit **→ benannt** markiert.
+
+- [ ] **→ benannt: Die Katze läuft außen um den Hügel herum statt darüber.** Für sie wirkt
+      der Hügel wie eine Mauer. **Ursache gefunden, und sie ist selbstgemacht:**
+      `setup_hills()` trägt jeden Hügel mit `mark_occupied(hill_pos, spec.radius + 2.0)` in
+      `occupied_positions` ein (≈ `main.gd:2410`) — derselben Liste, aus der die neue
+      `get_building_avoidance_push()` ihre Hindernisse liest. Die Kraft, die seit dem
+      Begleittier-Umbau verhindert, dass Tiere durch Häuser laufen, schiebt sie damit auch
+      von jedem Hügel weg. **Das ist eine Verschlechterung gegenüber dem Stand davor**, wo
+      Tiere nur Bäumen ausgewichen sind. Der `reviewer` hatte genau das als Nebenwirkung
+      vorhergesagt; der Playtest bestätigt es.
+      Die Liste hat zwei Bedeutungen in einem Wert: „hier darf keine Deko stehen" und „hier
+      darf kein Tier hin". Für Häuser stimmt beides, für Hügel nur das erste. Naheliegend
+      wäre, Hügel von der Ausweichkraft auszunehmen — sie sind begehbar, sie haben eigene
+      Kollision, und Tiere passen ihre Höhe ohnehin nie an.
+- [ ] **→ benannt: Ein Passant läuft durch ein Fass.** Dort fehlt die Kollision. Deko wird
+      über `spawn_model()` gesetzt und taucht nicht in `occupied_positions` auf, die
+      Ausweichkraft kennt das Fass also nicht. **Hinweis:** Auf `fix/passanten-movement`
+      lernen Passanten gerade, Gebäude zu meiden — Deko wie Fässer ist davon **nicht**
+      erfasst. Beides gehört zusammen gedacht.
+- [ ] **→ benannt: Die Wurfhäufigkeit der Passanten soll hoch**, damit dem Spieler der Müll
+      nicht ausgeht. Aktuell ~11 Stück pro Minute bei 50 Grundbestand und einer Obergrenze
+      von `MAX_CIGARETTES = 110`. **Vorsicht bei der Obergrenze:** Ist sie erreicht, wirft
+      niemand mehr — das würde bei erhöhter Frequenz schneller passieren und die
+      Wegwerf-Inszenierung stillstehen lassen.
+- [ ] **→ benannt: Mülleimer-Mechanik einbauen und mit dem Fortschrittssystem verheiraten.**
+      Der Punkt steht schon unter *Mittelfristig* („Mülleimer als Ort, nicht als Automat") —
+      neu ist die Verknüpfung mit dem Fortschritt und die Idee, dass **NPCs den Eimer selbst
+      benutzen**, also weniger wegwerfen, wo einer steht. Braucht ein Mülleimer-Modell,
+      hängt also an der Asset-Freigabe (*Jetzt* Punkt 4, Kenney Furniture Kit, „Trashcan").
+- [ ] **`F` zum Aufheben reagiert nicht aufs Gedrückthalten** — jedes Stück braucht einen
+      neuen Tastendruck. **Ursache:** `handle_interaction()` hängt am Flankenwert
+      `f_just_pressed` (≈ `main.gd:428`), nicht am gehaltenen Zustand. Das ist für Shop und
+      Tier-Rufen genau richtig, fürs Aufheben aber die häufigste Aktion des Spiels.
+      **Entscheidung nötig** (siehe *Wartet auf Entscheidung*): Soll Halten wiederholt
+      aufheben, und wenn ja, mit welchem Abstand?
+- [ ] **Die Shop-Hitbox ist zu groß.** Dass Objekte davor liegen, ist dagegen **Absicht**
+      und ausdrücklich kein Fehler — das hat der Nutzer im Gespräch klargestellt.
+
+**Nicht als Aufgabe aufgenommen, weil schon vorhanden:** der anheuerbare Schlägertrupp
+gegen Müllsünder. Steht unter *Später* Punkt 4 — neu ist nur, dass er **anheuerbar** sein
+soll statt vom Spieler selbst ausgeführt. Als Notiz dort vermerkt.
+
+---
+
 ## Jetzt
 
 Vom Nutzer am 2026-09-20 als das Nächste benannt. Von oben nach unten.
@@ -322,6 +371,11 @@ Unterliste**, keiner wird nebenbei erledigt.
 
 ### 4. Umweltverschmutzer verprügeln
 
+> **Nachtrag aus dem Playtest mit dem Kumpel (2026-09-22):** Die Figur soll **anheuerbar**
+> sein — ein Schlägertrupp, den man auf Müllsünder ansetzt, statt selbst zuzuschlagen. Das
+> ändert den Ton spürbar: nicht der Spieler prügelt, er beauftragt. Ob das besser oder
+> schlechter zur Satire passt, ist noch nicht entschieden.
+
 - [ ] **Entschieden am 2026-09-20: kommt, aber als eigener großer Branch mit eigener
       Unterliste.** Vorher stand der Punkt als „geparkt, Ton-Frage" auf der Liste — der
       Nutzer hat den Einwand ausgeräumt: „Das soll ja ein bisschen den Frust loslassen
@@ -382,6 +436,12 @@ Nicht anfangen, bevor der Nutzer entschieden hat. Ergebnis gehört nach
       nie anpassen. Letzteres ist auch auf `main` schon so. Kein Rechenfehler, sondern der
       Preis der Regel — mögliche Auswege wären eine richtungsabhängige Klemmung oder Hügel
       davon auszunehmen.
+- [ ] **Soll gehaltenes `F` wiederholt aufheben?** Aus dem Playtest mit dem Kumpel: Jedes
+      Stück braucht heute einen neuen Tastendruck. Fürs Aufheben — der häufigsten Aktion des
+      Spiels — ist das womöglich zu zäh; für Shop und Tier-Rufen wäre eine Wiederholung
+      dagegen falsch. Wenn ja: mit welchem Abstand zwischen zwei Aufhebevorgängen? Ein zu
+      kurzer Abstand macht aus dem Umbau wieder das automatische Sammeln, das du abgeschafft
+      hast.
 - [ ] **Ist das noch „Anschauen"?** Deine Vorgabe war: „Muss mal gucken, dass man die auch
       wirklich anschauen muss." Der `reviewer` sagt dazu klar **nein** — der Test verlangt
       jetzt „in die ungefähre Richtung gedreht stehen", die Kopfneigung geht mathematisch
