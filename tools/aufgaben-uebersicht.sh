@@ -33,8 +33,33 @@ done
 DATEN="$(base64 -w0 "$QUELLE")"
 STAND="$(date '+%d.%m.%Y, %H:%M')"
 
-awk -v daten="$DATEN" -v stand="$STAND" '
-  { gsub(/__DATEN__/, daten); gsub(/__STAND__/, stand); print }
+# Branchliste: je Branch der Abstand zu main in beide Richtungen. "vor" = eigene Commits, die
+# noch nicht in main sind (das ist die Zahl, die zaehlt), "hinter" = wie weit der Branch
+# hinterherhinkt. Getrennt durch | statt Leerzeichen, weil Branchnamen keine Pipes enthalten.
+BRANCHES="$(
+  git -C "$WURZEL" for-each-ref --format='%(refname:short)' refs/heads 2>/dev/null | while read -r b; do
+    [ -z "$b" ] && continue
+    vor="$(git -C "$WURZEL" rev-list --count "main..$b" 2>/dev/null || echo 0)"
+    hinter="$(git -C "$WURZEL" rev-list --count "$b..main" 2>/dev/null || echo 0)"
+    letzte="$(git -C "$WURZEL" log -1 --date=short --format='%ad' "$b" 2>/dev/null)"
+    betreff="$(git -C "$WURZEL" log -1 --format='%s' "$b" 2>/dev/null)"
+    printf '%s|%s|%s|%s|%s\n' "$b" "$vor" "$hinter" "$letzte" "$betreff"
+  done | base64 -w0
+)"
+
+# Verlauf als ASCII-Graph. Das Trennzeichen ist U+00A7, weil der Graph selbst aus |/\* _
+# besteht - jedes davon kaeme in der Ausgabe auch als echtes Zeichen vor.
+VERLAUF="$(
+  git -C "$WURZEL" log --graph --all --date=short -n 250 \
+    --pretty=format:'§%h§%ad§%d§%an§%s' 2>/dev/null | base64 -w0
+)"
+
+awk -v daten="$DATEN" -v stand="$STAND" -v branches="$BRANCHES" -v verlauf="$VERLAUF" '
+  {
+    gsub(/__DATEN__/, daten); gsub(/__STAND__/, stand)
+    gsub(/__BRANCHES__/, branches); gsub(/__VERLAUF__/, verlauf)
+    print
+  }
 ' "$VORLAGE" > "$ZIEL"
 
 OFFEN="$(grep -c '^- \[ \]' "$QUELLE" || true)"

@@ -94,6 +94,41 @@
          font: 12.5px/1 ui-monospace, "Cascadia Code", Consolas, monospace; }
   .detail strong, .kurz strong { color: var(--fg); font-weight: 600; }
   .leer { color: var(--fg3); padding: 40px 0; text-align: center; }
+
+  .kachel { cursor: pointer; transition: border-color .12s; }
+  .kachel:hover { border-color: var(--fg3); }
+  .kachel.an { border-color: var(--akzent); box-shadow: inset 0 0 0 1px var(--akzent); }
+
+  .reiter { display: flex; gap: 4px; margin: 20px 0 0; border-bottom: 1px solid var(--linie); }
+  .reiter button { border: none; border-bottom: 2px solid transparent; border-radius: 0;
+                   background: none; padding: 8px 14px; }
+  .reiter button.an { background: none; color: var(--fg); border-bottom-color: var(--akzent); }
+  .seite { display: none; }
+  .seite.an { display: block; }
+
+  .zweige { display: grid; gap: 8px; margin: 18px 0 26px;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+  .zweig { background: var(--bg2); border: 1px solid var(--linie); border-radius: 9px;
+           padding: 11px 13px; }
+  .zweig.haupt { border-color: var(--fertig); }
+  .zweig b { display: block; font: 13px/1.4 ui-monospace, Consolas, monospace; }
+  .zweig .abstand { font-size: 12px; color: var(--fg2); margin-top: 3px; }
+  .zweig .abstand em { font-style: normal; color: var(--offen); font-weight: 600; }
+  .zweig .letzte { font-size: 12px; color: var(--fg3); margin-top: 5px;
+                   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .graph { background: var(--bg2); border: 1px solid var(--linie); border-radius: 10px;
+           padding: 14px 4px 14px 14px; overflow-x: auto; }
+  .graph table { border-collapse: collapse; font: 12.5px/1.75 ui-monospace, Consolas, monospace; }
+  .graph td { padding: 0 8px 0 0; vertical-align: top; white-space: pre; }
+  .g-linien { color: var(--akzent); }
+  .g-hash { color: var(--fg3); }
+  .g-datum { color: var(--fg3); }
+  .g-ref { color: var(--fertig); font-weight: 600; }
+  .g-autor { color: var(--fg3); }
+  .g-betreff { white-space: normal; color: var(--fg); }
+  .g-merge .g-betreff { color: var(--fg2); }
+  .hinweis { color: var(--fg2); font-size: 13px; margin: 14px 0 0; }
 </style>
 </head>
 <body>
@@ -103,19 +138,45 @@
     <div class="quelle">Erzeugt aus <code>docs/TASKS.md</code> am __STAND__ · neu bauen mit <code>tools/aufgaben-uebersicht.sh</code></div>
   </header>
   <div class="zahlen" id="zahlen"></div>
-  <div class="werkzeuge">
-    <button data-filter="alle" class="an">Alle</button>
-    <button data-filter="offen">Offen</button>
-    <button data-filter="arbeit">In Arbeit</button>
-    <button data-filter="fertig">Erledigt</button>
-    <input type="search" id="suche" placeholder="Suchen … (Hügel, Passanten, Shop)">
-    <button id="allesAuf">Alles aufklappen</button>
+
+  <div class="reiter">
+    <button data-seite="aufgaben" class="an">Aufgaben</button>
+    <button data-seite="verlauf">Branches &amp; Verlauf</button>
   </div>
-  <div id="liste"></div>
+
+  <div class="seite an" id="seite-aufgaben">
+    <div class="werkzeuge">
+      <button data-filter="alle" class="an">Alle</button>
+      <button data-filter="offen">Offen</button>
+      <button data-filter="arbeit">In Arbeit</button>
+      <button data-filter="fertig">Erledigt</button>
+      <button data-filter="warnung">Gegen das Konzept</button>
+      <input type="search" id="suche" placeholder="Suchen … (Hügel, Passanten, Shop)">
+      <button id="allesAuf">Alles aufklappen</button>
+    </div>
+    <div id="liste"></div>
+  </div>
+
+  <div class="seite" id="seite-verlauf">
+    <div class="zweige" id="zweige"></div>
+    <div class="graph" id="graph"></div>
+    <p class="hinweis">Die letzten 250 Commits aller Branches. Grün markiert, wo ein Branch-Name
+      gerade steht. Merge-Commits stehen blasser — sie tragen keinen eigenen Inhalt, sie führen
+      zusammen.</p>
+  </div>
 </div>
 <script>
-const DATEN = "__DATEN__";
-const md = new TextDecoder("utf-8").decode(Uint8Array.from(atob(DATEN), c => c.charCodeAt(0)));
+function entpacken(b64) {
+  if (!b64) return "";
+  try {
+    return new TextDecoder("utf-8").decode(Uint8Array.from(atob(b64), c => c.charCodeAt(0)));
+  } catch (e) {
+    return "";
+  }
+}
+const md = entpacken("__DATEN__");
+const zweigZeilen = entpacken("__BRANCHES__");
+const verlaufText = entpacken("__VERLAUF__");
 
 function entschaerfen(s) {
   return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -184,7 +245,8 @@ const abschnitte = lesen(md);
 let filter = "alle", suche = "";
 
 function passt(e) {
-  if (filter !== "alle" && e.status !== filter) return false;
+  if (filter === "warnung") { if (!e.warnung) return false; }
+  else if (filter !== "alle" && e.status !== filter) return false;
   if (suche && e.suchtext.indexOf(suche) < 0) return false;
   return true;
 }
@@ -252,23 +314,87 @@ function zeichnen() {
   if (!gezeigt) liste.innerHTML = '<p class="leer">Nichts gefunden.</p>';
 }
 
-function kachel(k, wert, text) {
-  return '<div class="kachel ' + k + '"><b>' + wert + "</b><small>" + text + "</small></div>";
+function kachel(k, wert, text, f) {
+  return '<div class="kachel ' + k + '" data-filter="' + f + '" title="Anklicken zum Filtern">' +
+         "<b>" + wert + "</b><small>" + text + "</small></div>";
 }
 function zahlen() {
   const alle = abschnitte.reduce((s, a) => s.concat(a.unter.reduce((t, u) => t.concat(u.eintraege), [])), []);
   const n = s => alle.filter(e => e.status === s).length;
   document.getElementById("zahlen").innerHTML =
-    kachel("k-offen", n("offen"), "offen") +
-    kachel("k-arbeit", n("arbeit"), "in Arbeit") +
-    kachel("k-fertig", n("fertig"), "erledigt") +
-    kachel("k-warnung", alle.filter(e => e.warnung).length, "gegen das Konzept");
+    kachel("k-offen", n("offen"), "offen", "offen") +
+    kachel("k-arbeit", n("arbeit"), "in Arbeit", "arbeit") +
+    kachel("k-fertig", n("fertig"), "erledigt", "fertig") +
+    kachel("k-warnung", alle.filter(e => e.warnung).length, "gegen das Konzept", "warnung");
 }
 
-document.querySelectorAll("[data-filter]").forEach(b => b.onclick = () => {
-  document.querySelectorAll("[data-filter]").forEach(x => x.classList.remove("an"));
-  b.classList.add("an"); filter = b.dataset.filter; zeichnen();
-});
+// Kacheln und Knöpfe schalten denselben Filter. Ein zweiter Klick auf die aktive Auswahl
+// hebt sie wieder auf - sonst käme man aus "gegen das Konzept" nur über den Alle-Knopf heraus.
+function filterSetzen(wert) {
+  filter = (filter === wert && wert !== "alle") ? "alle" : wert;
+  document.querySelectorAll("[data-filter]").forEach(x => x.classList.toggle("an", x.dataset.filter === filter));
+  seiteZeigen("aufgaben");
+  zeichnen();
+}
+function filterVerdrahten() {
+  document.querySelectorAll("[data-filter]").forEach(b => b.onclick = () => filterSetzen(b.dataset.filter));
+}
+
+function seiteZeigen(name) {
+  document.querySelectorAll(".seite").forEach(s => s.classList.toggle("an", s.id === "seite-" + name));
+  document.querySelectorAll("[data-seite]").forEach(b => b.classList.toggle("an", b.dataset.seite === name));
+}
+document.querySelectorAll("[data-seite]").forEach(b => b.onclick = () => seiteZeigen(b.dataset.seite));
+
+function zweigeZeichnen() {
+  const ziel = document.getElementById("zweige");
+  const zeilen = zweigZeilen.split("\n").filter(z => z.trim() !== "");
+  if (!zeilen.length) { ziel.innerHTML = '<p class="hinweis">Keine Branch-Daten.</p>'; return; }
+  ziel.innerHTML = zeilen.map(z => {
+    const [name, vor, hinter, datum, betreff] = z.split("|");
+    const istHaupt = name === "main";
+    const abstand = istHaupt
+      ? "der Hauptzweig"
+      : (Number(vor) > 0 ? "<em>" + vor + " eigene Commits</em>" : "nichts Eigenes mehr — darf weg") +
+        (Number(hinter) > 0 ? " · " + hinter + " hinter main" : "");
+    return '<div class="zweig' + (istHaupt ? " haupt" : "") + '">' +
+      "<b>" + entschaerfen(name) + "</b>" +
+      '<div class="abstand">' + abstand + "</div>" +
+      '<div class="letzte" title="' + entschaerfen(betreff || "") + '">' +
+        entschaerfen(datum || "") + " · " + entschaerfen(betreff || "") + "</div></div>";
+  }).join("");
+}
+
+// Der Graph kommt fertig gezeichnet aus git log --graph. Die Spalte davor bleibt wie sie ist -
+// jeder Versuch, sie selbst zu malen, waere ein zweiter Graph-Algorithmus.
+function verlaufZeichnen() {
+  const ziel = document.getElementById("graph");
+  const zeilen = verlaufText.split("\n");
+  if (zeilen.length < 2) { ziel.innerHTML = '<p class="hinweis">Kein Verlauf verfügbar.</p>'; return; }
+  let html = "<table>";
+  for (const zeile of zeilen) {
+    const teile = zeile.split("§");
+    if (teile.length < 5) {
+      // Reine Graph-Zeile ohne Commit (die Striche zwischen zwei Knoten).
+      html += '<tr><td class="g-linien">' + entschaerfen(zeile) + "</td><td colspan='4'></td></tr>";
+      continue;
+    }
+    const graph = teile[0], hash = teile[1], datum = teile[2], refs = teile[3];
+    const rest = teile.slice(4);
+    const autor = rest.shift() || "";
+    const betreff = rest.join("§");
+    const istMerge = /^Merge /.test(betreff);
+    html += '<tr class="' + (istMerge ? "g-merge" : "") + '">' +
+      '<td class="g-linien">' + entschaerfen(graph) + "</td>" +
+      '<td class="g-hash">' + entschaerfen(hash) + "</td>" +
+      '<td class="g-datum">' + entschaerfen(datum) + "</td>" +
+      '<td class="g-autor">' + entschaerfen(autor.split(" ")[0]) + "</td>" +
+      '<td class="g-betreff">' +
+        (refs.trim() ? '<span class="g-ref">' + entschaerfen(refs.trim()) + "</span> " : "") +
+        entschaerfen(betreff) + "</td></tr>";
+  }
+  ziel.innerHTML = html + "</table>";
+}
 document.getElementById("suche").oninput = ev => { suche = ev.target.value.toLowerCase().trim(); zeichnen(); };
 document.getElementById("allesAuf").onclick = ev => {
   const auf = ev.target.textContent.indexOf("Alles auf") === 0;
@@ -276,7 +402,7 @@ document.getElementById("allesAuf").onclick = ev => {
   ev.target.textContent = auf ? "Alles zuklappen" : "Alles aufklappen";
 };
 
-zahlen(); zeichnen();
+zahlen(); zeichnen(); filterVerdrahten(); zweigeZeichnen(); verlaufZeichnen();
 </script>
 </body>
 </html>
