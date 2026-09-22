@@ -56,6 +56,69 @@ reinen Spiel-Branch, auf dem die drei Code-Branches zusammen lagen.
 offen ist, steht unter *Wartet auf Entscheidung* (Zahlen, die nur im Spiel zu beurteilen
 sind) und unter *Ungeprüft* (Randfälle, die niemand gesehen hat).
 
+## Aus dem Playtest mit dem Nutzer (2026-09-23)
+
+Gespielt wurde `test/hindernisse` — der Spiel-Branch mit der Hindernis-Trennung und dem
+Passanten-Movement zusammen. Sechs Befunde, alle gegen den Code geprüft.
+
+- [x] **Passanten laufen nicht mehr durch das Fass.** „Die laufen jetzt drum rum, das sieht
+      schon mal gut aus." Bestätigt die Reparatur vom selben Tag — der gemessene
+      Hindernis-Radius von 1,07 m reicht aus, und der Abstand ist nicht so groß, dass der
+      Umweg auffiele.
+- [ ] **Die Katze läuft jetzt durch den Hügel.** „Anscheinend ist irgendeine Kollision mit
+      dem Hügel nicht fähig. Oder ist sie da nicht fähig? Vielleicht bin nur ich imstande, da
+      drüberzugehen."
+      **Genau so ist es, und es ist nachgesehen:** `add_capsule_collision()` hängt an jedes
+      Tier einen **`StaticBody3D`**. Die Hügel bekommen über `create_trimesh_collision()`
+      ebenfalls einen `StaticBody3D`. Zwei statische Körper berühren sich in Godot nie — sie
+      sind Hindernisse **für andere**, nicht für einander. Die Kapsel am Tier existiert also
+      allein dafür, dass **der Spieler** gegen das Tier läuft.
+      Der Spieler ist ein `CharacterBody3D` mit echter Physik und läuft deshalb sauber über
+      den Hügel. Tier und Passant bewegen sich per `position +=` und spüren **nichts**: weder
+      Hügel noch Haus noch Baum. Alles, was sie bisher von Hindernissen fernhält, sind
+      handgeschriebene Ausweichkräfte — und keine davon kennt Höhe.
+      **Nicht der Hügel ist kaputt, sondern die Bewegung ist zweidimensional.** Weiter unter
+      *Mittelfristig* und *Wartet auf Entscheidung*.
+- [x] **Rehe schweben.** „Die Rehe sind zu hoch." **Gemessen und behoben**
+      (`fix/reh-hoehe`): `PET_Y_OFFSETS` trug fürs Reh 0.30 mit der Begründung, nur dieses
+      Modell beginne bei Y = −0.30. Nachgemessen stimmt das nicht — in der Ruhepose beginnt
+      das Reh bei Y = 0,0000 wie alle anderen, und über die vollen `idle`- und `walk`-Zyklen
+      in 21 Schritten abgetastet liegt sein tiefster Punkt bei −0,0365, **exakt derselbe Wert
+      wie beim Hund**. Die 0.30 haben es um 0,30 × 0,71 = **0,213 m** angehoben, bei 1,415 m
+      Gesamthöhe rund 15 % seiner selbst. Der Wert steht jetzt auf 0.0.
+      Der Fallstrick in [CLAUDE.md](../CLAUDE.md) ist mitgezogen: Dort stand **zweimal** eine
+      Zahl, die als „nachgemessen" bezeichnet war und es nicht war.
+- [ ] **Die Rufweite für Hund und Katze soll höher.** „Ich würde die Range, Katze und Hund zu
+      rufen, vielleicht ein bisschen erhöhen."
+      **Vorsicht, hier hängt mehr dran, als es aussieht:** `PET_FOLLOW_DISTANCE = 6.0` wird an
+      **zwei** Stellen gelesen — in `find_nearby_pet()` als Rufweite, und in
+      `update_pet_follow()` als Radius, in dem ein gerufenes Tier frei umherstreifen darf,
+      bevor es aufschließt. Ein einzelner Wert, zwei Bedeutungen — **dasselbe Muster wie bei
+      `occupied_positions`**. Wer die Rufweite hochsetzt, vergrößert stillschweigend auch den
+      Streifradius und verstellt damit das Begleittier-Verhalten, das gerade erst bestätigt
+      wurde. Es braucht also zuerst eine eigene Konstante.
+- [ ] **Tiere rufen gehört auf eine eigene Taste, nicht auf `F`.** „Das ist sonst sehr
+      verwirrend." Vorschlag des Nutzers: **`B`**. `F` trägt heute fünf Bedeutungen in einer
+      Rangfolge (Shop schließen, Müll aufheben, Tier loslassen, Shop öffnen, Tier rufen) —
+      in `CONTROL_BINDINGS` steht dafür eine einzige Zeile: „Aufheben, Shop, Tier rufen".
+      Dazu zwei Dinge, die der Nutzer im selben Zug genannt hat:
+      - **„Loslassen" klingt komisch.** Eine Leine hat er erwogen und selbst verworfen
+        („ist Quatsch"), auch für den Hund. Es braucht also ein Wort, das ohne Leine auskommt.
+      - **Zwei Pfeiftöne.** Beim Rufen ein Ton **von niedrig nach hoch**, beim Entlassen der
+        genau entgegengesetzte, **von hoch nach niedrig** — „was genau das Entgegengesetzte
+        [ist], finde ich ganz cool". Alternativ ein gesprochenes „Go" beim Entlassen.
+        **Das braucht keine Asset-Beschaffung:** `create_pickup_sound()` und
+        `create_levelup_sound()` erzeugen ihre Töne schon heute zur Laufzeit als
+        `AudioStreamWAV`. Ein gleitender Pfeifton ist genau dieselbe Technik.
+- [ ] **Die Aufgabenliste war zum Überfliegen zu lang.** „So finde ich es immer, ich muss sehr
+      viel scrollen und habe nicht so einen guten Überblick."
+      **Gebaut** (`docs/aufgaben-uebersicht`): `bash tools/aufgaben-uebersicht.sh` erzeugt
+      `docs/aufgaben.html` — Zähler oben, alle Abschnitte zugeklappt mit Fortschrittsbalken,
+      je Aufgabe eine Zeile zum Aufklappen, dazu Filter und Suche. Diese Datei hier bleibt die
+      einzige Quelle; die Ansicht wird erzeugt und nie von Hand bearbeitet.
+      Offen bleibt nur: **nach jeder Änderung hier neu bauen** — das ist bisher ein
+      Handgriff und kein Automatismus.
+
 ## Aus dem Playtest mit dem Kumpel (2026-09-22)
 
 Zweiter Mensch am Steuer, der Nutzer daneben. **Vier Befunde, alle gegen den Code geprüft**
@@ -359,6 +422,42 @@ Größere, aber klar umrissene Bausteine. Nichts davon ist dringend, alles ist e
 
 ### Tiere und NPCs
 
+- [ ] **Tiere rufen bekommt eine eigene Taste, einen eigenen Namen und zwei Pfeiftöne.**
+      Aus dem Playtest mit dem Nutzer (2026-09-23): „Ich würde das tatsächlich auf eine andere
+      Taste als auf `F` legen, weil das ist sonst sehr verwirrend." Vorschlag: **`B`**.
+      Drei Teile, die zusammengehören:
+      1. **Eigene Taste.** `F` trägt heute fünf Bedeutungen in einer Rangfolge (Shop schließen,
+         Müll aufheben, Tier loslassen, Shop öffnen, Tier rufen), alle in
+         `handle_interaction()`. In `CONTROL_BINDINGS` steht dafür eine einzige Zeile:
+         „Aufheben, Shop, Tier rufen". Rufen und Entlassen wandern auf `B`, `F` behält
+         Aufheben und Shop — damit fällt auch der Zusatz „(zuerst Müll aufheben)" für das Tier
+         weg, den es nur gab, weil sich beides eine Taste teilte.
+      2. **Bessere Wörter.** „Loslassen" klingt nach Leine. Der Nutzer hat eine Leine erwogen
+         und selbst verworfen („ist Quatsch"), auch für den Hund — es braucht also ein Wort,
+         das ohne sie auskommt. Betrifft die HUD-Aufforderung und `CONTROL_BINDINGS`.
+      3. **Zwei Pfeiftöne.** Beim Rufen einer **von niedrig nach hoch**, beim Entlassen der
+         genau entgegengesetzte, **von hoch nach niedrig**. **Braucht keine
+         Asset-Beschaffung:** `create_pickup_sound()` und `create_levelup_sound()` erzeugen
+         ihre Töne schon heute zur Laufzeit als `AudioStreamWAV` — ein gleitender Ton ist
+         dieselbe Technik mit einer über die Zeit veränderlichen Frequenz.
+      **Achtung, Fallstrick:** Tastenabfragen hängen fest verdrahtet in `player.gd` und
+      `handle_interaction()`; `CONTROL_BINDINGS` ist bisher nur eine Anzeige. Wer `B` einbaut,
+      trägt es **auch dort** ein, sonst zeigt das Einstellungsmenü etwas Falsches an.
+- [ ] **Rufweite und Streifradius sind derselbe Wert — das muss vor jeder Änderung auseinander.**
+      Der Nutzer am 2026-09-23: „Ich würde die Range, Katze und Hund zu rufen, vielleicht ein
+      bisschen erhöhen." `PET_FOLLOW_DISTANCE = 6.0` wird an zwei Stellen gelesen:
+      `find_nearby_pet()` nimmt es als **Rufweite**, `update_pet_follow()` als **Radius, in dem
+      ein gerufenes Tier frei umherstreifen darf**, bevor es aufschließt. Ein Wert, zwei
+      Bedeutungen — **dasselbe Muster wie bei `occupied_positions`**, und diesmal vorher
+      bemerkt statt hinterher.
+      Wer nur die Zahl hochsetzt, vergrößert stillschweigend den Streifradius mit und
+      verstellt das Begleittier-Verhalten, das der Nutzer am 2026-09-22 ausdrücklich bestätigt
+      hat. Also: erst eine eigene Konstante für die Rufweite, dann die Zahl. Wie weit genau,
+      ist ein Gefühlswert und gehört in den Playtest — ein Vorschlag wäre, die Rufweite zu
+      verdoppeln und den Streifradius bei 6,0 zu lassen.
+      **Mit im Blick behalten:** `PET_FOLLOW_RESUME_DISTANCE` (3,0) ist bewusst die Hälfte des
+      Streifradius, nicht der Rufweite — die Hysterese hängt an der Streif-Bedeutung.
+
 - [ ] **Rehe staggern und finden ihren Weg nicht** — im Spiel bestätigt (2026-09-20): „Die
       staggern immer noch so ein bisschen rum und kriegen ihr Pathfinding nicht hin, gerade
       durch die Wälder — das ist ein bisschen schwierig." Tiere bewegen sich ohne Physik und
@@ -517,16 +616,43 @@ Unterliste**, keiner wird nebenbei erledigt.
 Nicht anfangen, bevor der Nutzer entschieden hat. Ergebnis gehört nach
 [DECISIONS.md](DECISIONS.md).
 
-- [ ] **Sollen Tiere und Passanten über Hügel laufen statt hindurch?** Direkte Folge der
-      Hügel-Reparatur vom 2026-09-23: Hügel sind keine Laufhindernisse mehr, aber Tiere
-      passen ihre Höhe nie an — sie laufen jetzt **durch** den Berg. Bei 7 m Radius und 2,6 m
-      Höhe ist das Tier dabei mehrere Sekunden komplett verschwunden.
-      Drei Möglichkeiten: **(a)** die Höhe mitrechnen (der saubere Weg, Herleitung steht unter
-      *Mittelfristig* — ein neues Stück System, deshalb erst deine Freigabe), **(b)** zurück
-      auf den alten Stand, dann läuft die Katze wieder außen herum, **(c)** so lassen und
-      abwarten, ob es im Spiel überhaupt auffällt. Die Rückkehr zu (b) ist ein Einzeiler.
-      **Nur im Spiel zu beurteilen** — beide Fehler sind sichtbar, welcher mehr stört, sieht
-      man erst.
+- [ ] **Wie kommt die Bewegung in die dritte Dimension — und braucht es dafür ein zweites
+      Gebiet?** Aus dem Playtest mit dem Nutzer (2026-09-23), nachdem die Katze durch den Hügel
+      lief: „Vielleicht müssen wir da wirklich einen separaten Auftrag machen, dass wir sagen,
+      okay, wir wollen jetzt in den eher dreidimensionalen Bereich gehen, zumindest was das
+      Movement angeht, weil ich würde gerne schon irgendwann Berge reinbringen."
+      **Sein Vorschlag:** den jetzigen Stand so lassen, einen neuen Branch aufmachen und darin
+      ein **zweites Gebiet** neben das bestehende setzen — Grundstruktur dupliziert (Zäune,
+      Wege), aber bergig, gräulichere Grundfarbe, die Zäune in der Mitte geöffnet, sodass beide
+      verbunden sind. Dort dann mit ein, zwei Passanten das Höhen-Movement erproben.
+      **Meine Empfehlung: in drei Schritten, und das zweite Gebiet zuletzt.**
+      1. **Bewegung in 3D zuerst, auf der bestehenden Karte.** Was erprobt werden soll — ob
+         Tiere und Passanten Höhen bewältigen — ist an den drei vorhandenen Hügeln heute
+         testbar. Es fehlen keine Berge, es fehlt die Höhenabfrage, und die setzt an genau
+         zwei Stellen an (siehe *Mittelfristig*). Ein neues Gebiet macht diesen Test nicht
+         besser, nur später.
+      2. **Danach das Gelände** (*Jetzt* Punkt 6). „Die Berge, die wir jetzt hier haben, die
+         sind Quatsch" ist inzwischen die **vierte** unabhängige Meldung zum selben Ding.
+         Richtige Berge gehören dort hinein — ein zweites Gebiet, das auf dem heutigen
+         Kuppel-Generator aufbaut, würde nur verdoppeln, was ohnehin ersetzt werden soll.
+      3. **Das zweite Gebiet bleibt, was es im GDD schon ist:** eines der vier angrenzenden
+         Gebiete unter *Langfristig*, deren Zugang beim Kippen-Händler bezahlt wird. Als
+         Fortschritt hat es einen Sinn, als Testgelände wäre es der teuerste Weg zum billigsten
+         Ergebnis.
+      **Warum es teurer ist, als es klingt:** Die Welt ist heute genau ein Quadrat.
+      `WORLD_SIZE` steckt an 8 Stellen, der Zaun ist als Weltgrenze daraus gerechnet,
+      `random_world_position()` würfelt darin, und es gibt **24** feste Zonen-Konstanten
+      (`FOREST_ZONE_CENTER` und Geschwister). „Das Gebiet duplizieren" heißt: die
+      Weltgenerierung von „ein Quadrat" auf „mehrere Quadrate" verallgemeinern — das berührt
+      alles, was irgendetwas platziert. Das ist ein größerer Umbau als die Höhenabfrage,
+      **nicht** ein Nebenprodukt davon.
+      **Was für seinen Vorschlag spricht** und wogegen ich nicht argumentiere: Ein getrenntes
+      Gebiet kann nichts kaputtmachen, was schon funktioniert. Diese Sicherheit gibt aber schon
+      der Branch — dafür braucht es keinen zweiten Landstrich.
+      **Zu entscheiden ist also nur:** Reihenfolge wie oben, oder das zweite Gebiet doch
+      vorziehen? Und davon unabhängig die kleine Frage: Was passiert bis dahin mit den Hügeln —
+      **(a)** so lassen (Tiere laufen hindurch), **(b)** zurück auf den alten Stand (Tiere
+      laufen außen herum, ein Einzeiler)?
 - [ ] **Welche Assets werden beschafft?** Die Recherche liegt vor (*Jetzt* Punkt 4), die
       Freigabe fehlt — **je Punkt einzeln**, weil sie unterschiedlich sicher sind:
       Mülleimer (sehr sicher, CC0) · Wände (kein Download nötig) · Schild (erst nachsehen) ·
