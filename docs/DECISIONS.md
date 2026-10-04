@@ -9,6 +9,32 @@ Offene, noch nicht entschiedene Fragen stehen dagegen in [TASKS.md](TASKS.md).
 
 ---
 
+## 2026-10-04 — Die Entscheidungsliste durchgegangen
+
+Der Nutzer hat die offenen Fragen aus TASKS.md *Wartet auf Entscheidung* in einem Zug
+beantwortet. Festgelegt:
+
+- **Hütten mit Wänden vor dem Gelände.** Punkt 6 (Gelände) bleibt der nächste große
+  Brocken, die Wände kommen aber zuerst: „Da fände ich das mit den Häusern erstmal kurz
+  wichtiger … dann kann ich mir das anschauen und sagen, ob das so passt."
+  **Warum:** kleiner, ohne Download, und sofort sichtbar.
+- **Ladungsballon bleibt, das GDD bekommt eine Ausnahme.** Automatisch aufsammeln im
+  Vorbeigehen „könnte halt ein Item sein, was man sich dann kauft … das wäre ganz gut."
+  **Warum vereinbar:** Er wirkt nur, wo der Spieler selbst läuft — kein Fortschritt ohne
+  Anwesenheit. Die Grenze gegen Idle-Mechaniken bleibt sonst bestehen.
+- **Magnet bleibt, wie er ist** (wirkt nur mit dem Ballon): „Eigentlich ist es egal."
+- **Begleittier:** Aufschließtempo 9,0 bestätigt; freies Streifen nur im Stehen ist in
+  Ordnung („ergibt Sinn"). Ob es durch Häuser läuft, wird erst angefasst, wenn es auffällt.
+- **Abgenommen aus dem Spiel:** Aufheb-Reichweite 2 m mit Blickkegel, Ducken mit 17 cm
+  Kamerahub, Charakterwechsel.
+- **Zigarettenstummel:** Die heutigen sind „ganz okay", trotzdem nach Varianten suchen
+  (Größen, abgebranntes Ende) — entgegen der Empfehlung vom 2026-09-20, extern gar nicht
+  zu suchen. Die Recherche fand nur CC-BY-Modelle; was daraus wird, ist offen.
+- **Die Wegwerf-Inszenierung soll erzählen, wie der Müll entsteht:** Passanten rauchen
+  sichtbar, essen sichtbar, und werfen dann den Rest weg — Bananenschale statt Banane.
+
+---
+
 ## 2026-10-04 — Mülleimer: kaufen, aufstellen, und der Spieler leert sie
 
 Der Nutzer am 2026-10-04: Mülleimer kauft man im Shop, stellt sie in der Gegend auf, und

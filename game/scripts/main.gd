@@ -115,7 +115,7 @@ const PET_CALL_RANGE = 2.0
 # Spieler wieder aus PET_FOLLOW_DISTANCE trug - gemessen pendelte sich der Abstand bei 5,9 m
 # ein statt frei zu wandern. Deutlich niedriger als PET_FOLLOW_DISTANCE (hier: die Hälfte),
 # damit ein frisches Wanderziel Luft hat, bevor der nächste Aufschließ-Zyklus ausgelöst wird.
-# VORSCHLAG, vom Nutzer noch zu bestätigen - siehe COMPANION_FOLLOW_SPEED weiter unten.
+# Seit 2026-10-04 kein Vorschlag mehr: Der Nutzer hat das Mitstreifen als Ganzes abgenommen.
 const PET_FOLLOW_RESUME_DISTANCE = 3.0
 # Hund und Katze sollen mitkommen können, aber jetzt als freies Umherstreifen um den Spieler
 # statt als starres Hinterhertrotten (Nutzer, 2026-09-20: "Die sollen ja auch ein bisschen frei
@@ -137,7 +137,7 @@ const PET_FOLLOW_RESUME_DISTANCE = 3.0
 #
 # Der bisherige Wert 6,6 (10 % über dem Grundtempo SPEED = 6.0) war fürs Dauer-Hinterherlaufen
 # gedacht und dafür richtig bemessen - fürs seltenere, zügige Aufschließen ist er zu behäbig.
-# VORSCHLAG, vom Nutzer noch zu bestätigen: 9.0, rund 50 % über dem Grundtempo. Richtigstellung
+# Vom Nutzer am 2026-10-04 bestätigt: 9.0, rund 50 % über dem Grundtempo. Richtigstellung
 # (reviewer-Befund 2026-09-20): 9,0 m/s sind 32 km/h, also voller Lauf, KEIN Trab - ein Hundetrab
 # liegt bei 3-4 m/s. Die Zahl bleibt vertretbar (ein aufgeregt zum Halter zurückrennendes Tier),
 # nur die vorherige Begründung "trabender Hund" war falsch. Bleibt unter dem maximal möglichen
@@ -886,9 +886,8 @@ func has_upgrade(item_id: String) -> bool:
 ## 83-86° unter der Kamera-Achse). Der Haufen wuchs bis MAX_CIGARETTES, ab dem die Passanten
 ## nichts mehr werfen - die ganze Wegwerf-Inszenierung stirbt. Der Magnet wirkt deshalb jetzt
 ## nur noch zusammen mit dem Ballon: er zieht zusammen, die Automatik sammelt ein - das war
-## vermutlich ohnehin die ursprüngliche Idee. VORSCHLAG, keine Festlegung: was der Magnet ohne
-## Ballon tun soll (falls überhaupt etwas), ist eine Spielentscheidung und steht beim Nutzer
-## auf der Entscheidungsliste.
+## vermutlich ohnehin die ursprüngliche Idee. Vom Nutzer am 2026-10-04 so belassen ("eigentlich
+## ist es egal") - ohne Ballon tut der Magnet weiterhin nichts, das ist bekannt und gewollt.
 func apply_magnet_pull(delta: float):
 	if not has_upgrade("magnet") or not has_upgrade("balloon") or player == null:
 		return
