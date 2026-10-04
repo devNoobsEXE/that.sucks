@@ -1248,3 +1248,46 @@ aus dem Kit zu ersetzen. `feature/huetten-waende` (Mini-Market-Box-Wände) ist v
   gelöst, weil er (wie bei Bäumen) ungeprüft bleibt und der Fall nur für Spielstände mit Eimern
   im Dorfgebiet auftritt; Entscheidung beim Nutzer (Eimer ins Inventar zurück oder zur
   nächsten freien Stelle schieben).
+
+## 2026-10-04 (spät) — Dorf: Vielfalt, Obergeschosse, Bodenfix
+Anlass: Playtest des Nutzers („Durch die Bodendielen sieht man das Gras durch. Das Dorf ist süß.
+Vielleicht kann man die Häuser unterschiedlicher gestalten. Wie ist es mit einem weiteren
+Stockwerk auf manche Häuser?").
+- **Boden:** `planks.glb` besteht aus Brettern mit Fugen (Oberseiten 0,06/0,03/0,0 über dem
+  Ursprung). Der Boden saß mit dem Maßstab 2,6 so tief, dass bis auf das höchste Brett alles unter
+  dem Gelände lag. Jetzt: Modell nur in der Fläche skaliert (Dicke 1:1, höchstes Brett +3 cm) und
+  darunter eine geschlossene Platte (0,98 Zelle, 5 cm dick, braun) - die Platte füllt die Fugen,
+  ihre Oberkante (+2,5 cm) liegt unter dem niedrigsten sichtbaren Brett.
+- **Vielfalt von Hand statt gewürfelt:** `house_on_street(..., style)` bekommt je Haus ein
+  Dictionary. Gewürfelt wäre das Dorf bei jedem Start ein anderes; der Nutzer soll „sein" Dorf
+  wiedererkennen (gleiche Linie wie die geraden Straßen). Kosten: neue Häuser brauchen einen
+  Eintrag, sonst sind sie glatt.
+- **Eckzellen:** Wo eine Eckzelle ein Fenster/Detail an einer Kante tragen soll, wird das fertige
+  `wall-corner` durch zwei Wände plus `wall-corner-detail` (Eckpfosten, gleiche Maße wie am L-Teil)
+  ersetzt - sonst hätte ein 3 breites Haus an der Front nie ein Fenster neben der Tür. Der Pfosten
+  ist an Holzhäusern aus Stein (es gibt kein Holz-Gegenstück): optisch ungeprüft.
+- **Breiten:** zwei Häuser (Dorf West, Dorf Nord 2) sind jetzt 2 breit statt 3, Tür in der
+  Eckzelle (wie die Einsiedlerhütte). Ihre Fläche liegt komplett innerhalb der alten 3er-Fläche
+  (Türzelle bleibt auf dem Fußpunkt), also werden Lücken zu Nachbarn und Wegen nur größer. Kein
+  Haus wurde breiter. Das mildert die Scheunen-Wirkung (Frage des Vorgängers) etwas, beantwortet
+  sie nicht.
+- **Zweistöckig:** Hof West (4 breit), Dorf Südwest (3 breit) und Dorf Nordost (3 breit). Wände
+  einfach darüber gestapelt (Geschosshöhe 2,6 = eine Zelle, GEMESSEN). **Zwischendecke: ja** -
+  geschlossene Platte (0,96 Zelle, 6 cm), damit man von unten durch Fenster nicht ins offene
+  Dachgeschoss sieht. Keine Treppe, innen nicht begehbar. **Obergeschoss ohne Kollision** (niemand
+  kommt hin; die Wände des Erdgeschosses reichen schon bis 2,6 m). Im Obergeschoss wird die Tür
+  zum Fenster. Dach 2,6 m höher; Dachfenster/Kamin rechnen mit der Geschosszahl.
+- **Dach:** flach (`roof`) oder steil (`roof-high`), Gaubenvariante (`roof-window`) nur in
+  Mittelspalten (die Endstücke mit Zierleiste haben keine). Der Kamin steht auf der Rückseite;
+  Höhe in geschlossener Form so gerechnet, dass er 0,2 Zellen über den First ragt und unten 0,1
+  im Dach steckt.
+- **Nicht benutzt:** `overhang` (liegt gemessen INNEN an der Wand, x 0,14...0,425, ist also kein
+  Vordach), Balkon und Treppe (Treppe würde eine Kollisionsstufe vor die Tür setzen; Balkon
+  bräuchte begehbares Obergeschoss), `roof-point` (Pyramide für ein Haus mit einer Zelle).
+- **Zuschnitt je Haus** (Reihenfolge wie `house_data`): Hof West: 4 breit, 2 Geschosse, flaches
+  Dach mit 2 Gauben, Kamin, Laterne, Läden/Glas; Hof Ost: 3 breit, steiles Dach, Kamin, rote und
+  grüne Banner; Dorf West: 2 breit, rundes Fenster, Laterne, Seitenfenster; Dorf Südwest: 2
+  Geschosse, Läden oben, Gaube, Kamin; Dorf Nord 1: kleine Fenster, Gaube, Kamin, Laterne, Kreuz-
+  Detail hinten; Dorf Nord 2: 2 breit, steiles Dach, Läden, waagerechte Details hinten, Kamin;
+  Dorf Nordost: 2 Geschosse, Läden, Diagonal-Detail hinten, Holz/Holz, Kamin; Einsiedlerhütte:
+  2 breit, steiles Dach, Kamin, Läden, Laterne.

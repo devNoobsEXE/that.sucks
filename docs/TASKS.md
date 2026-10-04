@@ -56,6 +56,35 @@ reinen Spiel-Branch, auf dem die drei Code-Branches zusammen lagen.
 offen ist, steht unter *Wartet auf Entscheidung* (Zahlen, die nur im Spiel zu beurteilen
 sind) und unter *Ungeprüft* (Randfälle, die niemand gesehen hat).
 
+## Aus dem Playtest mit dem Nutzer (2026-10-04, spät) — Dorf
+
+Gespielt auf `test/dorf` (Dorf aus dem Fantasy Town Kit). Gesamteindruck: „Sieht schon mal gut
+aus … Das Dorf ist süß." Drei Befunde, umgesetzt auf `feature/dorf-fantasy-town`, **noch nicht
+gespielt**.
+
+- [x] **Gras unter den Dielen.** „Durch die Bodendielen sieht man das Gras durch."
+      **Ursache (im Code und an den GLB-Vertexdaten nachgesehen):** `planks.glb` ist keine
+      Platte, sondern einzelne Bretter mit Fugen; die Oberseiten liegen auf 0,06 / 0,03 / 0,0
+      über dem Modellursprung. `build_house()` setzte den Ursprung auf `PATH_SURFACE_HEIGHT -
+      0,06 * 2,6` = −12,6 cm (Modell auf Zellmaßstab 2,6 vergrößert, damit auch die Dicke) — nur
+      das höchste Brett ragte über das Gelände, die niedrigeren Flächen und alle Fugen lagen
+      darunter. **Behoben:** Boden nur in der Fläche skaliert (Dicke 1:1, höchstes Brett wieder
+      +3 cm) und eine geschlossene dunkle Platte darunter (`build_house_floor()`).
+- [x] **Häuser unterschiedlicher gestalten.** „Vielleicht kann man die Häuser unterschiedlicher
+      gestalten." **Ursache:** Alle Häuser kamen aus derselben Regel (`build_house_cell` mit fest
+      verdrahteten Fenstern, ein Dach, 3 breit). **Umgesetzt:** Jedes Haus hat einen von Hand
+      festgelegten Zuschnitt (`style`, deterministisch, kein Zufall) mit Fensterart je Zelle
+      (Glas, rund, klein, Läden), Wand-Details (Kreuz, waagerecht, diagonal), steilem oder
+      flachem Dach, Dachfenstern, Kamin, Laterne, Bannern und Breiten 2 bis 4. Liste je Haus:
+      DECISIONS.md. Damit ist auch die Scheunen-Frage (Ungeprüft) teilweise entschärft: zwei
+      Häuser sind jetzt nur 5,2 m lang.
+- [x] **Zweites Stockwerk.** „Wie ist es mit einem weiteren Stockwerk auf manche Häuser?"
+      **Umgesetzt:** drei von acht Häusern (Hof West, Dorf Südwest, Dorf Nordost), Wände
+      gestapelt, Dach oben, geschlossene Geschossdecke, innen nicht begehbar, ohne Kollision im
+      Obergeschoss. Mit dem früheren Befund „zwei Stockwerke statt einem" (Abschnitt Abend) ist
+      das **kein** Widerspruch: Damals störte die zusammengestückelte Plattform, nicht das zweite
+      Geschoss selbst — der Nutzer fragt jetzt ausdrücklich danach.
+
 ## Aus dem Playtest mit dem Nutzer (2026-10-04, Abend)
 
 Gespielt auf `test/huetten-waende` (Hütten-Wände + Müll-Modelle + Shop-Deko).
@@ -1020,6 +1049,16 @@ gespielt, es war nur nie hier eingetragen.
       ersten Hofhauses? Liegt kein Müll in Wänden? Zwei Häuser Nordseite ~2 m Lücke: zu eng?
       Gespeicherte Mülleimer aus einem alten Spielstand können jetzt in einem Haus stehen
       (siehe DECISIONS.md) — ein Eimer-Stand-in-Wand-Fall bitte melden.
+
+- [ ] **Vielfalt und Obergeschosse im Dorf (2026-10-04, spät, `feature/dorf-fantasy-town`)** —
+      nur Maße und Kollision per Skript geprüft (alle 8 Türen frei, alle Fenster-/Detailwände
+      blockiert, Obergeschoss sitzt exakt auf 2,6 m), optisch nie gesehen. Im Spiel zu
+      beurteilen: Sieht der Gras-Durchblick weg aus (Boden: Bretter 3-6 cm über dem Gelände auf
+      dunkler Platte)? Sitzen Eckpfosten bei den Eckzellen mit Fenster richtig (`wall-corner-detail`
+      auch an Holzhäusern in Steingrau)? Stehen Kamine auf dem Dach (nicht schwebend, nicht
+      durch die Dachunterseite)? Sind die Laternen (0,45 maßstäblich, 1,8 m) neben der Tür
+      stimmig? Hängen die Banner bündig an der Wand? Wirken die drei Zweistöcker (7,35 m hoch)
+      neben der Figur zu mächtig? Ist die Zwischendecke von außen durch Fenster sichtbar?
 
 - [ ] **Müll-Modelle und Shop-Deko (2026-10-04, gemergt)** — Aussehen, Fass-Kollision und leerer Tresen am selben Abend bestätigt; offen bleiben nur die Feinheiten — nur
       über Namen und gemessene Maße gewählt, nie angesehen. Im Spiel zu beurteilen: Liest
