@@ -141,9 +141,9 @@ nächste Schritte benannt, sie sind mit **→ benannt** markiert.
       **Behoben am 2026-09-23** auf `fix/laufhindernisse-trennen`: Hügel stehen jetzt mit
       einem Laufhindernis-Radius von 0,0 in der Liste — begehbar, mit eigener Kollision, nur
       noch Platzierungssperre. Zur Laufzeit nachgeprüft, alle drei Hügel auf 0,0.
-      **Aber die Hälfte fehlt noch:** Tiere passen ihre Höhe nie an, laufen jetzt also
-      **durch** den Hügel statt außen herum. Eigener Punkt unter *Mittelfristig*, Frage an
-      den Nutzer unter *Wartet auf Entscheidung*.
+      Die andere Hälfte — Tiere passten ihre Höhe nie an und liefen deshalb **durch** den
+      Hügel — ist am selben Tag mit der Geländehöhe behoben und im Spiel bestätigt, siehe
+      *Welt und Karte*.
 - [x] **→ benannt: Ein Passant läuft durch ein Fass.** Dort fehlte die Kollision. Deko wird
       über `spawn_model()`/`place_food_prop()` gesetzt und tauchte in keiner Hindernisliste
       auf, die Ausweichkraft kannte das Fass also nicht.
@@ -151,8 +151,8 @@ nächste Schritte benannt, sie sind mit **→ benannt** markiert.
       `occupied_positions`, mit Radius **1,07** — aus den GLB-Vertexdaten vermessen (halbe
       Breite 0,38 Modell-Einheiten × Platzierungsskalierung 1,9 = 0,722 m, plus 0,35 m für die
       halbe Breite dessen, der da herumläuft; Anhalt ist die Spielerkapsel mit 0,32).
-      **Für Begleittiere sofort wirksam, für Passanten erst**, wenn deren Ausweichkraft aus
-      `fix/passanten-movement` in `main` ist — die nutzen dieselbe Funktion.
+      Wirkt für Begleittiere und — seit dem Merge vom 2026-09-23 — auch für Passanten; beide
+      nutzen dieselbe Funktion.
 - [x] **→ benannt: Die Wurfhäufigkeit der Passanten soll hoch**, damit dem Spieler der Müll
       nicht ausgeht. **Erhöht am 2026-09-23**, nachdem der Nutzer bei der Durchsicht bemerkte,
       dass es nie passiert war: „Ich sage so, einmal in 30 Sekunden gefühlt so ein bisschen."
@@ -233,15 +233,16 @@ wiederhergestellt.)
       **vier** unabhängigen Meldungen zum selben Ding.
 ---
 
-## Passanten-Movement — im Spiel abgenommen (2026-09-23)
+## Passanten-Movement — im Spiel abgenommen und gemergt (2026-09-23)
 
-Branch `test/passanten`, **Pull Request #1**, fünf Commits, zu GitHub gepusht. Der Nutzer hat
-es am 2026-09-23 auf `test/hindernisse` gespielt und abgenommen: **„Passanten laufen nun auch
-gut, ist auch gelöst."** Damit ist der größte Punkt aus *Jetzt* Punkt 3 erledigt und die drei
-Befunde aus dem Playtest mit dem Bruder, die daran hingen, ebenfalls.
+Branch `test/passanten`, **Pull Request #1**. Der Nutzer hat es am 2026-09-23 auf
+`test/hindernisse` gespielt und abgenommen: **„Passanten laufen nun auch gut, ist auch
+gelöst."** Damit ist *Jetzt* Punkt 3 erledigt und die drei Befunde aus dem Playtest mit dem
+Bruder, die daran hingen, ebenfalls. **Am selben Tag in `main` gemergt**, zusammen mit den
+übrigen fünf Branches über den Spielbranch (Begründung im Merge-Commit `b870681`).
 
-**Offen bleibt nur die Formsache:** Der `reviewer` hat den Branch nicht gesehen. Laut
-Arbeitsregel 8 müsste er das vor einem Merge — wann er läuft, entscheidet der Nutzer.
+**Ohne `reviewer`, bewusst:** Der Nutzer: „den brauchst du ja nicht, wenn ich sage, dass es
+passt, oder?" — eine Auslassung mit Ansage, kein Versehen.
 
 - [x] **Was drin ist:** Passanten weichen Gebäuden aus (`get_building_avoidance_push()`) und
       einander; am Streckenende wechseln sie auf eine dort anschließende Route statt
@@ -256,15 +257,15 @@ Arbeitsregel 8 müsste er das vor einem Merge — wann er läuft, entscheidet de
 - [x] **Fässer** — am 2026-09-23 ebenfalls im Spiel bestätigt: „Die laufen jetzt drum rum, das
       sieht schon mal gut aus." Gebaut auf `fix/laufhindernisse-trennen`, siehe das Protokoll
       oben.
-- [ ] **Noch offen an diesem Branch:** Am **Rondell** wird weiter umgedreht, weil der Ring
+- [ ] **Noch offen aus dieser Arbeit:** Am **Rondell** wird weiter umgedreht, weil der Ring
       selbst keine `walking_route` ist. Vom Nutzer bisher nicht bemängelt — es fällt
       offenbar nicht auf. Andere Deko als die Fässer (Bäume, Büsche) ist für Passanten
       weiterhin kein Hindernis; für Bäume gibt es `get_tree_avoidance_push()`, die Passanten
       aber nicht nutzen.
-- [ ] **Aufräumen vor dem Merge:** Die beiden obersten Commits sitzen nur auf
-      `test/passanten` und nicht auf `fix/passanten-movement`. `test/passanten` ist
-      ursprünglich als Wegwerf-Spielbranch entstanden — gemergt werden sollte die
-      aufgeräumte Fassung, nicht der Spielbranch.
+- [x] **Aufräumen vor dem Merge — hat sich erledigt.** Geplant war, die aufgeräumte Fassung
+      `fix/passanten-movement` zu mergen statt des Spielbranches. Gemergt wurde am 2026-09-23
+      stattdessen alles zusammen über `test/hindernisse`, wo die Konflikte schon aufgelöst
+      waren. Beide Branches sind gelöscht, ihr Inhalt steckt in `main`.
 
 ---
 
@@ -272,11 +273,18 @@ Arbeitsregel 8 müsste er das vor einem Merge — wann er läuft, entscheidet de
 
 Vom Nutzer am 2026-09-20 als das Nächste benannt. Von oben nach unten.
 **Punkt 1 und 2 sind am 2026-09-22 erledigt und gemergt** — Einzelheiten oben unter
-*Gemergt am 2026-09-22*. Es geht also mit Punkt 3 weiter.
+*Gemergt am 2026-09-22*. **Punkt 3 ist am 2026-09-23 erledigt und gemergt**, siehe
+*Passanten-Movement* oben. Es geht also mit Punkt 4 weiter — oder mit Punkt 6, der laut
+Entscheidung vom 2026-09-23 der nächste große Brocken ist.
 
-### 3. Passanten haben kein brauchbares Movement
+### 3. Passanten haben kein brauchbares Movement — erledigt am 2026-09-23
 
-- [ ] Drei Befunde, die der Nutzer ausdrücklich zusammengezogen hat: „Die Passanten laufen
+- [x] **Erledigt und gemergt am 2026-09-23**, im Spiel abgenommen — Einzelheiten oben unter
+      *Passanten-Movement*. Nicht abgedeckt ist nur der dritte Befund in seinem zweiten Teil
+      („kein Grund, irgendwohin zu gehen"): Die Passanten wechseln jetzt Routen, haben aber
+      weiter kein Ziel. Das gehört zu „NPCs gehören zu einem Ort" unter *Mittelfristig*.
+      Der ursprüngliche Befund zum Nachlesen:
+      Drei Befunde, die der Nutzer ausdrücklich zusammengezogen hat: „Die Passanten laufen
       teilweise durch den Shop durch, die haben keine Kollision, auch nicht miteinander. Das
       Movement von denen ist so kacke, dass wir wirklich hier arbeiten [müssen]."
       1. **Sie laufen durch Gebäude.** Bewegung per `position +=` **ohne Physik**
@@ -425,13 +433,9 @@ Größere, aber klar umrissene Bausteine. Nichts davon ist dringend, alles ist e
       korrigiert seine Höhe nicht selbst — geprüft: `update_hunting_fox()` setzt
       `prey.node.position = node.position + Vector3(-0.4, 0, -0.4)`, übernimmt also die
       Fuchsposition komplett inklusive Y, kein Sonderfall nötig.
-      **Ungeprüft im Spiel** (headless nicht sichtbar): Laufen Tiere jetzt sichtbar über die
-      Hügel statt hindurch, und ruckelt an den wabbelnden Hügelrändern etwas? Der `umsetzer`
-      konnte das nur rechnerisch, nicht optisch prüfen.
-      **Merge-Hinweis:** Der Aufgabentext hier stand ohne den „FREIGEGEBEN"-Zusatz aus
-      `docs/playtest-nutzer` — dieser Branch zweigt von `fix/laufhindernisse-trennen` ab, nicht
-      von `docs/playtest-nutzer`. Wer beide zusammenführt, sollte diesen Eintrag danach mit dem
-      dortigen Wortlaut abgleichen.
+      **Im Spiel bestätigt am 2026-09-23:** „Ich habe es jetzt mit dem Hund geprüft, aber der
+      läuft den Hügel hoch tatsächlich." Ob es an den wabbelnden Hügelrändern ruckelt, hat
+      niemand gezielt angesehen — gemeldet wurde es auch nicht.
 - [ ] **Dorf-Umbau: Häuser stehen zu weit von der Straße** — `setup_map_layout()` versetzt
       sie über `offset_house_beside_path()` / `offset_house_away_from()` um **10–15 m** von
       den Wegpunkten weg, damit sie dem Schweinegehege und der Zaunlinie nicht in die Quere
@@ -484,8 +488,7 @@ Größere, aber klar umrissene Bausteine. Nichts davon ist dringend, alles ist e
 ### Tiere und NPCs
 
 - [x] **Tiere rufen bekommt eine eigene Taste, einen eigenen Namen und zwei Pfeiftöne.**
-      Aus dem Playtest mit dem Nutzer (2026-09-23, protokolliert auf dem noch nicht in `main`
-      gemergten Branch `docs/playtest-nutzer`): „Ich würde das tatsächlich auf eine andere
+      Aus dem Playtest mit dem Nutzer (2026-09-23): „Ich würde das tatsächlich auf eine andere
       Taste als auf `F` legen, weil das ist sonst sehr verwirrend." Umgesetzt auf
       `feature/tier-rufen-taste-b`:
       1. **Eigene Taste `B`.** `handle_interaction()` fragt jetzt `KEY_B` mit eigener
@@ -498,11 +501,12 @@ Größere, aber klar umrissene Bausteine. Nichts davon ist dringend, alles ist e
       3. **Zwei Pfeiftöne**, `create_pet_call_sound()` (500→1100 Hz) und
          `create_pet_release_sound()` (1100→500 Hz, exakt gespiegelt), beide über einen neuen
          gemeinsamen Baustein `create_pet_sweep_sound()` nach dem Vorbild von
-         `create_pickup_sound()`. Alle Zahlen (Frequenzen, 0,35 s Dauer) sind Vorschläge,
-         keine Festlegung — im Code kommentiert, warum genau diese.
+         `create_pickup_sound()`. Die Zahlen (Frequenzen, 0,35 s Dauer) waren Vorschläge und
+         sind seit dem 2026-09-23 abgenommen: „Pfeifen ist super, passt."
       **Nicht angefasst wie angewiesen:** `PET_FOLLOW_DISTANCE` (eigene Aufgabe direkt
-      darunter/auf dem genannten Branch).
-      **Ungeprüft:** Alles Akustische — ob die Pfeiftöne wie ein Pfeifen statt wie ein Piepsen
+      darunter).
+      **Im Spiel bestätigt am 2026-09-23**, alles gemergt. Offen ist nur noch, ob
+      „wegschicken" das richtige Wort ist — siehe das Protokoll oben.
 - [x] **Rufweite und Streifradius waren derselbe Wert — getrennt am 2026-09-23.**
       `PET_FOLLOW_DISTANCE = 6.0` wurde an zwei Stellen gelesen: `find_nearby_pet()` als
       **Rufweite**, `update_pet_follow()` als **Streifradius** eines folgenden Tiers. Ein Wert,
@@ -704,8 +708,8 @@ Nicht anfangen, bevor der Nutzer entschieden hat. Ergebnis gehört nach
       3. **Das zweite Gebiet zuletzt**, als das, was es im GDD schon ist: eines der vier
          angrenzenden Gebiete, Zugang beim Kippen-Händler bezahlt (*Langfristig*).
       Begründung und Zahlen stehen in [DECISIONS.md](DECISIONS.md).
-      **Was davon offen blieb:** Was bis dahin mit den Hügeln passiert. Tiere laufen derzeit
-      durch sie hindurch; die Rückkehr zum alten Stand (außen herum) wäre ein Einzeiler.
+      **Schritt 1 ist erledigt** (2026-09-23): Tiere und Passanten folgen der Geländehöhe und
+      laufen über die Hügel statt hindurch — im Spiel bestätigt. Als Nächstes kommt Schritt 2.
 - [ ] **Welche Assets werden beschafft?** Die Recherche liegt vor (*Jetzt* Punkt 4), die
       Freigabe fehlt — **je Punkt einzeln**, weil sie unterschiedlich sicher sind:
       Mülleimer (sehr sicher, CC0) · Wände (kein Download nötig) · Schild (erst nachsehen) ·
@@ -795,7 +799,7 @@ Nicht anfangen, bevor der Nutzer entschieden hat. Ergebnis gehört nach
         weit = das „Anschauen" ist bedeutungslos.
       - **Ladungsballon: Preis 300, letzter Listenplatz.** Der Nutzer wollte „mal gucken,
         welcher Skill-Level" — der Listenplatz ist aber **technisch nicht ganz frei**, siehe
-        das Bool-Array unter *Was gerade läuft*. Frei ist, an welcher Stelle er im Shop
+        den Fallstrick „Gekaufte Upgrades landen im falschen Item" in der CLAUDE.md. Frei ist, an welcher Stelle er im Shop
         *angezeigt* wird und was er kostet.
       - **`F`-Rangfolge:** Shop schließen → Müll aufheben → Tier loslassen → Shop öffnen →
         Tier rufen. Begründung: Aufheben ist die häufigste Aktion, sonst lässt man aus
@@ -833,10 +837,11 @@ gespielt, es war nur nie hier eingetragen.
       nicht prüfbar (Befund des `reviewer` vom 2026-09-20). Der Rest der UI-Skalierung ist
       bestätigt.
 - [ ] **Welche UI-Stufe ist die richtige Voreinstellung?** Das Spiel startet auf 100 %.
-- [ ] **Müll-Nachschub im Gleichgewicht?** Die Passanten werfen ~11 Stück pro Minute, der
-      Grundbestand liegt bei 50, die Obergrenze bei 110. Bestätigt ist, *dass* es
-      funktioniert; ob die Zahlen sich richtig anfühlen, ist nicht beurteilt. Wird die
-      110er-Grenze je erreicht, wirft niemand mehr — das müsste auffallen.
+- [ ] **Müll-Nachschub im Gleichgewicht?** Seit dem 2026-09-23 werfen die Passanten
+      ~23 Stück pro Minute (vorher ~11), der Grundbestand liegt bei 50, die Obergrenze bei
+      140 (vorher 110). Bestätigt ist, *dass* es funktioniert; ob die neuen Zahlen sich
+      richtig anfühlen, ist nicht beurteilt. Wird die 140er-Grenze je erreicht, wirft niemand
+      mehr — das müsste auffallen.
 - [ ] **Wiederholen sich die Wegwerf-Sprüche spürbar?** Die Auswahl ist reines `randi()`
       ohne Wiederholungsschutz. Ein paar Sprüche sind im Spiel gesehen und für gut befunden.
 - [ ] Kartenlayout (Hof, Dorf, Fuchs-Zone, Einsiedlerhütte, Hügel) ist rechnerisch geprüft,
@@ -874,40 +879,17 @@ dringend, nichts davon blockiert etwas.
 
 ---
 
-## Stand der Branches (2026-09-23, Abend)
+## Stand der Branches (2026-10-04)
 
-**`main` ist unverändert** — es ist an diesem Tag **nichts** gemergt worden. Merges gibt
-ausschließlich der Nutzer frei (Arbeitsregel 2), und **wann der `reviewer` läuft, entscheidet
-ebenfalls er** (Arbeitsregel 8). Er hat keinen der folgenden Branches gesehen.
+**Alles liegt in `main`, es gibt keine offenen Branches** — weder lokal noch auf GitHub.
+Am 2026-09-23 hat der Nutzer alle wartenden Branches freigegeben, nachdem er jedes Stück im
+Spiel abgenommen hatte (Merge-Commit `b870681`). Gemergt wurde ausnahmsweise über den
+Spielbranch `test/hindernisse`, weil dort alle Konflikte schon aufgelöst waren; der
+`reviewer` hat nichts davon gesehen, auf ausdrücklichen Wunsch des Nutzers. Danach kamen
+noch die gemessenen Laufradien und die Durchsicht der Liste dazu.
 
-Neun Branches warten. Die Reihenfolge unten ist auch die empfohlene Merge-Reihenfolge — sie
-bauen teils aufeinander auf:
-
-| Branch | Commits | Inhalt | Im Spiel? |
-|---|---|---|---|
-| `test/passanten` | 5 | Passanten-Movement, **PR #1**, gepusht | **abgenommen** |
-| `fix/passanten-movement` | 2 | dieselbe Arbeit, aufgeräumte Fassung ohne die beiden Spielbranch-Commits | — |
-| `fix/laufhindernisse-trennen` | 3 | `occupied_positions` getrennt, Hügel begehbar, Fässer als Hindernis, Shop-Reichweite 3,0 | Fässer **abgenommen** |
-| `fix/reh-hoehe` | 1 | Reh schwebte 21,3 cm, `PET_Y_OFFSETS` korrigiert | ungeprüft |
-| `feature/tiere-gelaendehoehe` | 4 | Tiere und Passanten folgen der Geländehöhe (baut auf `fix/laufhindernisse-trennen`) | **ungeprüft** |
-| `feature/tier-rufen-taste-b` | 2 | Rufen/Wegschicken auf `B`, Wort „wegschicken", zwei Pfeiftöne | **ungeprüft** |
-| `feature/tier-rufen-naeher` | 3 | Rufweite 2,0 m, Blickkontakt (baut auf `feature/tier-rufen-taste-b`) | ungeprüft |
-| `docs/playtest-nutzer` | 6 | Protokoll, Entscheidungen, Aufgaben dieses Tages | — |
-| `docs/aufgaben-uebersicht` | 2 | `tools/aufgaben-uebersicht.sh` + Vorlage, Arbeitsregel 3 erweitert | — |
-
-**`test/hindernisse`** ist der Wegwerf-Spielbranch, auf dem alles davon zusammenliegt — der
-Arbeitsbaum steht darauf. Er wird **nicht** gemergt und nach dem Testen gelöscht
-(Arbeitsregel 2); maßgeblich sind die Einzelbranches.
-
-**Was beim Mergen auf Konflikte zu gefasst ist:** `docs/TASKS.md` und `docs/DECISIONS.md`.
-Ursache ist immer dieselbe — der `umsetzer` muss laut Vorgabe von `main` abzweigen, wo das
-Protokoll dieses Tages noch nicht liegt. Dadurch steht dieselbe Aufgabe zweimal in der Liste,
-einmal offen und einmal erledigt. **Regel beim Auflösen: die erledigte Fassung gewinnt.** Auf
-`test/hindernisse` ist genau das schon dreimal so aufgelöst worden; die Auflösung dort lässt
-sich als Vorlage lesen.
-
-**Zuerst `main` zu bewegen würde das Problem abstellen.** Solange nichts gemergt ist, zweigt
-jeder neue `umsetzer` von einem Stand ab, der die letzten zwei Tage nicht kennt.
+**Ein neuer `umsetzer` zweigt also von einem Stand ab, der alles kennt** — das Problem mit
+doppelt geführten Aufgaben beim Mergen, das hier am 2026-09-23 stand, ist damit erledigt.
 
 ## Erledigt
 

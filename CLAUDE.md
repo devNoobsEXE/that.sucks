@@ -109,6 +109,11 @@ Diese Datei bleibt schlank. Inhalte stehen in `docs/` und werden hier **nicht** 
    den Startschuss gibt der Nutzer, nicht der Hauptchat. Nach einer Umsetzung also
    berichten und **fragen**, statt ihn loszuschicken.
 
+   **Für den `playtest` gilt dasselbe** (seit 2026-10-04): Er wird nur gestartet, wenn der
+   Nutzer es sagt. Begründung des Nutzers: Er „zieht sehr viel Leistung". Der Headless-Lauf
+   vor einer Übergabe ans Spielen (siehe *Spiel ansehen und testen*) bleibt trotzdem Pflicht —
+   den erledigt der Hauptchat selbst, dafür braucht es den Agenten nicht.
+
    **Agentenläufe sind teuer.** Ein `reviewer`-Durchgang kostet 115.000–200.000 Tokens,
    weil die Agenten die Spiellogik nachbauen und mit 60 Hz durchsimulieren. Am 2026-09-22
    liefen neun Durchgänge in einer Sitzung und der Nutzer lief mitten in der Arbeit in sein
