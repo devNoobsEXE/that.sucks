@@ -56,6 +56,43 @@ reinen Spiel-Branch, auf dem die drei Code-Branches zusammen lagen.
 offen ist, steht unter *Wartet auf Entscheidung* (Zahlen, die nur im Spiel zu beurteilen
 sind) und unter *Ungeprüft* (Randfälle, die niemand gesehen hat).
 
+## Aus dem Playtest mit dem Nutzer (2026-10-04, Abend)
+
+Gespielt auf `test/huetten-waende` (Hütten-Wände + Müll-Modelle + Shop-Deko).
+
+- [ ] **Die Wände wirken zusammengeschustert.** „Du hast ja jetzt einfach nur irgendwelche
+      Quader reingesetzt … man sieht die Querbalken ein bisschen durch … ich dachte, du hast
+      richtige Wände." Das Braun ist „okay", aber nicht die Pfostenfarbe. **Ursache:** Die
+      Mini-Market-Wände waren nachgemessen 1,8 m dick, der `umsetzer` hat deshalb 0,06 dünne
+      Box-Platten mittig in die Pfosten gesetzt — die Gerüstbalken liegen außen und bleiben
+      sichtbar. Weiter offen; siehe *Hütten mit echten Wänden*.
+- [ ] **Keine Tür, nur ein Loch; Fenster ohne Glas.** „Eine Tür sehe ich leider gar nicht" —
+      der Durchgang zeigt aber „immer so sinnvoll zum Weg, das passt", und man kommt durch.
+      Fenster: „Da sollte eigentlich auch was hin."
+- [ ] **Zwei Stockwerke statt einem, und das Dach sitzt unterschiedlich hoch.** Hütten mit
+      Plattform sehen zweistöckig aus; ohne Plattform „setzt das Dach doch tiefer drauf …
+      ein bisschen weird". Gewünscht: ein Stockwerk. Ursache: `build_hut()` stapelt
+      wahlweise Plattform und Dach auf das Gerüst.
+- [ ] **Häuser stehen zu weit auseinander und nicht am Weg.** „Ich dachte, die würden näher
+      aneinander stehen … der Weg führt auch nicht zu den Häusern." Dazu die Idee, zwei
+      Hütten zu **einer längeren** zusammenzusetzen. Das ist Layout (`setup_map_layout`,
+      `setup_paths`), nicht Hüttenbau.
+- [x] **Begleittier läuft nicht durch die Hütten.** „Die Katze läuft dran vorbei, ist okay."
+      Die zurückgestellte Frage unter *Wartet auf Entscheidung* bleibt damit ruhen.
+- [x] **Der neue Müll gefällt.** „Sieht eigentlich ganz gut aus … gefällt mir."
+- [x] **Fass-Kollision wirkt**, man kommt nicht mehr durch, und der Platz vor dem Tresen ist
+      ohne die Lebensmittel „sauber, das ist in Ordnung".
+- [ ] **Passanten laufen weiter durch die Fässer.** **Ursache noch nicht gefunden:** Die
+      Fässer stehen als Laufhindernis (`BARREL_BLOCK_RADIUS` 1,07) in `occupied_positions`,
+      die Passanten lesen das über `get_building_avoidance_push()` — aber nur als weiche
+      Ausweichkraft, und deren Radius wird auf den Abstand zum eigenen Wegziel geklemmt.
+      Eins von beiden reicht offenbar nicht.
+- [ ] **Verkäuferin näher an die Kasse; die Kasse hat ein Fließband.** „Ein bisschen Quatsch,
+      oder? Gibt es da noch ein anderes [Modell]? Sonst lassen wir das erstmal so."
+      Nachgesehen: Das Mini-Market-Pack hat nur `cash-register.glb`, keine Alternative.
+- [ ] **Der Shop darf später in dieselbe Richtung gehen** wie die Hütten — beantwortet die
+      Frage unter *Wartet auf Entscheidung* grundsätzlich mit ja, sobald die Hütten stehen.
+
 ## Aus dem Playtest mit dem Nutzer (2026-10-04)
 
 Gespielt wurden `feature/muelleimer` und danach `feature/sounds`. Kurze Runden, fünf Befunde.
@@ -298,8 +335,9 @@ passt, oder?" — eine Auslassung mit Ansage, kein Versehen.
 Vom Nutzer am 2026-09-20 als das Nächste benannt. Von oben nach unten.
 **Punkt 1 und 2 sind am 2026-09-22 erledigt und gemergt** — Einzelheiten oben unter
 *Gemergt am 2026-09-22*. **Punkt 3 ist am 2026-09-23 erledigt und gemergt**, siehe
-*Passanten-Movement* oben. Es geht also mit Punkt 4 weiter — oder mit Punkt 6, der laut
-Entscheidung vom 2026-09-23 der nächste große Brocken ist.
+*Passanten-Movement* oben. **Punkt 5 ist am 2026-10-04 erledigt.** Punkt 6 bleibt der
+nächste große Brocken; am 2026-10-04 hat der Nutzer aber die **Hütten mit Wänden**
+vorgezogen („erstmal kurz wichtiger"), siehe *Welt und Karte*.
 
 ### 3. Passanten haben kein brauchbares Movement — erledigt am 2026-09-23
 
@@ -331,7 +369,8 @@ Entscheidung vom 2026-09-23 der nächste große Brocken ist.
       ich tatsächlich jetzt als Nächstes erstmal angehen. Welche Möglichkeiten haben wir,
       Assets da reinzubauen?" Zum Stil: „Vielleicht bleiben wir beim Stil, vielleicht auch
       nicht, das ist mir eigentlich echt wurscht."
-- [ ] **Jetzt zu entscheiden: was wird beschafft?** Arbeitsregel 7 — nichts wird
+- [x] **Jetzt zu entscheiden: was wird beschafft? Weitgehend entschieden am 2026-10-04** —
+      Stand je Punkt unter *Wartet auf Entscheidung*. Arbeitsregel 7 — nichts wird
       heruntergeladen, bevor der Nutzer je Punkt zustimmt. Die fünf Lücken, nach Sicherheit
       sortiert:
       1. **Mülleimer — sicherster Fall.** Das **Kenney Furniture Kit** (CC0) enthält ein
@@ -611,7 +650,54 @@ Größere, aber klar umrissene Bausteine. Nichts davon ist dringend, alles ist e
       (Varianz im Ablauf: Pirschen, Fehlschläge, unterschiedliche Absetzorte).
 - [ ] **Wegwerf-Inszenierung ausbauen** — im Spiel bestätigt: „funktioniert, ist vielleicht
       noch ein bisschen ausbaufähig, aber im Grunde genommen funktioniert es." Geste,
-      Spruch und fallender Müll stehen; was genau fehlt, muss der Nutzer noch benennen.
+      Spruch und fallender Müll stehen.
+      **Was fehlt, hat der Nutzer am 2026-10-04 benannt:** „Mir fehlt natürlich noch das
+      Rauchen, dass die Charaktere rauchen und dann ihre Zigarette wegschmeißen." Und beim
+      übrigen Müll: „Momentan liegen ja einfach nur Bananen, also ganze Bananen und Burger
+      rum, das wäre geil, wenn es Bananenschalen wären oder halt angefressene Burger …
+      oder angebissene Äpfel. Und wenn die halt zuerst was mit dem Objekt machen, du siehst
+      halt, dass sie es verwenden, und dann den Rest davon wegwerfen." Es soll erzählt
+      werden, **wie es überhaupt dazu kommt**. Drei Teile:
+      1. **Passanten rauchen sichtbar** und werfen danach den Stummel weg. Braucht eine
+         Zigarette in der Hand (Bone-Anbindung, derselbe Mechanismus wie *Werkzeug in der
+         Hand*) und eine Rauch-Geste.
+      2. **Essensreste statt ganzer Lebensmittel**: Bananenschale, angebissener Burger,
+         Apfelgriebs.
+      3. **Erst benutzen, dann wegwerfen**: essen/rauchen als kurze Phase vor dem Wurf.
+      **Stummel-Modelle** in verschiedenen Längen mit abgebranntem Ende sollen gesucht werden
+      — die heutigen findet der Nutzer „eigentlich ganz okay", Abwechslung wäre aber gut.
+      **Recherche des `asset`-Agenten (2026-10-04), nichts beschafft:**
+      - *Stummel/Zigarette extern:* weiterhin nichts ohne Auflage — nur CC-BY 3.0 (Poly
+        Pizza „Cigarette" von Zgeal, „Cigarette Butts" von Jarlan Perez), Stil unsicher.
+        Empfehlung: das prozedurale Mesh (`build_cigarette_visual`) um Längenvarianten,
+        Asche-Spitze und geknicktes Ende erweitern; die ganze Zigarette für die Hand ist
+        derselbe Bau in voller Länge. **Freigabe offen.**
+      - *Essensreste:* liegen **schon im Projekt** — das Kenney Food Kit hat 200 Modelle,
+        genutzt werden sechs. Brauchbar: `apple-half`, `pear-half`, `soda-can-crushed`,
+        `can-open`, `candy-bar-wrapper`, `chocolate-wrapper`, `fries-empty`, `bag-flat`,
+        `pizza-box`, `styrofoam`, `popsicle-stick`, `cup-coffee`. **Keine** Bananenschale,
+        kein Apfelgriebs, kein angebissener Burger. Bananenschale ginge als flachgedrückte,
+        braun getönte `banana.glb` per Code. **Freigabe offen.**
+      - *Animation:* Die Mini-Characters haben `holding-right/-left`, `interact-right/-left`,
+        `pick-up`, aber nichts zum Rauchen oder Essen. Das Rig ist sehr einfach (kein
+        Hand-Bone, nur `arm-right`). Vorschlag: Gegenstand per `BoneAttachment3D` an
+        `arm-right`, den Arm per Code zum Mund schwenken, Passant bleibt dabei stehen.
+        Neuer Mechanismus, braucht vorher einen Plan (Arbeitsregel 1).
+      **Freigaben des Nutzers am 2026-10-04**, daraus drei Aufgaben:
+- [~] **Müll aus echten Müll-Modellen** — **umgesetzt auf `feature/muell-modelle-shop-deko`, noch nicht gespielt:** zerdrückte Dose, zwei Riegelpapiere, leere Pommes-Tüte, flache Tüte (Werte und Gewichte so gewählt, dass Durchschnitt und Kippen-Anteil gleich bleiben; Maße in DECISIONS.md). Nicht genommen: Pizzakarton und Styropor (zu groß), halbe Früchte (lesen sich als Essen), Becher und offene Dose (wirken wie Ware). Ursprünglicher Auftrag: „Nimm bitte jetzt Modelle, die wirklich so Müll
+      sind", aus dem schon vorhandenen Food Kit. Ganze Banane, ganzer Apfel und ganzer Burger
+      fliegen aus `LITTER_TYPES` raus. Bananenschale: „Wenn es keine gibt, dann lassen wir
+      das halt weg." Gemeinsamer Branch mit der Shop-Deko (beide fassen die `FOOD_*`-Modelle an).
+- [~] **Shop-Deko: Brot, Apfel und Burger vor dem Tresen weg, Fässer bekommen Kollision** — **umgesetzt auf `feature/muell-modelle-shop-deko`, noch nicht gespielt** (Zylinderkollision, gemessen 0,76 × 0,68, Höhe 0,679 Modell-Einheiten) —
+      „diese komischen Items" sollen weg; „die zwei Fässer sind ja ganz nett … da musst du
+      vielleicht sogar noch eine Hitbox rumpacken." Im Code nachgesehen: Die Fässer sind
+      über `BARREL_BLOCK_RADIUS` nur für Passanten ein Hindernis, der Spieler läuft durch.
+- [ ] **Zigarette prozedural verbessern** — Längenvarianten, Asche-Spitze, geknicktes Ende;
+      dazu die ganze Zigarette als Vorbereitung fürs Rauchen. Freigegeben: „klingt doch gut,
+      dass wir die ganze selber bauen."
+- [ ] **Passanten rauchen und essen sichtbar** — Weg wie vorgeschlagen freigegeben
+      (Gegenstand an `arm-right`, Arm per Code zum Mund). **Vor dem Bauen Plan zeigen.**
+      Kommt nach den drei Aufgaben oben.
 - [ ] NPCs „gehören" zu einem Ort: fest zu einer Hütte, laufen ab und zu zu einem Ziel,
       bleiben kurz und kehren zurück. Der Baustein „Pause an Wegenden" existiert schon.
       Gehört mit *Jetzt* Punkt 3 zusammen gedacht.
@@ -645,9 +731,10 @@ Größere, aber klar umrissene Bausteine. Nichts davon ist dringend, alles ist e
       `handle_escape_key()` — die müssten sich ihren Wert aus der Liste holen, statt ihn zu
       verdrahten. Godots `InputMap` wäre der saubere Weg, das Spiel fragt bisher aber roh
       über `Input.is_key_pressed()` ab.
-- [ ] **Charakterwechsel genauer ansehen** — funktioniert laut Nutzer (2026-09-20) „in
-      sich", aber „da müsste man noch ein bisschen nachhaken". Was genau, muss er noch
-      benennen. Der Knopf „🧍 Charakter wählen" existiert im Startmenü **und** in den
+- [x] **Charakterwechsel genauer ansehen — am 2026-10-04 erledigt, ohne Änderung.** Der
+      Nutzer hatte 2026-09-20 „da müsste man noch ein bisschen nachhaken" gesagt; nach dem
+      Konkreten gefragt, kam nur noch: „Ich finde das an sich ganz geil." Was ihm fehlt
+      (Rauchen, Essensreste), gehört zur Wegwerf-Inszenierung unter *Tiere und NPCs*. Der Knopf „🧍 Charakter wählen" existiert im Startmenü **und** in den
       Einstellungen (`open_character_select`).
 - [ ] **Die rote Färbung des Ausdauerbalkens im Zwangs-Gehen erklärt sich nicht selbst** —
       seit die Beschriftung draußen ist, gibt es keinen Text mehr, an dem man es erklären
@@ -656,6 +743,12 @@ Größere, aber klar umrissene Bausteine. Nichts davon ist dringend, alles ist e
 - [ ] Minimap oder Kompasspfeil zum Shop.
 
 ### Kleinkram
+
+- [ ] **Verwaiste Lebensmittel-Modelle aufräumen** — seit `feature/muell-modelle-shop-deko`
+      nutzt nichts mehr `assets/models/food/{apple,banana,bread,burger}.glb` (samt `.import`
+      und den Zeilen in `docs/ASSETS.md`); `FOOD_CARROT` war schon vorher unbenutzt. Erst
+      nach dem Merge angehen, und erst nachsehen, ob die Rauch-/Ess-Aufgabe sie als
+      „Essen in der Hand" doch wieder braucht.
 
 - [ ] Achievements / Statistikbildschirm — braucht zuerst simples Stat-Tracking.
 - [ ] Wetter-Effekte (Regen, fallende Blätter) — rein optisch.
@@ -770,18 +863,22 @@ Nicht anfangen, bevor der Nutzer entschieden hat. Ergebnis gehört nach
       Begründung und Zahlen stehen in [DECISIONS.md](DECISIONS.md).
       **Schritt 1 ist erledigt** (2026-09-23): Tiere und Passanten folgen der Geländehöhe und
       laufen über die Hügel statt hindurch — im Spiel bestätigt. Als Nächstes kommt Schritt 2.
-- [ ] **Welche Assets werden beschafft?** Die Recherche liegt vor (*Jetzt* Punkt 4), die
-      Freigabe fehlt — **je Punkt einzeln**, weil sie unterschiedlich sicher sind:
-      Mülleimer (sehr sicher, CC0) · Wände (kein Download nötig) · Schild (erst nachsehen) ·
-      Werkzeug (Bone-Attachment nötig) · Zigarettenstummel (Empfehlung: nicht extern).
-      Dazu die **Sounds** aus *Jetzt* Punkt 5, für die noch keine Quelle gesucht wurde.
-- [ ] **Begleittier-Tempo `COMPANION_FOLLOW_SPEED`** — der `umsetzer` schlägt **9,0** statt
+- [x] **Welche Assets werden beschafft? Bis auf zwei Punkte entschieden (Stand 2026-10-04).**
+      Mülleimer und Sounds sind beschafft und eingebaut. **Wände** (kein Download) laufen
+      jetzt als Aufgabe — der Nutzer zieht sie dem Gelände vor: „Da fände ich das mit den
+      Häusern erstmal kurz wichtiger." **Zigarettenstummel**: entgegen der Empfehlung doch
+      nach Modellen suchen, verschiedene Größen, abgebranntes Ende (siehe
+      *Wegwerf-Inszenierung ausbauen*). **Werkzeug**: „brauchen wir irgendwann", nicht jetzt.
+      Offen bleibt nur das **Schild** (erst im Mini-Market-Ordner nachsehen).
+- [x] **Begleittier-Tempo `COMPANION_FOLLOW_SPEED` — 9,0 bestätigt am 2026-10-04** („mach das
+      gerne"). Stand schon im Code, nur noch als Vorschlag markiert. Der `umsetzer` schlug **9,0** statt
       6,6 vor, weil die Konstante seit dem Umbau etwas anderes bedeutet: nicht mehr das
       Dauer-Folgetempo, sondern nur noch das Aufschließen nach dem Sprengen des Radius.
       9,0 wären rund 50 % über dem Grundtempo (6,0), aber unter dem maximalen Spielertempo
       mit Laufschuhen und Sprint (10,08) — wer wegsprintet, hängt sein Tier ab.
       Der Nutzer hatte den Wert am 2026-09-20 selbst festgelegt, deshalb seine Entscheidung.
-- [ ] **Begleittiere streifen nur frei, wenn du stehenbleibst — reicht dir das?** Das ist
+- [x] **Begleittiere streifen nur frei, wenn du stehenbleibst — reicht dir das? Ja, entschieden
+      am 2026-10-04:** „Das ist in Ordnung, genau. Das ergibt Sinn." Wandertempo bleibt. Das ist
       der ehrliche Befund zur ganzen Aufgabe, und er ist keine Frage der Umsetzung, sondern
       der Tempi. Beim **Dauerlauf** verbringt das Tier rund **63 % der Zeit mit Aufschließen**
       und ist nur **1,9 %** der Zeit vor dir. Bleibst du stehen, sind es **43 %** — dann
@@ -791,6 +888,9 @@ Nicht anfangen, bevor der Nutzer entschieden hat. Ergebnis gehört nach
       **Wenn du es auch im Laufen willst**, führt kein Weg daran vorbei, das Wandertempo
       der Begleittiere anzuheben — nicht das Aufschließ-Tempo.
 - [ ] **Darf das Begleittier durch Häuser und in Hügel laufen, wenn du danebenstehst?**
+      **Zurückgestellt am 2026-10-04:** Der Nutzer weiß nicht, ob es im Spiel überhaupt
+      passiert — „das können wir erstmal liegen lassen". Neu anfassen, wenn es auffällt;
+      spätestens die Hütten mit Wänden und das neue Gelände ändern die Lage ohnehin.
       Folge der Regel „wo der Spieler stehen darf, darf auch sein Tier hin": Die Klemmung
       ist ein **Kreis**, deine Position aber eine **Richtung**. Stehst du nördlich der Bude,
       darf das Tier von Süden genauso nah heran — und läuft dabei **durch** die Hütte.
@@ -806,7 +906,9 @@ Nicht anfangen, bevor der Nutzer entschieden hat. Ergebnis gehört nach
 - [x] **Soll gehaltenes `F` wiederholt aufheben? Entschieden am 2026-09-23: nein.** Der
       Nutzer: „Finde ich in Ordnung, will ich so eigentlich haben — dass man halt öfter F
       drücken muss." Begründung in [DECISIONS.md](DECISIONS.md).
-- [ ] **Ist das noch „Anschauen"?** Deine Vorgabe war: „Muss mal gucken, dass man die auch
+- [x] **Ist das noch „Anschauen"? Abgenommen am 2026-10-04:** Reichweite und Blickkegel
+      „fand ich eigentlich so ganz gut". Die Rechnung unten bleibt als Begründung stehen.
+      Deine Vorgabe war: „Muss mal gucken, dass man die auch
       wirklich anschauen muss." Der `reviewer` sagt dazu klar **nein** — der Test verlangt
       jetzt „in die ungefähre Richtung gedreht stehen", die Kopfneigung geht mathematisch
       gar nicht mehr ein. **Die Zahlen dazu, ausgerechnet statt geschätzt:**
@@ -825,14 +927,15 @@ Nicht anfangen, bevor der Nutzer entschieden hat. Ergebnis gehört nach
       und war in `V`-Sicht gleichzeitig wirkungslos. Wer das Zielen zurückwill, braucht einen
       Pitch-Anteil **und** eine Sonderbehandlung der `V`-Sicht, wo die Kamera 3,2 m hinter
       dem Kopf sitzt. Das ist eine Entscheidung, keine Reparatur.
-- [ ] **Bleibt Ducken noch Ducken?** Durch die neue Kamerahöhe fällt der Kamerahub beim
+- [x] **Bleibt Ducken noch Ducken? Ja, am 2026-10-04:** „Ich glaube, das war okay." Durch die neue Kamerahöhe fällt der Kamerahub beim
       Ducken von 0,35 m auf **0,173 m** — halbiert. Die Kapsel schrumpft weiterhin um 0,5 m.
       Die Herleitung ist sauber (gemessene Absenkung des Kopf-Bones in der `crouch`-
       Animation), aber eine richtige Rechnung kann ein schlechtes Ergebnis liefern: Ducken
       ist ein Kernstück aus Aufgabe 2 und zahlt laut GDD aufs Anschleichen an Tiere ein.
       Wenn der Blick kaum noch sinkt, fehlt dem Ducken das Gefühl. **Nur im Spiel zu
       beurteilen.**
-- [ ] **Wofür ist der Magnet jetzt da?** Seit das Sammeln manuell ist, hat das Item seinen
+- [x] **Wofür ist der Magnet jetzt da? Bleibt wie er ist (2026-10-04):** „Eigentlich ist es
+      egal." Die Zwischenlösung (wirkt nur mit dem Ballon) gilt damit als Stand. Seit das Sammeln manuell ist, hat das Item seinen
       Sinn verloren: Es zieht Müll an einen heran, damit die Automatik ihn einsammelt — und
       die Automatik ist jetzt ein *anderes*, teureres Item. Als Zwischenlösung wirkt die
       Magnetkraft nur noch zusammen mit dem Ladungsballon (Vorschlag des `umsetzer`, nicht
@@ -846,12 +949,17 @@ Nicht anfangen, bevor der Nutzer entschieden hat. Ergebnis gehört nach
       bereits gekaufter Magnet ohne jede Ankündigung seine Funktion.** Der `reviewer` hat
       die Kopplung technisch als sauber bestätigt — das hier ist kein Fehler, sondern die
       Folge, die du kennen solltest.
-- [ ] **Der Ladungsballon ist per Definition Automatisierung.** Du hast ihn entschieden,
+- [x] **Der Ladungsballon ist per Definition Automatisierung — das GDD wird nachgezogen
+      (2026-10-04).** Der Nutzer: Das „könnte halt ein Item sein, was man sich dann kauft,
+      dass man automatisch Zeug aufsammelt, wenn man nebendran vorbeigeht, [statt] dass man
+      F drücken muss. Das wäre ganz gut." GDD Abschnitt „Der Name führt in die Irre" nennt
+      jetzt die Ausnahme. Du hast ihn entschieden,
       also bleibt er — aber `GDD.md` (Abschnitt 2) und dieser Liste zufolge sollte es ihn
       nicht geben. **Eines von beidem muss nachgezogen werden**, sonst beschreiben die
       Dokumente ein anderes Spiel als das gebaute. Befund des `reviewer`, ausdrücklich als
       Hinweis gemeldet, nicht als Beanstandung.
-- [ ] **Die Zahlen am manuellen Aufheben** (siehe *Jetzt* Punkt 2). Alles Vorschläge des
+- [x] **Die Zahlen am manuellen Aufheben — abgenommen am 2026-10-04** („fand ich eigentlich so
+      ganz gut"); Preis und Platz des Ballons waren nicht eigens Thema. Alles Vorschläge des
       `umsetzer`, ausdrücklich keine Festlegungen, und alles nur im Spiel beurteilbar:
       - **Aufheb-Reichweite 2,0** (vorher 1,3 als Sammelradius). Das „Köcher"-Upgrade
         skaliert sie weiter auf 3,5.
@@ -864,10 +972,17 @@ Nicht anfangen, bevor der Nutzer entschieden hat. Ergebnis gehört nach
       - **`F`-Rangfolge:** Shop schließen → Müll aufheben → Tier loslassen → Shop öffnen →
         Tier rufen. Begründung: Aufheben ist die häufigste Aktion, sonst lässt man aus
         Versehen sein Tier los, nur weil zufällig Müll danebenliegt.
-- [ ] **Was fehlt der Wegwerf-Inszenierung?** Sie funktioniert, der Nutzer nennt sie
-      „ausbaufähig" — woran genau, muss er benennen.
-- [ ] **Was genau klemmt am Charakterwechsel?** „Funktioniert in sich, aber da müsste man
-      noch ein bisschen nachhaken."
+- [x] **Was fehlt der Wegwerf-Inszenierung? Benannt am 2026-10-04:** Rauchen vor dem
+      Wegwerfen, Essensreste statt ganzer Lebensmittel, erst benutzen, dann wegwerfen —
+      Einzelheiten unter *Tiere und NPCs → Wegwerf-Inszenierung ausbauen*.
+- [x] **Was genau klemmt am Charakterwechsel? Nichts mehr (2026-10-04):** „Ich finde das an
+      sich ganz geil."
+- [ ] **Bekommt auch der Shop Wände?** Er steht auf demselben offenen Gerüstmodell wie die
+      Hütten, der `umsetzer` hat ihn auf `feature/huetten-waende` bewusst nicht angefasst
+      (2026-10-04). Zu entscheiden, sobald die Hütten-Wände im Spiel gesehen sind.
+- [x] **Weniger Müll durch mehr Eimer?** Am 2026-10-04 bestätigt, dass es schon so wirkt: „Die
+      Leute werfen ja jetzt ihren Müll teilweise in die Eimer, deswegen liegt weniger Müll
+      auf den Straßen rum, das sollte ja nachher auch das Ziel sein." Keine eigene Aufgabe.
 
 ---
 
@@ -877,6 +992,13 @@ Gebaut, aber im laufenden Spiel noch nicht angesehen. Der `playtest`-Agent arbei
 Liste ab. **Am 2026-09-20 deutlich geschrumpft:** Der Nutzer hatte den Großteil längst
 gespielt, es war nur nie hier eingetragen.
 
+- [ ] **Müll-Modelle und Shop-Deko (2026-10-04, `feature/muell-modelle-shop-deko`)** — nur
+      über Namen und gemessene Maße gewählt, nie angesehen. Im Spiel zu beurteilen: Liest
+      sich jedes der fünf Modelle eindeutig als Müll, und passt die Größe neben Figur und
+      Kippe? Ist die Aufsammel-Box (0,5 × 0,4 × 0,5 × `item_scale`) bei Tüte und Papieren zu
+      großzügig? Steht man sauber am Fass an — weder hindurch noch an einer unsichtbaren
+      Wand? Wirkt der Platz vor dem Tresen ohne die drei Lebensmittel zu leer? Fallen und
+      landen die neuen Teile bei der Wegwerf-Geste und beim Eimerleeren stimmig?
 - [ ] **Sounds (2026-10-04)** — **als Ganzes abgenommen** („passen so"), gezielt angesehen wurde aber nichts davon. Offen, falls es auffällt: Lautstärkeverhältnisse (Musik
       -16 dB, Ambiente -14 dB, Effekte 0 dB, Schritte -14 dB); Loop-Nähte der drei langen Dateien
       (Knacken beim Neubeginn?); Überblendung Welt/Shop (Eintritt 7 m, Austritt 9 m, 1,5 s);
@@ -897,7 +1019,8 @@ gespielt, es war nur nie hier eingetragen.
       Das Umherstreifen selbst ist am 2026-09-22 im Spiel bestätigt. Offen bleibt nur die
       Kehrseite der Klemmregel — rechnerisch ist klar, dass es in Spielernähe passieren
       *kann* (siehe *Wartet auf Entscheidung*); ob man es sieht, ist eine andere Frage.
-- [ ] **Fühlt sich Ducken noch nach Ducken an?** Der einzige Punkt der Kamera-Aufgabe, den
+- [x] **Fühlt sich Ducken noch nach Ducken an? Ja (Nutzer, 2026-10-04): „Ich glaube, das
+      war okay."** Der einzige Punkt der Kamera-Aufgabe, den
       der Playtest vom 2026-09-22 **nicht** beantwortet hat. Der Blick sinkt beim Ducken nur
       noch 17 cm statt 35 cm, während die Kapsel weiter um 50 cm schrumpft. Ducken zahlt
       laut GDD aufs Anschleichen an Tiere ein — wenn der Blick kaum noch sinkt, fehlt ihm

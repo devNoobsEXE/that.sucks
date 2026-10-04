@@ -36,6 +36,11 @@ Das Projekt heißt „Idle Cigarette Game", **ist aber kein Idle-Game** und soll
 werden: kein Fortschritt ohne Anwesenheit, keine Automatisierung, keine exponentielle
 Kurve. Der Name ist ein Überbleibsel aus der ersten Idee und darf fallen.
 
+**Eine bewusste Ausnahme (2026-10-04): der Ladungsballon.** Er sammelt Müll automatisch ein,
+an dem man vorbeigeht, statt dass man `F` drückt. Der Nutzer will ihn als kaufbares Item
+behalten. Er bleibt mit „kein Fortschritt ohne Anwesenheit" vereinbar: Er wirkt nur, wo der
+Spieler selbst gerade läuft — er nimmt das Bücken ab, nicht das Hingehen.
+
 **Das hat Folgen für den Backlog.** Mehrere geplante Bausteine zahlen auf eine
 Idle-Wirtschaft ein, die es nicht geben soll — siehe die Markierungen in
 [TASKS.md](TASKS.md). Wer daran arbeitet, prüft zuerst gegen diesen Abschnitt.
