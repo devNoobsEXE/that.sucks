@@ -51,7 +51,6 @@ const CHARACTER_NAMES = [
 const CHARACTER_SCALE = 2.0
 const PLAYER_CAPSULE_HEIGHT = 1.4
 const BUILDING_STRUCTURE_MODEL = preload("res://assets/models/building-structure.glb")
-const BUILDING_PLATFORM_MODEL = preload("res://assets/models/building-platform.glb")
 const BUILDING_ROOF_MODEL = preload("res://assets/models/building-roof.glb")
 
 # Tiere - lockern die Map auf, laufen frei in einem Heimatradius herum
@@ -218,7 +217,6 @@ const LITTER_BAG = preload("res://assets/kenney_food_kit/Models/GLB format/bag-f
 # Echte Modellmaße, direkt aus den GLB-Dateien ausgelesen. Fast alle Modelle haben ihren
 # Ursprung bereits an der Unterkante (Y beginnt bei 0) und brauchen daher keinen Höhenversatz.
 const STRUCTURE_HEIGHT = 1.0
-const PLATFORM_HEIGHT = 0.5
 
 # Jede Zaun-Kachel hat zwei eigene Pfosten (bei lokalem X ≈ ∓0.31 bis ∓0.54) statt nur einem
 # an der Kante - direkt aus den Vertex-Positionen der fence.glb vermessen (nicht nur die
@@ -235,14 +233,50 @@ const TREE_SCALE = 2.7
 const TREE_HIGH_SCALE = 2.4
 const BUSH_SCALE = 3.5
 const SHOP_SCALE = 2.6
-const HOUSE_SCALE = 3.0
-# Halbe Diagonale der Bauwerksmodelle in MODELL-Einheiten, direkt aus den GLB-Vertexdaten
-# vermessen: building-structure.glb ist 1,0 x 1,0 (halbe Diagonale 0,7071),
-# building-platform.glb ist 1,3 x 1,3 (0,9192). Beide bekommen in spawn_model() Kollision,
-# das Dach nicht - deshalb zählt die Plattform mit, sobald ein Haus eine hat, und das Dach nie.
-# Wer die Modelle tauscht, misst nach (Konvention "Maße werden gemessen, nicht geschätzt").
+# Halbe Diagonale des Shop-Modells in MODELL-Einheiten, direkt aus den GLB-Vertexdaten
+# vermessen: building-structure.glb ist 1,0 x 1,0 (halbe Diagonale 0,7071). Es bekommt in
+# spawn_model() Kollision, das Dach nicht. Wer das Modell tauscht, misst nach (Konvention
+# "Maße werden gemessen, nicht geschätzt"). Die Dorfhäuser rechnen anders, siehe HOUSE_CELL.
 const STRUCTURE_HALF_DIAGONAL = 0.7071
-const PLATFORM_HALF_DIAGONAL = 0.9192
+
+# --- Dorfhäuser aus dem Fantasy Town Kit (CC0) ---------------------------------------------
+# Jedes Wandteil des Kits belegt genau EINE Zelle (x/z -0,5...0,5, Höhe 0...1,0, GEMESSEN aus
+# den GLB-Vertexdaten); die Wand selbst ist 0,1 dick und sitzt am +x-Rand der Zelle (außen
+# ist +x). Das Türloch ist 0,4 breit und 0,75 hoch, das Türblatt ist ein eigener Node "door"
+# mit dem Drehpunkt an der Türkante (0,45 / 0 / -0,2). Dach: roof.glb ist ein einseitiges
+# Schrägstück, 1 Zelle groß, Oberkante am +x-Rand 0,626 hoch, der niedrige Rand ragt 0,067
+# über. Zwei Stücke Rücken an Rücken ergeben ein Giebeldach über zwei Zellen Tiefe.
+# Maßstab 2,6: gleich dem Shop (SHOP_SCALE) -> Zelle und Geschoss 2,6 m, Tür 1,95 x 1,04 m.
+# Die Spielfigur ist 1,4 m hoch (Kapsel) und 0,64 m breit, passt also mit Luft durch.
+const HOUSE_CELL = 2.6
+# Alle Häuser sind 2 Zellen tief. Das Dachstück deckt genau eine Zelle Neigung ab; tiefere
+# Häuser bekämen zwei Firste nebeneinander. Länge (Breite entlang der Straße) variiert.
+const HOUSE_DEPTH_CELLS = 2
+const HOUSE_DOOR_OPEN_ANGLE = 90.0
+# Abstand Straßenmitte bis Hausfront. Wegkachel 3 m breit -> 1,5 m Weg, 2,5 m Rasen davor,
+# auf dem der Stichweg zur Tür läuft.
+const HOUSE_SETBACK = 4.0
+const HOUSE_STUB_TILE_SCALE = 2.0
+const KIT_DIR = "res://assets/kenney_fantasy_town_kit/Models/GLB format/"
+const HOUSE_WALLS = {
+	"stone": {
+		"wall": preload(KIT_DIR + "wall.glb"),
+		"door": preload(KIT_DIR + "wall-door.glb"),
+		"window": preload(KIT_DIR + "wall-window-glass.glb"),
+		"corner": preload(KIT_DIR + "wall-corner.glb"),
+	},
+	"wood": {
+		"wall": preload(KIT_DIR + "wall-wood.glb"),
+		"door": preload(KIT_DIR + "wall-wood-door.glb"),
+		"window": preload(KIT_DIR + "wall-wood-window-glass.glb"),
+		"corner": preload(KIT_DIR + "wall-wood-corner.glb"),
+	},
+}
+const HOUSE_ROOF = preload(KIT_DIR + "roof.glb")
+const HOUSE_ROOF_LEFT = preload(KIT_DIR + "roof-left.glb")
+const HOUSE_ROOF_RIGHT = preload(KIT_DIR + "roof-right.glb")
+const HOUSE_FLOOR = preload(KIT_DIR + "planks.glb")
+const HOUSE_FLOOR_THICKNESS = 0.06
 # Halbe Breite dessen, der um das Bauwerk herumläuft. Anhalt ist die Spielerkapsel (Radius
 # 0,32 in setup_player()); Tiere und Passanten liegen in derselben Größenordnung. Derselbe
 # Zuschlag steckt in BARREL_BLOCK_RADIUS - die beiden gehören gedanklich zusammen.
@@ -337,6 +371,7 @@ var current_level = 0
 
 var shop_position: Vector3
 var house_data = []
+var hermit_house = {}
 var hof_spine = []
 var dorf_spine = []
 var tree_positions = []
@@ -2522,10 +2557,14 @@ func show_npc_comment(npc_data, confronting: bool):
 ##   FOX_DETECT_RADIUS kommt (siehe update_hunting_fox) - dank Überschneidung mit dem
 ##   Hasen-Gebiet kommt das regelmäßig vor.
 func setup_pets():
-	var house_pos = house_data[0].pos
+	# Der Vorgarten des ersten Hofhauses, nicht mehr die Hausmitte: dort steht jetzt ein
+	# Gebäude mit Wänden, ein Tier in der Mitte säße im Haus.
+	var yard = house_data[0].door_front + house_data[0].front * 3.0
+	var house_pos = yard
+	var side = Vector3(house_data[0].front.z, 0, -house_data[0].front.x)
 
-	spawn_pet(house_pos + Vector3(2.5, 0, 1.5), 0, "Bello", "companion", house_pos, 5.0)
-	spawn_pet(house_pos + Vector3(-2.0, 0, 2.0), 1, "Minka", "companion", house_pos, 5.0)
+	spawn_pet(yard + side * 1.5, 0, "Bello", "companion", house_pos, 5.0)
+	spawn_pet(yard - side * 1.5 + house_data[0].front * 0.5, 1, "Minka", "companion", house_pos, 5.0)
 
 	for i in range(4):
 		var pos = random_point_in_circle(FOREST_ZONE_CENTER, FOREST_ZONE_RADIUS * 0.7)
@@ -3367,11 +3406,12 @@ func get_hill_height_at(position: Vector3) -> float:
 	return height
 
 ## Einzelne, abgelegene Hütte fernab von Wegen und anderen Gebäuden (siehe HERMIT_HUT_POS) -
-## bewusst ohne Weganschluss, dafür mit einem einsamen Bewohner davor. Später ein guter
-## Anker für eine kleine Quest.
+## bewusst ohne Weganschluss, dafür mit einem einsamen Bewohner vor der Tür. Später ein guter
+## Anker für eine kleine Quest. Gleicher Baukasten wie das Dorf (Nutzer: "alles in einem Stil").
 func setup_hermit_hut():
-	build_hut(HERMIT_HUT_POS, HOUSE_SCALE * 0.8, deg_to_rad(200), false)
-	spawn_npc(HERMIT_HUT_POS + Vector3(2.2, 0, 0.8), CHARACTER_MODELS[3], deg_to_rad(160), "idle")
+	build_house(hermit_house)
+	var spot = hermit_house.door_front + hermit_house.front * 2.0
+	spawn_npc(spot, CHARACTER_MODELS[3], hermit_house.facing + PI, "idle")
 
 ## See mit unregelmäßigem Umriss (kein perfekter Kreis), sandigem Ufer und ein paar Büschen
 ## als Begrünung - rein optisch, keine eigene Kollision, der Boden darunter reicht.
@@ -3455,22 +3495,21 @@ func setup_pig_pen():
 ## exakt zu den Gebäuden führen, statt unabhängig davon irgendwo in der Landschaft zu verlaufen.
 ## occupied_positions wird sofort befüllt, damit Bäume/Büsche (die später kommen) den Gebäuden
 ## schon aus dem Weg gehen, statt erst nachträglich als "belegt" markiert zu werden.
-## WICHTIG (Nutzer-Feedback): der Weg hat Vorrang, nicht das Haus. hof_spine/dorf_spine sind die
-## Wegpunkte, die setup_paths() unverändert als Wegverlauf nutzt - die Häuser werden NICHT auf
-## diese Punkte gesetzt, sondern seitlich davon versetzt (offset_house_beside_path/
-## offset_house_away_from), so dass der Weg immer frei/durchgehend bleibt und die Häuser wie an
-## einer echten Dorfstraße danebenstehen statt drüber oder als Sackgasse mittendrin.
+##
+## Dorf (Playtest 2026-10-04, Abend): enger und "verwunschener", die Häuser stehen nicht mehr
+## 11-15 m abseits, sondern HOUSE_SETBACK (4 m) von der Straßenmitte, die Tür zeigt zur Straße
+## und ein kurzer Stichweg führt bis zu ihr (setup_paths). Damit das gehen kann, sind die
+## Straßen im Dorf GERADE (add_organic_path ohne Wackeln) - eine gewackelte Straße würde zufällig
+## durch ein Haus laufen, das 4 m daneben steht. Die Anschlusswege vom Shop dürfen weiter
+## wackeln, sie enden an den Straßenenden und kommen den Häusern nicht nahe.
 func setup_map_layout():
 	shop_position = Vector3(6, 0, 6)
 
-	# Kurze "Hofstraße": zwei Punkte, gerade Linie, Häuser stehen westlich davon.
-	hof_spine = [Vector3(-24, 0, 22), Vector3(-24, 0, 34)]
+	# Kurze "Hofstraße": zwei Punkte, gerade Linie, Häuser stehen zu beiden Seiten.
+	hof_spine = [Vector3(-24, 0, 22), Vector3(-24, 0, 38)]
 
-	# "Dorfstraße": schlägt einen Bogen um das Schweine-Gehege (PIG_PEN_CENTER), jeder Punkt hat
-	# Abstand zum Gehege. Die 5 Dorf-Häuser werden pro Punkt radial VOM GEHEGE WEG versetzt -
-	# dadurch garantiert noch weiter vom Gehege weg als der Weg selbst, kann also nie mit dem
-	# Gehege überlappen (siehe offset_house_away_from, das die Versatz-Distanz zusätzlich
-	# kappt, damit das nicht über den Zaun hinausschießt).
+	# "Dorfstraße": schlägt einen Bogen um das Schweine-Gehege (PIG_PEN_CENTER). Westlich und
+	# nördlich davon stehen Häuser, auf der Gehegeseite keine (der Zaun steht 2,5 m daneben).
 	dorf_spine = [
 		Vector3(-32, 0, -16),
 		Vector3(-30, 0, -25),
@@ -3479,21 +3518,20 @@ func setup_map_layout():
 		Vector3(4, 0, -30),
 	]
 
+	# side: -1/+1 = links/rechts der Laufrichtung a->b (linke Normale = (-dir.z, dir.x)).
+	# Stein und Holz gemischt: erste Material-Angabe trägt Ecken, Front und Seiten, die zweite
+	# die Rückwand - von der Straße sieht man ein Haus, von hinten ein anderes Gesicht.
 	house_data = [
-		{"pos": offset_house_beside_path(hof_spine, 0, Vector3(-1, 0, 0), 15.0), "scale": HOUSE_SCALE, "facing": deg_to_rad(-135), "platform": true},
-		{"pos": offset_house_beside_path(hof_spine, 1, Vector3(-1, 0, 0), 15.0), "scale": HOUSE_SCALE * 0.8, "facing": deg_to_rad(-150), "platform": false},
-		{"pos": offset_house_away_from(dorf_spine[0], PIG_PEN_CENTER, 11.0), "scale": HOUSE_SCALE * 0.85, "facing": deg_to_rad(150), "platform": false},
-		{"pos": offset_house_away_from(dorf_spine[1], PIG_PEN_CENTER, 11.0), "scale": HOUSE_SCALE * 0.75, "facing": deg_to_rad(160), "platform": true},
-		# Die beiden südlichsten Punkte liegen schon nah an der Süd-Zaunlinie - ein rein radialer
-		# "weg vom Gehege"-Versatz zeigt dort fast genau Richtung Zaun. Hier stattdessen ein
-		# Versatz mehr zur Seite (mehr Ost/West als Süd), das lässt genug Puffer zum Zaun UND
-		# zum Weg (geprüft per Debug-Ausgabe, siehe TODO.md).
-		{"pos": dorf_spine[2] + Vector3(-10, 0, -5), "scale": HOUSE_SCALE * 0.9, "facing": deg_to_rad(-160), "platform": false},
-		{"pos": dorf_spine[3] + Vector3(9, 0, -5), "scale": HOUSE_SCALE * 0.8, "facing": deg_to_rad(-135), "platform": false},
-		# Ebenfalls von Hand: der radiale Versatz landete hier zu nah an fox_corner (fester
-		# Ring-Wegpunkt in setup_paths(), nicht Teil von dorf_spine) - Richtung stattdessen
-		# nach Norden, weg von Gehege UND fox_corner gleichzeitig.
-		{"pos": dorf_spine[4] + Vector3(8, 0, 10), "scale": HOUSE_SCALE * 0.85, "facing": deg_to_rad(-90), "platform": true},
+		# Hof, Westseite und Ostseite
+		house_on_street(hof_spine[0], hof_spine[1], 0.5, 1, 4, 1, "stone", "wood"),
+		house_on_street(hof_spine[0], hof_spine[1], 0.4, -1, 3, 1, "wood", "stone"),
+		# Dorf: zwei Häuser westlich der Nord-Süd-Straße, dann drei nördlich bzw. südlich der
+		# Ost-West-Straße
+		house_on_street(dorf_spine[0], dorf_spine[1], 0.5, -1, 3, 1, "wood", "stone"),
+		house_on_street(dorf_spine[1], dorf_spine[2], 0.55, -1, 3, 1, "stone", "wood"),
+		house_on_street(dorf_spine[2], dorf_spine[3], 0.22, -1, 3, 1, "wood", "stone"),
+		house_on_street(dorf_spine[2], dorf_spine[3], 0.78, -1, 3, 1, "stone", "wood"),
+		house_on_street(dorf_spine[3], dorf_spine[4], 0.5, 1, 3, 1, "wood", "wood"),
 	]
 
 	# Erster Wert: Platzierungssperre, pauschal und großzügig ("hier darf keine Deko hin").
@@ -3501,56 +3539,85 @@ func setup_map_layout():
 	# Teich und Gehege brauchen keine Messung, ihr Radius ist selbst schon das Bauwerk: Der
 	# Sandstrand um den Teich ist begehbar, das Wasser beginnt bei POND_RADIUS; der Zaun des
 	# Geheges steht auf PIG_PEN_RADIUS. Die +2.0 darüber sind reiner Platzierungspuffer.
-	mark_occupied(shop_position, 6.0, building_block_radius(SHOP_SCALE, false))
+	mark_occupied(shop_position, 6.0, building_block_radius(SHOP_SCALE))
 	for house in house_data:
-		mark_occupied(house.pos, 6.0, building_block_radius(house.scale, house.platform))
+		mark_house_occupied(house)
 	mark_occupied(POND_CENTER, POND_RADIUS + 2.0, POND_RADIUS)
 	mark_occupied(PIG_PEN_CENTER, PIG_PEN_RADIUS + 2.0, PIG_PEN_RADIUS)
-	mark_occupied(HERMIT_HUT_POS, 6.0, building_block_radius(HOUSE_SCALE * 0.8, false))
+
+	# Die Einsiedlerhütte steht für sich, ohne Weg (die Tür zeigt Richtung Kartenmitte).
+	hermit_house = make_house_data(HERMIT_HUT_POS, deg_to_rad(-45), 2, 0, "stone", "wood")
+	mark_house_occupied(hermit_house)
+
+## Ein Haus an einer geraden Straße (Strecke a->b): foot ist der Punkt auf der Straßenmitte, vor
+## dem die Tür liegt; side wählt die Straßenseite. Das Haus wird so verschoben, dass seine
+## TÜRZELLE (door_cell) auf dem Fußpunkt steht, nicht die Hausmitte - sonst säße die Tür bei
+## jedem Haus woanders und der Stichweg liefe schräg.
+func house_on_street(a: Vector3, b: Vector3, t: float, side: int, w: int, door_cell: int,
+		main_mat: String, accent_mat: String) -> Dictionary:
+	var dir = (b - a).normalized()
+	var away = Vector3(-dir.z, 0, dir.x) * float(side)
+	var foot = a.lerp(b, t)
+	var front = -away
+	var facing = atan2(front.x, front.z)
+	var x_dir = Vector3(cos(facing), 0, -sin(facing))
+	var door_x = (door_cell + 0.5 - w / 2.0) * HOUSE_CELL
+	var half_depth = HOUSE_DEPTH_CELLS * HOUSE_CELL / 2.0
+	var center = foot - front * (HOUSE_SETBACK + half_depth) - x_dir * door_x
+	var data = make_house_data(center, facing, w, door_cell, main_mat, accent_mat)
+	data["foot"] = foot
+	return data
+
+## Alles, was Bau, Sperrflächen, Stichweg und Begleittiere über ein Haus wissen müssen.
+## facing: Gierwinkel, bei dem die Vorderseite (lokal +z, dort liegt die Tür) in Richtung
+## (sin, cos) zeigt - dieselbe Konvention wie bei den Figuren.
+func make_house_data(center: Vector3, facing: float, w: int, door_cell: int,
+		main_mat: String, accent_mat: String) -> Dictionary:
+	var front = Vector3(sin(facing), 0, cos(facing))
+	var x_dir = Vector3(cos(facing), 0, -sin(facing))
+	var door_x = (door_cell + 0.5 - w / 2.0) * HOUSE_CELL
+	var half_depth = HOUSE_DEPTH_CELLS * HOUSE_CELL / 2.0
+	return {
+		"pos": center, "facing": facing, "w": w, "door": door_cell,
+		"main": main_mat, "accent": accent_mat, "front": front,
+		# Mitte der Türschwelle auf der Frontfläche, am Boden
+		"door_front": center + front * half_depth + x_dir * door_x,
+	}
+
+## Mittelpunkte aller Zellen eines Hauses in Weltkoordinaten (Zellen liegen lokal auf
+## x = (i + 0.5 - w/2) * Zelle, z = (j + 0.5 - Tiefe/2) * Zelle).
+func house_cell_centers(house: Dictionary) -> Array:
+	var cells = []
+	for i in range(house.w):
+		for j in range(HOUSE_DEPTH_CELLS):
+			var local = Vector3((i + 0.5 - house.w / 2.0) * HOUSE_CELL, 0,
+					(j + 0.5 - HOUSE_DEPTH_CELLS / 2.0) * HOUSE_CELL)
+			cells.append(house.pos + local.rotated(Vector3.UP, house.facing))
+	return cells
+
+## Das Haus ist ein Rechteck, occupied_positions kennt nur Kreise: eine Kreis pro Zelle, mit
+## der halben Diagonale der Zelle (Kreis um das Quadrat, nicht darin - sonst schnitte er die
+## Ecken ab, siehe building_block_radius()) plus Körperbreite des Laufenden. Der
+## Platzierungsradius ist dasselbe großzügig mit 2 m Puffer: Bäume, Hügel und Büsche sollen
+## nicht an der Wand kleben. Das Türloch bleibt gesperrt - Passanten laufen nicht ins Haus.
+func mark_house_occupied(house: Dictionary):
+	var block = HOUSE_CELL * 0.7071 + WALKER_HALF_WIDTH
+	for cell in house_cell_centers(house):
+		mark_occupied(cell, HOUSE_CELL * 0.7071 + 2.0, block)
 
 ## Wie weit ein Tier oder Passant um dieses Bauwerk herumlaufen muss - GEMESSEN statt pauschal.
 ## Bis zum 2026-09-23 stand hier für jedes Haus dieselbe 6.0, die eigentlich die
 ## Platzierungssperre ist ("hier darf kein Baum stehen"). Die ist absichtlich großzügig und
-## kennt die Größe des Hauses gar nicht: Die kleinste Hütte der Karte ist 2,25 m breit, die
-## größte 3,0 m - beide bekamen denselben 6-m-Bogen, also gut das Doppelte ihrer selbst.
+## kennt die Größe des Hauses gar nicht.
 ##
 ## Gerechnet wird mit der halben DIAGONALE, nicht der halben Breite: Die Modelle sind
 ## quadratisch, ein Kreis mit der halben Breite würde die vier Ecken abschneiden und ließe
 ## jemanden durch die Hausecke laufen. Dazu WALKER_HALF_WIDTH, damit nicht die Nasenspitze in
 ## der Wand steckt, sondern der ganze Körper davor bleibt.
-func building_block_radius(hut_scale: float, with_platform: bool) -> float:
-	var halbe_diagonale = PLATFORM_HALF_DIAGONAL if with_platform else STRUCTURE_HALF_DIAGONAL
-	return hut_scale * halbe_diagonale + WALKER_HALF_WIDTH
-
-func offset_house_beside_path(spine: Array, index: int, side: Vector3, distance: float) -> Vector3:
-	return spine[index] + side.normalized() * distance
-
-## Radialer Versatz vom Referenzpunkt (z.B. Schweine-Gehege) weg, aber mit einer weichen
-## Bremse an der Weltgrenze: eine rein radiale Distanz schoss bei Wegpunkten, die schon nah am
-## Zaun lagen, in Zaun-Richtung leicht darüber hinaus. Statt die Position hart zu klemmen (das
-## würde die Richtung verfälschen und das Haus zu dicht an den Wegpunkt zurückziehen), wird die
-## Distanz entlang genau dieser Richtung so weit gekappt, dass sie innerhalb der sicheren Zone
-## bleibt - Richtung bleibt exakt erhalten, nur wie weit es geht wird angepasst.
-func offset_house_away_from(point: Vector3, away_from: Vector3, distance: float) -> Vector3:
-	var away = point - away_from
-	away.y = 0
-	away = away.normalized()
-	# Bezugspunkt ist der tatsächliche Zaun (WORLD_SIZE/2 + 3, siehe setup_fence), nicht die
-	# reine Weltgröße - sonst wird die sichere Zone unnötig eng und einzelne, ohnehin schon
-	# zaunnahe Wegpunkte lösen den Fallback unten (Mindestabstand 6) öfter aus als nötig.
-	var limit = (WORLD_SIZE / 2.0 + 3.0) - 10.0
-
-	var max_dist = distance
-	if away.x > 0.001:
-		max_dist = min(max_dist, (limit - point.x) / away.x)
-	elif away.x < -0.001:
-		max_dist = min(max_dist, (-limit - point.x) / away.x)
-	if away.z > 0.001:
-		max_dist = min(max_dist, (limit - point.z) / away.z)
-	elif away.z < -0.001:
-		max_dist = min(max_dist, (-limit - point.z) / away.z)
-
-	return point + away * max(max_dist, 9.0)
+## Seit dem Dorfumbau nur noch für den Shop (Gerüstmodell); die Dorfhäuser rechnen zellenweise
+## in mark_house_occupied().
+func building_block_radius(hut_scale: float) -> float:
+	return hut_scale * STRUCTURE_HALF_DIAGONAL + WALKER_HALF_WIDTH
 
 ## Zwei Radien, weil die Liste zwei Fragen beantwortet, die nur MEISTENS dieselbe Antwort haben:
 ## - radius:       Platzierungssperre, "hier darf keine Deko hin" (is_placement_free(),
@@ -3593,13 +3660,13 @@ func setup_paths():
 	# schnitt quer durch den Platz und lief frontal ins linke Fass (Playtest 2026-10-04).
 	walking_routes.append(add_organic_path(Vector3.ZERO, to_dorf, 1))
 	walking_routes.append(add_organic_path(to_hof, hof_spine[0], 4))
-	walking_routes.append(add_organic_path(hof_spine[0], hof_spine[1], 2))
+	walking_routes.append(add_organic_path(hof_spine[0], hof_spine[1], 2, 0.0))
 	walking_routes.append(add_organic_path(to_dorf, dorf_spine[0], 4))
 	walking_routes.append(add_organic_path(to_lake, LAKE_WAYPOINT, 3))
 
 	# Dorfstraße - die 5 Wegpunkte, neben denen die Dorf-Häuser stehen
 	for i in range(dorf_spine.size() - 1):
-		walking_routes.append(add_organic_path(dorf_spine[i], dorf_spine[i + 1], 2))
+		walking_routes.append(add_organic_path(dorf_spine[i], dorf_spine[i + 1], 2, 0.0))
 
 	# Äußerer Ring - läuft über zusätzliche Randpunkte nah am Zaun entlang statt schnurstracks
 	# quer durchs Zentrum zu schneiden. Streift See, Wald-Rand und die neue Fuchs-/Wiesen-Ecke.
@@ -3620,6 +3687,13 @@ func setup_paths():
 	# zusätzlicher Wegpunkt hier lag frühernah genug an einem Dorf-Haus, um ihm in die Quere
 	# zu kommen)
 	walking_routes.append(add_organic_path(dorf_spine[0], hof_spine[0], 3))
+
+	# Stichwege: von der Straßenmitte bis kurz vor die Tür (Playtest 2026-10-04: "der Weg
+	# führt auch nicht zu den Häusern"). Bewusst KEINE walking_routes - Passanten gehen nicht
+	# in Sackgassen, die Wege sind Kulisse (und Müll-Ablageorte, siehe pick_random_litter_position).
+	# Das Ende liegt 0,6 m VOR der Türschwelle: die Kachel (2 m) reicht so bis in die Türöffnung.
+	for house in house_data:
+		add_path_segment(house.foot, house.door_front + house.front * 0.6, HOUSE_STUB_TILE_SCALE)
 
 	build_route_connections()
 
@@ -3668,10 +3742,11 @@ func build_shop_roundabout():
 ## Baut einen Weg aus mehreren leicht seitlich verschobenen Teilstücken - wirkt organischer
 ## als eine schnurgerade Linie, endet aber immer exakt am Ziel. Gibt die Wegpunkt-Kette
 ## zurück (inklusive Start- und Endpunkt), damit NPCs sie später ablaufen können.
-func add_organic_path(from_pos: Vector3, to_pos: Vector3, legs: int) -> Array:
+## wobble_scale 0.0 macht die Strecke gerade - für die Dorfstraßen, an denen Häuser stehen.
+func add_organic_path(from_pos: Vector3, to_pos: Vector3, legs: int, wobble_scale: float = 1.0) -> Array:
 	var direction = to_pos - from_pos
 	var side = Vector3(-direction.z, 0, direction.x).normalized()
-	var max_wobble = min(direction.length() / (legs * 2.5), 5.0)
+	var max_wobble = min(direction.length() / (legs * 2.5), 5.0) * wobble_scale
 
 	var waypoints = [from_pos]
 	var previous = from_pos
@@ -3685,7 +3760,8 @@ func add_organic_path(from_pos: Vector3, to_pos: Vector3, legs: int) -> Array:
 		previous = point
 	return waypoints
 
-func add_path_segment(from_pos: Vector3, to_pos: Vector3):
+## tile_scale: Stichwege zu den Haustüren sind schmaler als die Straße.
+func add_path_segment(from_pos: Vector3, to_pos: Vector3, tile_scale: float = PATH_SCALE):
 	path_segments.append({"from": from_pos, "to": to_pos})
 
 	var length = from_pos.distance_to(to_pos)
@@ -3696,15 +3772,15 @@ func add_path_segment(from_pos: Vector3, to_pos: Vector3):
 	# geformt, bei exaktem Kachelabstand blieben sichtbare Lücken/Risse zwischen den Stücken
 	# (per Video-Feedback bestätigt). Zufällige Rotation zusätzlich, damit sich nicht überall
 	# exakt dieselbe Kontur wiederholt.
-	var step = PATH_TILE_SIZE * 0.55
+	var step = tile_scale * 0.55
 	var tile_count = max(1, int(ceil(length / step)))
 
 	for i in range(tile_count):
 		var tile = PATCH_DIRT_MODEL.instantiate()
-		tile.scale = Vector3.ONE * PATH_SCALE
+		tile.scale = Vector3.ONE * tile_scale
 		# Kacheln liegen fast plan auf dem Boden, damit man nicht gegen die Kante läuft.
 		# Die winzige Höhenstreuung verhindert Z-Fighting an Wegkreuzungen.
-		var height = PATH_SURFACE_HEIGHT + randf_range(0.0, 0.01) - PATH_TILE_THICKNESS * PATH_SCALE
+		var height = PATH_SURFACE_HEIGHT + randf_range(0.0, 0.01) - PATH_TILE_THICKNESS * tile_scale
 		tile.position = from_pos + direction * ((i + 0.5) * step) + Vector3(0, height, 0)
 		tile.rotation.y = randf_range(0, TAU)
 		add_child(tile)
@@ -3888,7 +3964,10 @@ func setup_bushes():
 		for i in range(count):
 			var along = randf() * length
 			var lateral = (PATH_TILE_SIZE * 1.1 + randf_range(0.3, 1.6)) * (1.0 if randf() > 0.5 else -1.0)
-			create_bush(segment.from + direction * along + side * lateral)
+			var bush_pos = segment.from + direction * along + side * lateral
+			# Die Stichwege enden an Hauswänden - ein Büschel ohne Kollision ragte sonst durch die Wand
+			if not is_inside_obstacle(bush_pos):
+				create_bush(bush_pos)
 
 	for i in range(25):
 		var pos = random_world_position(6.0)
@@ -3901,6 +3980,22 @@ func setup_bushes():
 		var pos = random_point_in_circle(MEADOW_ZONE_CENTER, MEADOW_ZONE_RADIUS * 0.95)
 		if is_placement_free(pos, 2.0):
 			create_bush(pos)
+
+	# "Verwunschen" (Nutzer, 2026-10-04): Büschel dicht an den Hauswänden, an den Seiten und
+	# hinten. Die Vorderseite bleibt frei, dort liegt der Stichweg.
+	for house in house_data + [hermit_house]:
+		for attempt in range(6):
+			var local = Vector3.ZERO
+			var half_w = house.w * HOUSE_CELL / 2.0
+			var half_d = HOUSE_DEPTH_CELLS * HOUSE_CELL / 2.0
+			var reach = randf_range(0.9, 1.6)
+			if randf() < 0.5:
+				local = Vector3((half_w + reach) * (1.0 if randf() > 0.5 else -1.0), 0, randf_range(-half_d, half_d))
+			else:
+				local = Vector3(randf_range(-half_w, half_w), 0, -(half_d + reach))
+			var pos = house.pos + local.rotated(Vector3.UP, house.facing)
+			if distance_to_path(pos) > PATH_TILE_SIZE * 0.5 + 0.8 and not is_inside_obstacle(pos):
+				create_bush(pos)
 
 func create_bush(pos: Vector3):
 	# Büsche ohne Kollision - man soll durchlaufen können
@@ -3920,20 +4015,131 @@ func is_placement_free(pos: Vector3, path_clearance: float) -> bool:
 			return false
 	return true
 
-## Drei unterschiedlich aufgebaute Hütten am Kartenrand, jeweils dort wo setup_map_layout()
-## sie festgelegt hat - und wohin auch ein Weg führt.
+## Die Dorfhäuser, jeweils dort wo setup_map_layout() sie festgelegt hat.
 func setup_houses():
 	for house in house_data:
-		build_hut(house.pos, house.scale, house.facing, house.platform)
+		build_house(house)
 
-func build_hut(pos: Vector3, hut_scale: float, facing: float, with_platform: bool):
-	spawn_model(BUILDING_STRUCTURE_MODEL, pos, hut_scale, facing, true, 0.0)
-	if with_platform:
-		spawn_model(BUILDING_PLATFORM_MODEL, pos, hut_scale, facing, true, STRUCTURE_HEIGHT)
-		spawn_model(BUILDING_ROOF_MODEL, pos, hut_scale, facing, false,
-				STRUCTURE_HEIGHT + PLATFORM_HEIGHT)
-	else:
-		spawn_model(BUILDING_ROOF_MODEL, pos, hut_scale, facing, false, STRUCTURE_HEIGHT)
+## Baut ein Haus aus Kit-Modulen: Wände ringsum, Giebeldach, Bretterboden. Alles hängt an einem
+## eigenen Node3D mit der Haus-Drehung, damit die Teile in lokalen Zellkoordinaten sitzen
+## (x entlang der Front, z = Tiefe, Front = +z) und nicht jedes einzeln gedreht werden muss.
+## Zellen: i = 0...w-1 entlang der Front, j = 0 hinten, j = 1 vorn. Bei Tiefe 2 ist JEDE Zelle
+## eine Randzelle.
+func build_house(house: Dictionary):
+	var root = Node3D.new()
+	root.position = house.pos
+	root.rotation.y = house.facing
+	add_child(root)
+	var w: int = house.w
+	var s = HOUSE_CELL
+
+	for i in range(w):
+		for j in range(HOUSE_DEPTH_CELLS):
+			var center = Vector3((i + 0.5 - w / 2.0) * s, 0, (j + 0.5 - HOUSE_DEPTH_CELLS / 2.0) * s)
+			# Die Außenrichtungen dieser Zelle: Front/Rück je nach Reihe, Seiten an den Enden
+			var edges = []
+			if j == HOUSE_DEPTH_CELLS - 1: edges.append("front")
+			if j == 0: edges.append("back")
+			if i == 0: edges.append("left")
+			if i == w - 1: edges.append("right")
+			build_house_cell(root, house, i, center, edges)
+			# Bretterboden: nur Optik, ohne Kollision und so tief gesetzt, dass seine Oberkante
+			# 3 cm über dem Boden liegt (wie die Wegkacheln) - eine echte 15-cm-Stufe an der
+			# Tür wäre für die Kapsel eine Kante, über die man hängen bleiben kann.
+			add_house_piece(root, HOUSE_FLOOR, center + Vector3(0, PATH_SURFACE_HEIGHT - HOUSE_FLOOR_THICKNESS * s, 0), 0.0, false)
+
+	build_house_roof(root, w)
+
+## Gierwinkel eines Wandteils, dessen +x-Seite (die Außenseite) in die Hausrichtung zeigt.
+## Hausrichtungen: rechts = +x, vorn = +z, links = -x, hinten = -z. Herleitung: Drehung um Y
+## mit dem Winkel a schickt lokal +x nach (cos a, 0, -sin a).
+func house_edge_yaw(edge: String) -> float:
+	match edge:
+		"right": return 0.0
+		"front": return deg_to_rad(-90)
+		"left": return deg_to_rad(180)
+		_: return deg_to_rad(90)
+
+func build_house_cell(root: Node3D, house: Dictionary, i: int, center: Vector3, edges: Array):
+	var main_parts = HOUSE_WALLS[house.main]
+	var accent_parts = HOUSE_WALLS[house.accent]
+	var w: int = house.w
+	# Welche Besonderheit sitzt an welcher Kante: Tür und Fenster an der Front, Fenster in jeder
+	# zweiten Rückzelle. Seitenwände bestehen nur aus den Eckteilen (Tiefe 2).
+	var specials = {}
+	for edge in edges:
+		if edge == "front":
+			if i == house.door:
+				specials[edge] = main_parts.door
+			elif i > 0 and i < w - 1 or w == 2:
+				specials[edge] = main_parts.window
+		elif edge == "back":
+			if w == 2:
+				pass
+			elif i > 0 and i < w - 1:
+				specials[edge] = accent_parts.window if i % 2 == 1 else accent_parts.wall
+
+	if edges.size() == 2 and specials.is_empty():
+		# Ecke: ein Teil mit beiden Wänden und den Eckpfosten (+x und +z-Wand, Drehung per
+		# Außenrichtungen). Ein Eckteil deckt immer ein (+x,+z)-Paar ab; die Winkel stehen
+		# in der Tabelle unten.
+		var corner_yaw = {
+			"front,right": 0.0, "back,right": 90.0, "back,left": 180.0, "front,left": 270.0,
+		}
+		var key = ",".join(edges)
+		if not corner_yaw.has(key):
+			key = ",".join([edges[1], edges[0]])
+		add_house_piece(root, main_parts.corner, center, deg_to_rad(corner_yaw[key]), true)
+		return
+
+	for edge in edges:
+		var model = specials.get(edge, main_parts.wall)
+		var is_door = model == main_parts.door
+		add_house_piece(root, model, center, house_edge_yaw(edge), true, is_door)
+
+## Ein Kit-Teil in Hauskoordinaten. Das Türblatt (Node "door" im Modell) wird aufgeschwenkt und
+## bekommt KEINE Kollision: aufgeschwenkt ragt es 1 m in den Weg, und eine dünne Platte an der
+## Türkante ist für die Kapsel eine Stolperkante. Die Wand mit dem Türloch hat Kollision.
+func add_house_piece(parent: Node3D, model: PackedScene, local_pos: Vector3, yaw: float,
+		with_collision: bool, open_door: bool = false) -> Node3D:
+	var piece = model.instantiate()
+	piece.scale = Vector3.ONE * HOUSE_CELL
+	piece.position = local_pos
+	piece.rotation.y = yaw
+	parent.add_child(piece)
+	if with_collision:
+		for mesh_node in piece.find_children("*", "MeshInstance3D", true, false):
+			if mesh_node.name == "door":
+				continue
+			mesh_node.create_trimesh_collision()
+	if open_door:
+		var door = piece.find_child("door", true, false)
+		if door != null:
+			# Drehpunkt ist die Türkante, +90 schwenkt das Blatt nach außen (+x der Wand)
+			door.rotation.y = deg_to_rad(HOUSE_DOOR_OPEN_ANGLE)
+	return piece
+
+## Giebeldach: zwei Schrägstücke je Spalte, Rücken an Rücken (Ersatz für ein Firststück, das
+## das Kit nicht hat), First entlang der Hausbreite. Das Dach sitzt in fester Höhe direkt auf
+## den Wänden (Wandhöhe = 1 Zelle) und hat keine Kollision. An den Hausenden sitzen die
+## Teile mit Zierleiste (roof-left/-right).
+func build_house_roof(root: Node3D, w: int):
+	var s = HOUSE_CELL
+	var base = Vector3(0, s, 0)
+	for i in range(w):
+		var x = (i + 0.5 - w / 2.0) * s
+		# hintere Reihe: Oberkante soll nach +z zeigen (lokal +x -> +z = -90 Grad),
+		# vordere Reihe nach -z (+90 Grad)
+		var back_model = HOUSE_ROOF
+		var front_model = HOUSE_ROOF
+		if i == 0:
+			back_model = HOUSE_ROOF_RIGHT
+			front_model = HOUSE_ROOF_LEFT
+		elif i == w - 1:
+			back_model = HOUSE_ROOF_LEFT
+			front_model = HOUSE_ROOF_RIGHT
+		add_house_piece(root, back_model, base + Vector3(x, 0, -s / 2.0), deg_to_rad(-90), false)
+		add_house_piece(root, front_model, base + Vector3(x, 0, s / 2.0), deg_to_rad(90), false)
 
 func setup_shop():
 	# Position kommt bereits aus setup_map_layout() - der Weg dorthin ist schon gebaut
@@ -4023,9 +4229,22 @@ func random_cigarette_position() -> Vector3:
 	# (die Zone ist ein kleiner Teil der Karte), die Schleife bricht trotzdem sicher ab.
 	for attempt in range(20):
 		var candidate = pick_random_litter_position()
-		if not is_in_shop_zone(candidate):
+		# Auch nicht in Hauswänden: Die Stichwege liegen neben den Häusern, und random_world_position
+		# kennt keine Gebäude.
+		if not is_in_shop_zone(candidate) and not is_inside_obstacle(candidate):
 			return candidate
 	return random_world_position(6.0)
+
+## Liegt der Punkt in einem Laufhindernis (Haus, Shop, Teich, Gehege, Fass, Eimer)? Dieselbe
+## Liste und derselbe Radius wie get_building_avoidance_push() - was Passanten umlaufen,
+## ist auch keine Stelle für Müll oder Büschel.
+func is_inside_obstacle(pos: Vector3) -> bool:
+	for occupied in occupied_positions:
+		if occupied.block_radius <= 0.0:
+			continue
+		if Vector2(pos.x - occupied.pos.x, pos.z - occupied.pos.z).length() < occupied.block_radius:
+			return true
+	return false
 
 func is_in_shop_zone(pos: Vector3) -> bool:
 	return Vector2(pos.x - shop_position.x, pos.z - shop_position.z).length() < SHOP_NPC_ZONE_RADIUS
