@@ -2117,6 +2117,8 @@ const NPC_COMMENT_HEIGHT = 1.85
 ## aber klar unter der halben Wegbreite (PATH_TILE_SIZE 3.0 m / 2 = 1.5 m), damit niemand beim
 ## Herumrunden um den Wegpunkt sichtbar von der Kachel rutscht.
 const NPC_ARRIVAL_TOLERANCE = 1.2
+## Gewicht der Hindernis-Ausweichkraft für Passanten, siehe get_building_avoidance_push().
+const NPC_OBSTACLE_PUSH_STRENGTH = 6.0
 ## 0.15-0.6 m mit erzwungenem Vorzeichen (kein randf_range(-0.6, 0.6)): eine gleichverteilte
 ## Zufallszahl läge zu oft nahe 0 und würde den sichtbaren Effekt (zwei getrennte Spuren statt
 ## einer) verwässern. Obergrenze 0.6 m: mit eigenem Kapselradius (0.35 m, add_capsule_collision
@@ -2279,7 +2281,7 @@ func update_walking_npcs(delta: float):
 			var bucket_dir = to_bucket.normalized()
 			# allowed_pos = der Eimer selbst: sein eigener Sperrkreis darf den Passanten nicht
 			# wegdrücken, alle anderen Hindernisse gelten weiter (siehe get_building_avoidance_push()).
-			var bucket_push = get_building_avoidance_push(node.position, bucket.pos) \
+			var bucket_push = get_building_avoidance_push(node.position, bucket.pos, NPC_OBSTACLE_PUSH_STRENGTH) \
 					+ get_npc_separation_push(npc_data, bucket_dir)
 			var bucket_combined = bucket_dir + bucket_push
 			if bucket_combined.length() > 0.01:
@@ -2389,7 +2391,7 @@ func update_walking_npcs(delta: float):
 			# hinlaufen" ist er zu groß. Solange das so bleibt, ist die Klemmung die Lösung:
 			# Sie senkt den Radius genau dort, wo jemand hin darf, und lässt ihn sonst voll.
 			# Durch den Shop läuft ein Passant deshalb weiterhin nicht.
-			var push = get_building_avoidance_push(node.position, effective_target) + get_npc_separation_push(npc_data, direction)
+			var push = get_building_avoidance_push(node.position, effective_target, NPC_OBSTACLE_PUSH_STRENGTH) + get_npc_separation_push(npc_data, direction)
 			var combined = direction + push
 			if combined.length() > 0.01:
 				direction = combined.normalized()
@@ -2791,7 +2793,14 @@ func get_tree_avoidance_push(position: Vector3) -> Vector3:
 ## dem Spieler nahe zu sein. Für Passanten (update_walking_npcs()) ist sie falsch: Ein Passant
 ## soll nicht durch den Shop laufen dürfen, nur weil der Spieler dort gerade einkauft. Wird
 ## allowed_pos weggelassen, bleibt der volle block_radius wirksam.
-func get_building_avoidance_push(position: Vector3, allowed_pos = null) -> Vector3:
+## strength: Gewicht der Kraft je Meter Eindringtiefe. Standard 2.0 (Begleittiere). Passanten
+## nehmen NPC_OBSTACLE_PUSH_STRENGTH: Mit 2.0 hält sich die Kraft erst bei ~0,5 m Eindringtiefe
+## mit der Wegkraft (Betrag 1) die Waage - ein Passant, dessen Route frontal auf ein Fass
+## zeigt (Route 0: Ursprung -> Shop-Süd läuft bei x~3,9 durch das linke Fass), blieb dadurch
+## bei 0,53-0,69 m vom Fassmittelpunkt hängen, obwohl Fass (0,38) + Passant (0,35) schon bei
+## 0,73 m berühren. Nachsimuliert (alle Spuren, beide Richtungen, Tempo 2,2/3,4): mit 6.0 liegt
+## der Tiefstwert bei 0,86 m.
+func get_building_avoidance_push(position: Vector3, allowed_pos = null, strength: float = 2.0) -> Vector3:
 	var push = Vector3.ZERO
 	for occupied in occupied_positions:
 		if occupied.block_radius <= 0.0:
@@ -2805,7 +2814,7 @@ func get_building_avoidance_push(position: Vector3, allowed_pos = null) -> Vecto
 			allowed_to_pos.y = 0
 			margin = min(margin, allowed_to_pos.length())
 		if dist < margin and dist > 0.01:
-			push += to_pos.normalized() * (margin - dist) * 2.0
+			push += to_pos.normalized() * (margin - dist) * strength
 	return push
 
 ## Trennungskraft zwischen Passanten - Vorbild ist die Herdenkohäsion/-Trennung der Rehe
@@ -3937,7 +3946,10 @@ func setup_shop():
 	# Bude (build_shop_sign()) bleibt - das ist Teil der Welt statt UI im Raum.
 
 	# Verkäufer hinter dem Tresen, dem Spieler zugewandt
-	spawn_npc(shop_position + Vector3(0, 0, -1.2), EMPLOYEE_MODEL, 0.0)
+	# z = -0,8: die Kasse (cash-register.glb, ausgelesen 0,85 x 0,85 x 0,59 um den Ursprung,
+	# mal CHARACTER_SCALE) endet auf ihrer Rückseite bei Kasse.z - 0,8 = -0,4; dazu Kapselradius
+	# 0,35 und 0,05 Luft. Vorher -1,2 (Playtest 2026-10-04: "ein bisschen näher an die Kasse").
+	spawn_npc(shop_position + Vector3(0, 0, -0.8), EMPLOYEE_MODEL, 0.0)
 
 	var register = CASH_REGISTER_MODEL.instantiate()
 	register.scale = Vector3.ONE * CHARACTER_SCALE

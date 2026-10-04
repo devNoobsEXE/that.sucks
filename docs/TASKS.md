@@ -82,14 +82,27 @@ Gespielt auf `test/huetten-waende` (Hütten-Wände + Müll-Modelle + Shop-Deko).
 - [x] **Der neue Müll gefällt.** „Sieht eigentlich ganz gut aus … gefällt mir."
 - [x] **Fass-Kollision wirkt**, man kommt nicht mehr durch, und der Platz vor dem Tresen ist
       ohne die Lebensmittel „sauber, das ist in Ordnung".
-- [ ] **Passanten laufen weiter durch die Fässer.** **Ursache noch nicht gefunden:** Die
-      Fässer stehen als Laufhindernis (`BARREL_BLOCK_RADIUS` 1,07) in `occupied_positions`,
-      die Passanten lesen das über `get_building_avoidance_push()` — aber nur als weiche
-      Ausweichkraft, und deren Radius wird auf den Abstand zum eigenen Wegziel geklemmt.
-      Eins von beiden reicht offenbar nicht.
-- [ ] **Verkäuferin näher an die Kasse; die Kasse hat ein Fließband.** „Ein bisschen Quatsch,
-      oder? Gibt es da noch ein anderes [Modell]? Sonst lassen wir das erstmal so."
-      Nachgesehen: Das Mini-Market-Pack hat nur `cash-register.glb`, keine Alternative.
+- [x] **Passanten laufen weiter durch die Fässer.** *Umgesetzt auf `fix/fass-verkaeuferin`,
+      noch nicht gespielt.* **Ursache (nachsimuliert, headless):** Es betrifft die Route 0
+      (Ursprung → Shop-Süd, gerade Linie, läuft bei x≈3,9 mitten durch das linke Fass bei
+      (3,7 | 6,9)). Die Klemmung auf den Wegziel-Abstand ist unschuldig (Ziel liegt 4,3 m weg,
+      der Radius bleibt 1,07). Schuld ist die Stärke der weichen Kraft: Sie wächst nur mit
+      2 pro Meter Eindringtiefe und hält der Wegkraft (Betrag 1) erst bei ~0,5 m die Waage —
+      der Passant blieb bei 0,53–0,69 m vom Fassmittelpunkt stecken, Berührung beginnt aber
+      schon bei 0,73 m (Fass 0,38 + Kapsel 0,35); er rutschte dann seitlich durch das Fass.
+      **Änderung:** `get_building_avoidance_push()` hat einen Parameter `strength`
+      (Standard 2.0, Begleittiere unverändert); Passanten nehmen
+      `NPC_OBSTACLE_PUSH_STRENGTH = 6.0`. Nachsimuliert: kleinster Abstand 0,86 m. Nur die
+      Passanten-Aufrufe geändert, die Klemmregel und die Fässer bleiben.
+- [x] **Verkäuferin näher an die Kasse.** *Umgesetzt auf `fix/fass-verkaeuferin`, noch nicht
+      gespielt.* Kasse aus der GLB gemessen: 0,85 × 0,85 × 0,59 m, mal `CHARACTER_SCALE` 2;
+      Rückseite bei Shop-z −0,4. Verkäuferin von z −1,2 auf −0,8 (Kapselradius 0,35 + 0,05
+      Luft). Das Fließband bleibt („sonst lassen wir das erstmal so", kein anderes Modell im
+      Pack). Beim Messen aufgefallen: die Kassen-Kollisionsbox (0,9 × 0,6, z 0,1…0,7) deckt
+      nur einen Teil des Modells (z −0,4…1,3) ab — siehe neue Aufgabe unten.
+- [ ] **Kassen-Kollision passt nicht zum Modell.** Box in `setup_shop()` ist 0,9 × 0,6 m,
+      das Modell 1,7 × 1,7 m (nach Skalierung); man kann in die vordere und hintere Hälfte
+      hineinlaufen. Nicht angefasst, nur aufgefallen.
 - [ ] **Der Shop darf später in dieselbe Richtung gehen** wie die Hütten — beantwortet die
       Frage unter *Wartet auf Entscheidung* grundsätzlich mit ja, sobald die Hütten stehen.
 
