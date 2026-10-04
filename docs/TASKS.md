@@ -94,7 +94,6 @@ Gespielt auf `test/huetten-waende` (Hütten-Wände + Müll-Modelle + Shop-Deko).
       Rand geschoben; Eimer in der Zone zieht keine Passanten an. Ausweichstärke wieder 2.0,
       `NPC_OBSTACLE_PUSH_STRENGTH` entfernt. Nachgemessen (6 Starts): kein Routenpunkt näher
       als 4,5 m am Shopmittelpunkt. Sichtbare Wegkacheln enden am Rondell, passt zum Ring.
-      Passanten-Aufrufe geändert, die Klemmregel und die Fässer bleiben.
 - [x] **Verkäuferin näher an die Kasse.** *Umgesetzt auf `fix/fass-verkaeuferin`, noch nicht
       gespielt.* Kasse aus der GLB gemessen: 0,85 × 0,85 × 0,59 m, mal `CHARACTER_SCALE` 2;
       Rückseite bei Shop-z −0,4. Verkäuferin von z −1,2 auf −0,8 (Kapselradius 0,35 + 0,05
