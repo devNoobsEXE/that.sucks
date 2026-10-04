@@ -9,6 +9,36 @@ Offene, noch nicht entschiedene Fragen stehen dagegen in [TASKS.md](TASKS.md).
 
 ---
 
+## 2026-10-04 — Mülleimer: kaufen, aufstellen, und der Spieler leert sie
+
+Der Nutzer am 2026-10-04: Mülleimer kauft man im Shop, stellt sie in der Gegend auf, und
+Passanten werfen ihren Müll mit einer gewissen Wahrscheinlichkeit dort hinein statt auf den
+Boden — „so dass man einfach merkt, okay, wenn ich jetzt was hinstelle, dann wird das ein
+bisschen besser." Weggeworfen wird weiterhin, nur seltener; mit genug Eimern soll es fast
+ganz aufhören. Weitere Mechaniken (Leute aufklären) kommen später.
+
+**Festgelegt:**
+- **40 Kippen pro Eimer, jeder gleich teuer**, egal wie viele man schon hat. **Keine
+  Level-Sperre** — „mit einer gewissen Höhe" meinte den Preis.
+- **Der Shop wird zweiteilig:** „Fähigkeiten" (die bisherigen Upgrades) und „Gegenstände"
+  (neu, der Mülleimer als erster Eintrag).
+- **Modell: Kenney Furniture Kit, `trashcan.glb`** (CC0), vom Nutzer zum Download freigegeben.
+- **Der Spieler leert die Eimer und bekommt den Inhalt.** „Das ist ja für mich dann von
+  Vorteil, wenn die Leute das halt in einem Punkt sammeln, und dann kann man das daraus
+  extrahieren. Das finde ich auch eine tolle Mechanik."
+
+**Das ändert eine frühere Entscheidung, bewusst:** Am 2026-09-19 hieß es „Mülleimer wird ein
+Ort, kein Automat — er sammelt nichts von allein". Ein Eimer, den man leert, sammelt jetzt
+doch. Der Nutzer hat das in Kenntnis dieser Entscheidung so gewollt. Was vom alten Gedanken
+bleibt: Der Eimer ist ein **Ort, zu dem man zurückkehren muss** — er füllt sich nur, solange
+gespielt wird, und leeren kann man ihn nur selbst vor Ort. Offline-Fortschritt gibt es
+weiterhin nicht.
+
+**Vorschläge, im Spiel zu beurteilen** (nicht vom Nutzer festgelegt): Wahrscheinlichkeit
+`1 − 0,6^n` bei n Eimern in 10 m Umkreis (40 / 64 / 78 / 92 % für 1 / 2 / 3 / 5 Eimer), ein
+Passant geht dafür sichtbar zum Eimer; Fassungsvermögen 15 Stück — ein voller Eimer wird
+nicht mehr benutzt, dann liegt der Müll wieder daneben; aufstellen mit `G`, leeren mit `F`.
+
 ## 2026-09-23 — Wurfhäufigkeit verdoppelt, Obergrenze mit angehoben
 
 Der Nutzer bei der Durchsicht der Liste: „Wurfhäufigkeit der Passanten müsste doch auch erhöht

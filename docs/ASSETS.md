@@ -26,6 +26,7 @@ Namensnennung („Kenney" / www.kenney.nl) ist **erwünscht, aber nicht Pflicht*
 | Mini Market (1.0) | `assets/kenney_mini_market/` | Shop/Marktstand, Tresen, Deko | aktiv |
 | Cube Pets (1.0) | `assets/kenney_cube_pets/` | Hund, Katze, Fuchs, Hase, Reh, Schwein | aktiv |
 | Food Kit | `assets/kenney_food_kit/` | Marktstand-Deko, Essensmüll (Apfel, Banane, Burger) | aktiv |
+| Furniture Kit (2.0) | `assets/kenney_furniture_kit/` | Mülleimer (`trashcan.glb`); nur der GLB-Ordner, `License.txt` und Vorschaubild übernommen. Am 2026-10-04 von kenney.nl geladen, Lizenzdatei gelesen: CC0 | neu, wird mit `feature/muelleimer` eingebaut |
 
 **Bezugsquelle:** <https://kenney.nl/assets> — die Packs wurden als ZIP heruntergeladen und
 entpackt. Die Archive selbst sind am 2026-09-19 entfernt worden (siehe unten); die
@@ -78,7 +79,7 @@ nichts — Arbeitsregel 7 gilt, der Nutzer gibt **je Punkt einzeln** frei.
 
 | Lücke | Kandidat | Lizenz | Stilrisiko | Aufwand |
 |---|---|---|---|---|
-| Mülleimer | Kenney **Furniture Kit**, Modell „Trashcan" | CC0 | keins — gleiche Familie | Download, Ursprungshöhe messen |
+| ~~Mülleimer~~ | **beschafft am 2026-10-04**, siehe oben | CC0 | — | Ursprungshöhe messen |
 | Häuser mit Wänden | **schon da**: `kenney_mini_market/wall*.glb`, `floor.glb`, `column.glb` | CC0 | offen — Laden-Wände an Forest-Hütten | nur Code + Messen, **kein Download** |
 | Schild / Ladentresen | erst im vorhandenen Mini-Market-Ordner nachsehen (20 Objekte, nirgends einzeln gelistet) | CC0 | — | Sichtung |
 | Werkzeug / Trage-Gegenstände | Kenney **Survival Kit** oder Quaternius **Survival Pack** (Axt, Schaufel, Rucksack, Messer) | CC0 bzw. QAL | gering | **hoch** — Bone-Attachment an die Hand nötig |

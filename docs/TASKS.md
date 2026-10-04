@@ -167,11 +167,12 @@ nächste Schritte benannt, sie sind mit **→ benannt** markiert.
       trotzdem erreicht wird. Der saubere Weg wäre, am Limit das **älteste Stück weit weg vom
       Spieler** zu ersetzen statt das Werfen einzustellen; dann bliebe die Inszenierung
       sichtbar und die Zahl trotzdem gedeckelt. Das wäre eine Entscheidung, keine Reparatur.
-- [ ] **→ benannt: Mülleimer-Mechanik einbauen und mit dem Fortschrittssystem verheiraten.**
+- [~] **→ benannt: Mülleimer-Mechanik einbauen und mit dem Fortschrittssystem verheiraten.**
       Der Punkt steht schon unter *Mittelfristig* („Mülleimer als Ort, nicht als Automat") —
       neu ist die Verknüpfung mit dem Fortschritt und die Idee, dass **NPCs den Eimer selbst
       benutzen**, also weniger wegwerfen, wo einer steht. Braucht ein Mülleimer-Modell,
       hängt also an der Asset-Freigabe (*Jetzt* Punkt 4, Kenney Furniture Kit, „Trashcan").
+      **In Arbeit seit 2026-10-04** auf `feature/muelleimer` — Auftrag unter *Mittelfristig*.
 - [x] **`F` zum Aufheben reagiert nicht aufs Gedrückthalten** — jedes Stück braucht einen
       neuen Tastendruck, weil `handle_interaction()` am Flankenwert `f_just_pressed` hängt.
       **Entschieden am 2026-09-23: bleibt so.** Der Nutzer: „Finde ich in Ordnung, kannst du
@@ -348,6 +349,12 @@ Entscheidung vom 2026-09-23 der nächste große Brocken ist.
       Töne zur Laufzeit als `AudioStreamWAV` — der „8-Bit-Platzhalter" aus dem Playtest,
       wörtlich. Es gibt nichts zu ersetzen, es muss beschafft werden. Dazu gehört
       Hintergrundmusik und Ambiente (Wind, Atmosphäre). **Hängt an Punkt 4.**
+      **Dazu am 2026-10-04:** „Generell Background Music wäre toll, vielleicht beim Shop etwas
+      anders als in der normalen Welt.“ Und die Pfeiftöne fürs Tierrufen „könnten gerne
+      richtige Pfeiftöne sein, die sind ja jetzt noch nicht so super“ — die synthetischen
+      sind damit nicht mehr abgenommen, sondern Platzhalter wie die anderen. Kandidaten hat
+      der `asset`-Agent recherchiert (Kenney Interface/Impact Sounds, Music Jingles,
+      OpenGameArt-Ambiente), heruntergeladen wird nach Auswahl durch den Nutzer.
 
 ### 6. Gelände grundsätzlich verbessern
 
@@ -449,7 +456,7 @@ Größere, aber klar umrissene Bausteine. Nichts davon ist dringend, alles ist e
 - [ ] **Zu keiner Haustür führt ein Weg** — die `walking_routes` verbinden nur Rondell,
       Hofstraße, Dorfstraße, See und den äußeren Ring. Kurze Stichwege zu den Türen fehlen
       vollständig. Gehört mit dem Punkt darüber in denselben Durchgang.
-- [ ] **Mülleimer als Ort, nicht als Automat** — ursprünglich als Idle-Sammler gedacht
+- [~] **Mülleimer als Ort, nicht als Automat** — ursprünglich als Idle-Sammler gedacht
       (stationärer Magnet mit eigenem Zwischenzähler). **Entschieden am 2026-09-19:** Die
       Entscheidung „kein Idle-Game" bleibt, der Mülleimer wird umgeformt — er sammelt
       nichts von allein. Er ist ein **Grund, an einen Ort zurückzukehren**, und ein
@@ -458,6 +465,27 @@ Größere, aber klar umrissene Bausteine. Nichts davon ist dringend, alles ist e
       ein statt auf eine Einkommensrate.
       Der Nutzer am 2026-09-20: „Mülleimer als Ort, ja, stimmt — das würde ich gerne
       angehen." Braucht ein Mülleimer-Modell, hängt also an *Jetzt* Punkt 4.
+      **In Arbeit seit 2026-10-04 auf `feature/muelleimer`.** Der Nutzer hat die Mechanik
+      festgelegt, Begründung in [DECISIONS.md](DECISIONS.md) (2026-10-04). Der Auftrag:
+      1. **Shop zweiteilig:** Reiter „Fähigkeiten" (die bisherigen `shop_items`) und
+         „Gegenstände" (neu). Gegenstände bekommen eine **eigene Liste und einen eigenen
+         Schlüssel im Spielstand** — nicht an `shop_items` anhängen (Fallstrick „Gekaufte
+         Upgrades landen im falschen Item": Upgrades kauft man einmal, Eimer mehrfach).
+      2. **Mülleimer kaufen:** 40 Kippen, jeder gleich teuer, keine Level-Sperre, beliebig
+         oft. Gekaufte Eimer kommen in einen Vorrat, das HUD zeigt ihn an.
+      3. **Aufstellen** mit `G` vor dem Spieler, nicht auf Gebäuden, Teich, Gehege, Shop
+         (kurzer Hinweis, warum nicht). Aufgestellte Eimer sind Laufhindernis für Tiere und
+         Passanten (`mark_occupied()` mit gemessenem Radius) und werden mit Position und
+         Füllstand gespeichert. Modell `assets/kenney_furniture_kit/.../trashcan.glb` —
+         Ursprung und Größe **messen**, Größe passend zu den Mini-Figuren wählen.
+      4. **Passanten benutzen Eimer:** Fällt ihr Wurf fällig und steht ein nicht voller Eimer
+         in 10 m Umkreis, gehen sie mit Wahrscheinlichkeit `1 − 0,6^n` (n = Eimer im Umkreis)
+         **sichtbar hin**, machen die Wurfgeste und kehren auf ihre Route zurück; sonst wird
+         wie bisher auf den Boden geworfen.
+      5. **Leeren:** Mit `F` am Eimer (Blickkontakt wie beim Aufheben) bekommt der Spieler
+         den Inhalt gutgeschrieben, so als hätte er ihn aufgehoben (Greifzange zählt mit).
+         Fassungsvermögen 15; ein voller Eimer wird nicht mehr benutzt.
+      Alle Zahlen außer dem Preis sind **Vorschläge**, im Spiel zu beurteilen.
 - [ ] **Hütten mit echten Wänden statt offener „Outposts"** — `BUILDING_STRUCTURE` /
       `PLATFORM` / `ROOF` sind offene Gerüstmodelle.
       **Asset-Frage beantwortet (2026-09-19):** Es braucht **keine neuen Assets**. Im
