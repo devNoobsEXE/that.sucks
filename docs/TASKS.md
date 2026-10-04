@@ -684,11 +684,11 @@ Größere, aber klar umrissene Bausteine. Nichts davon ist dringend, alles ist e
         `arm-right`, den Arm per Code zum Mund schwenken, Passant bleibt dabei stehen.
         Neuer Mechanismus, braucht vorher einen Plan (Arbeitsregel 1).
       **Freigaben des Nutzers am 2026-10-04**, daraus drei Aufgaben:
-- [~] **Müll aus echten Müll-Modellen** — **umgesetzt auf `feature/muell-modelle-shop-deko`, noch nicht gespielt:** zerdrückte Dose, zwei Riegelpapiere, leere Pommes-Tüte, flache Tüte (Werte und Gewichte so gewählt, dass Durchschnitt und Kippen-Anteil gleich bleiben; Maße in DECISIONS.md). Nicht genommen: Pizzakarton und Styropor (zu groß), halbe Früchte (lesen sich als Essen), Becher und offene Dose (wirken wie Ware). Ursprünglicher Auftrag: „Nimm bitte jetzt Modelle, die wirklich so Müll
+- [x] **Müll aus echten Müll-Modellen** — **gespielt und gemergt am 2026-10-04** („gefällt mir"; ohne `reviewer`, auf Ansage des Nutzers: „Spieltest reicht"): zerdrückte Dose, zwei Riegelpapiere, leere Pommes-Tüte, flache Tüte (Werte und Gewichte so gewählt, dass Durchschnitt und Kippen-Anteil gleich bleiben; Maße in DECISIONS.md). Nicht genommen: Pizzakarton und Styropor (zu groß), halbe Früchte (lesen sich als Essen), Becher und offene Dose (wirken wie Ware). Ursprünglicher Auftrag: „Nimm bitte jetzt Modelle, die wirklich so Müll
       sind", aus dem schon vorhandenen Food Kit. Ganze Banane, ganzer Apfel und ganzer Burger
       fliegen aus `LITTER_TYPES` raus. Bananenschale: „Wenn es keine gibt, dann lassen wir
       das halt weg." Gemeinsamer Branch mit der Shop-Deko (beide fassen die `FOOD_*`-Modelle an).
-- [~] **Shop-Deko: Brot, Apfel und Burger vor dem Tresen weg, Fässer bekommen Kollision** — **umgesetzt auf `feature/muell-modelle-shop-deko`, noch nicht gespielt** (Zylinderkollision, gemessen 0,76 × 0,68, Höhe 0,679 Modell-Einheiten) —
+- [x] **Shop-Deko: Brot, Apfel und Burger vor dem Tresen weg, Fässer bekommen Kollision** — **gespielt und gemergt am 2026-10-04**. Offen nur: Passanten laufen noch durch die Fässer, Korrektur auf `fix/fass-verkaeuferin` (Zylinderkollision, gemessen 0,76 × 0,68, Höhe 0,679 Modell-Einheiten) —
       „diese komischen Items" sollen weg; „die zwei Fässer sind ja ganz nett … da musst du
       vielleicht sogar noch eine Hitbox rumpacken." Im Code nachgesehen: Die Fässer sind
       über `BARREL_BLOCK_RADIUS` nur für Passanten ein Hindernis, der Spieler läuft durch.
@@ -992,7 +992,7 @@ Gebaut, aber im laufenden Spiel noch nicht angesehen. Der `playtest`-Agent arbei
 Liste ab. **Am 2026-09-20 deutlich geschrumpft:** Der Nutzer hatte den Großteil längst
 gespielt, es war nur nie hier eingetragen.
 
-- [ ] **Müll-Modelle und Shop-Deko (2026-10-04, `feature/muell-modelle-shop-deko`)** — nur
+- [ ] **Müll-Modelle und Shop-Deko (2026-10-04, gemergt)** — Aussehen, Fass-Kollision und leerer Tresen am selben Abend bestätigt; offen bleiben nur die Feinheiten — nur
       über Namen und gemessene Maße gewählt, nie angesehen. Im Spiel zu beurteilen: Liest
       sich jedes der fünf Modelle eindeutig als Müll, und passt die Größe neben Figur und
       Kippe? Ist die Aufsammel-Box (0,5 × 0,4 × 0,5 × `item_scale`) bei Tüte und Papieren zu
