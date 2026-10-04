@@ -264,17 +264,55 @@ const HOUSE_WALLS = {
 		"door": preload(KIT_DIR + "wall-door.glb"),
 		"window": preload(KIT_DIR + "wall-window-glass.glb"),
 		"corner": preload(KIT_DIR + "wall-corner.glb"),
+		"round": preload(KIT_DIR + "wall-window-round.glb"),
+		"shutters": preload(KIT_DIR + "wall-window-shutters.glb"),
+		"small": preload(KIT_DIR + "wall-window-small.glb"),
+		"cross": preload(KIT_DIR + "wall-detail-cross.glb"),
+		"horizontal": preload(KIT_DIR + "wall-detail-horizontal.glb"),
+		"diagonal": preload(KIT_DIR + "wall-detail-diagonal.glb"),
 	},
 	"wood": {
 		"wall": preload(KIT_DIR + "wall-wood.glb"),
 		"door": preload(KIT_DIR + "wall-wood-door.glb"),
 		"window": preload(KIT_DIR + "wall-wood-window-glass.glb"),
 		"corner": preload(KIT_DIR + "wall-wood-corner.glb"),
+		"round": preload(KIT_DIR + "wall-wood-window-round.glb"),
+		"shutters": preload(KIT_DIR + "wall-wood-window-shutters.glb"),
+		"small": preload(KIT_DIR + "wall-wood-window-small.glb"),
+		"cross": preload(KIT_DIR + "wall-wood-detail-cross.glb"),
+		"horizontal": preload(KIT_DIR + "wall-wood-detail-horizontal.glb"),
+		"diagonal": preload(KIT_DIR + "wall-wood-detail-diagonal.glb"),
 	},
 }
-const HOUSE_ROOF = preload(KIT_DIR + "roof.glb")
-const HOUSE_ROOF_LEFT = preload(KIT_DIR + "roof-left.glb")
-const HOUSE_ROOF_RIGHT = preload(KIT_DIR + "roof-right.glb")
+# Dach in zwei Neigungen: flach (roof) und steil (roof-high). Je Sorte Mittelstück, Giebelenden
+# mit Zierleiste (-left/-right) und die Variante mit Dachfenster (Gaube). GEMESSEN (Vertexdaten,
+# Transformkette): Oberkante am +x-Rand 0,626 (flach) bzw. 1,1407 (steil), Steigung 0,607 bzw.
+# 1,10 pro Zelleneinheit; roof-window und roof-high-window haben dieselben Maße wie roof.
+const HOUSE_ROOFS = {
+	"gable": {
+		"mid": preload(KIT_DIR + "roof.glb"),
+		"left": preload(KIT_DIR + "roof-left.glb"),
+		"right": preload(KIT_DIR + "roof-right.glb"),
+		"dormer": preload(KIT_DIR + "roof-window.glb"),
+		"ridge": 0.626, "slope": 0.607,
+	},
+	"high": {
+		"mid": preload(KIT_DIR + "roof-high.glb"),
+		"left": preload(KIT_DIR + "roof-high-left.glb"),
+		"right": preload(KIT_DIR + "roof-high-right.glb"),
+		"dormer": preload(KIT_DIR + "roof-high-window.glb"),
+		"ridge": 1.1407, "slope": 1.10,
+	},
+}
+const HOUSE_CHIMNEY = preload(KIT_DIR + "chimney.glb")
+const HOUSE_LANTERN = preload(KIT_DIR + "lantern.glb")
+const HOUSE_BANNERS = {
+	"banner_red": preload(KIT_DIR + "banner-red.glb"),
+	"banner_green": preload(KIT_DIR + "banner-green.glb"),
+}
+# Eckpfosten (+x/+z-Ecke, 0,37...0,53): gebraucht, wo eine Ecke nicht aus dem fertigen
+# wall-corner besteht, weil eine der beiden Wände ein Fenster oder Detail tragen soll.
+const HOUSE_CORNER_POST = preload(KIT_DIR + "wall-corner-detail.glb")
 const HOUSE_FLOOR = preload(KIT_DIR + "planks.glb")
 const HOUSE_FLOOR_THICKNESS = 0.06
 # Halbe Breite dessen, der um das Bauwerk herumläuft. Anhalt ist die Spielerkapsel (Radius
@@ -371,6 +409,8 @@ var current_level = 0
 
 var shop_position: Vector3
 var house_data = []
+# Gemeinsames Material für Unterboden und Geschossdecken der Häuser (lazy, siehe add_house_slab)
+var house_slab_material: StandardMaterial3D
 var hermit_house = {}
 var hof_spine = []
 var dorf_spine = []
@@ -3521,17 +3561,60 @@ func setup_map_layout():
 	# side: -1/+1 = links/rechts der Laufrichtung a->b (linke Normale = (-dir.z, dir.x)).
 	# Stein und Holz gemischt: erste Material-Angabe trägt Ecken, Front und Seiten, die zweite
 	# die Rückwand - von der Straße sieht man ein Haus, von hinten ein anderes Gesicht.
+	# Jedes Haus bekommt von Hand einen eigenen Zuschnitt (Nutzer 2026-10-04, spät: "vielleicht
+	# kann man die Häuser unterschiedlicher gestalten ... ein weiteres Stockwerk"). Von Hand statt
+	# gewürfelt, damit das Dorf bei jedem Start gleich aussieht und man "sein" Dorf wiedererkennt.
+	# Schlüssel (siehe build_house): floors, wall_front/wall_front2/wall_back/wall_back2 (Wand je
+	# Zelle, Namen wie
+	# in HOUSE_WALLS plus "banner_red"/"banner_green"), side_left/side_right (Hinterzelle),
+	# roof ("gable"/"high"), dormer (Spalten mit Dachfenster), chimney (Spalte), lantern.
+	# Breiten 2-4: Eine 2 breite Haustür-Ecke liegt immer innerhalb der alten 3-breiten Fläche,
+	# das Dorf wird dadurch nie enger.
 	house_data = [
-		# Hof, Westseite und Ostseite
-		house_on_street(hof_spine[0], hof_spine[1], 0.5, 1, 4, 1, "stone", "wood"),
-		house_on_street(hof_spine[0], hof_spine[1], 0.4, -1, 3, 1, "wood", "stone"),
+		# Hof, Westseite (zweistöckig) und Ostseite
+		house_on_street(hof_spine[0], hof_spine[1], 0.5, 1, 4, 1, "stone", "wood", {
+			"floors": 2, "roof": "gable", "dormer": [1, 2], "chimney": 3,
+			"wall_front": ["shutters", "door", "window", "shutters"],
+			"wall_front2": ["small", "round", "round", "small"],
+			"wall_back": ["wall", "cross", "window", "wall"],
+			"lantern": {"cell": 1, "side": 1},
+		}),
+		house_on_street(hof_spine[0], hof_spine[1], 0.4, -1, 3, 1, "wood", "stone", {
+			"roof": "high", "chimney": 0,
+			"wall_front": ["banner_red", "door", "banner_green"],
+			"wall_back": ["wall", "small", "wall"],
+		}),
 		# Dorf: zwei Häuser westlich der Nord-Süd-Straße, dann drei nördlich bzw. südlich der
 		# Ost-West-Straße
-		house_on_street(dorf_spine[0], dorf_spine[1], 0.5, -1, 3, 1, "wood", "stone"),
-		house_on_street(dorf_spine[1], dorf_spine[2], 0.55, -1, 3, 1, "stone", "wood"),
-		house_on_street(dorf_spine[2], dorf_spine[3], 0.22, -1, 3, 1, "wood", "stone"),
-		house_on_street(dorf_spine[2], dorf_spine[3], 0.78, -1, 3, 1, "stone", "wood"),
-		house_on_street(dorf_spine[3], dorf_spine[4], 0.5, 1, 3, 1, "wood", "wood"),
+		house_on_street(dorf_spine[0], dorf_spine[1], 0.5, -1, 2, 1, "wood", "stone", {
+			"roof": "gable",
+			"wall_front": ["round", "door"], "wall_back": ["small", "wall"],
+			"side_right": "window", "lantern": {"cell": 1, "side": -1},
+		}),
+		house_on_street(dorf_spine[1], dorf_spine[2], 0.55, -1, 3, 1, "stone", "wood", {
+			"floors": 2, "roof": "gable", "dormer": [1], "chimney": 0,
+			"wall_front": ["window", "door", "window"],
+			"wall_front2": ["shutters", "shutters", "shutters"],
+			"wall_back": ["wall", "round", "wall"],
+			"lantern": {"cell": 1, "side": -1},
+		}),
+		house_on_street(dorf_spine[2], dorf_spine[3], 0.22, -1, 3, 1, "wood", "stone", {
+			"roof": "gable", "dormer": [1], "chimney": 2,
+			"wall_front": ["small", "door", "small"],
+			"wall_back": ["wall", "cross", "wall"],
+			"lantern": {"cell": 1, "side": 1},
+		}),
+		house_on_street(dorf_spine[2], dorf_spine[3], 0.78, -1, 2, 0, "stone", "wood", {
+			"roof": "high", "chimney": 1,
+			"wall_front": ["door", "shutters"], "wall_back": ["horizontal", "horizontal"],
+		}),
+		house_on_street(dorf_spine[3], dorf_spine[4], 0.5, 1, 3, 1, "wood", "wood", {
+			"floors": 2, "roof": "gable", "dormer": [1],
+			"wall_front": ["shutters", "door", "shutters"],
+			"wall_front2": ["window", "round", "window"],
+			"wall_back": ["wall", "diagonal", "wall"],
+			"chimney": 2,
+		}),
 	]
 
 	# Erster Wert: Platzierungssperre, pauschal und großzügig ("hier darf keine Deko hin").
@@ -3546,7 +3629,11 @@ func setup_map_layout():
 	mark_occupied(PIG_PEN_CENTER, PIG_PEN_RADIUS + 2.0, PIG_PEN_RADIUS)
 
 	# Die Einsiedlerhütte steht für sich, ohne Weg (die Tür zeigt Richtung Kartenmitte).
-	hermit_house = make_house_data(HERMIT_HUT_POS, deg_to_rad(-45), 2, 0, "stone", "wood")
+	hermit_house = make_house_data(HERMIT_HUT_POS, deg_to_rad(-45), 2, 0, "stone", "wood", {
+		"roof": "high", "chimney": 1,
+		"wall_front": ["door", "shutters"], "wall_back": ["round", "small"],
+		"lantern": {"cell": 0, "side": 1},
+	})
 	mark_house_occupied(hermit_house)
 
 ## Ein Haus an einer geraden Straße (Strecke a->b): foot ist der Punkt auf der Straßenmitte, vor
@@ -3554,7 +3641,7 @@ func setup_map_layout():
 ## TÜRZELLE (door_cell) auf dem Fußpunkt steht, nicht die Hausmitte - sonst säße die Tür bei
 ## jedem Haus woanders und der Stichweg liefe schräg.
 func house_on_street(a: Vector3, b: Vector3, t: float, side: int, w: int, door_cell: int,
-		main_mat: String, accent_mat: String) -> Dictionary:
+		main_mat: String, accent_mat: String, style: Dictionary = {}) -> Dictionary:
 	var dir = (b - a).normalized()
 	var away = Vector3(-dir.z, 0, dir.x) * float(side)
 	var foot = a.lerp(b, t)
@@ -3564,7 +3651,7 @@ func house_on_street(a: Vector3, b: Vector3, t: float, side: int, w: int, door_c
 	var door_x = (door_cell + 0.5 - w / 2.0) * HOUSE_CELL
 	var half_depth = HOUSE_DEPTH_CELLS * HOUSE_CELL / 2.0
 	var center = foot - front * (HOUSE_SETBACK + half_depth) - x_dir * door_x
-	var data = make_house_data(center, facing, w, door_cell, main_mat, accent_mat)
+	var data = make_house_data(center, facing, w, door_cell, main_mat, accent_mat, style)
 	data["foot"] = foot
 	return data
 
@@ -3572,7 +3659,7 @@ func house_on_street(a: Vector3, b: Vector3, t: float, side: int, w: int, door_c
 ## facing: Gierwinkel, bei dem die Vorderseite (lokal +z, dort liegt die Tür) in Richtung
 ## (sin, cos) zeigt - dieselbe Konvention wie bei den Figuren.
 func make_house_data(center: Vector3, facing: float, w: int, door_cell: int,
-		main_mat: String, accent_mat: String) -> Dictionary:
+		main_mat: String, accent_mat: String, style: Dictionary = {}) -> Dictionary:
 	var front = Vector3(sin(facing), 0, cos(facing))
 	var x_dir = Vector3(cos(facing), 0, -sin(facing))
 	var door_x = (door_cell + 0.5 - w / 2.0) * HOUSE_CELL
@@ -3580,6 +3667,7 @@ func make_house_data(center: Vector3, facing: float, w: int, door_cell: int,
 	return {
 		"pos": center, "facing": facing, "w": w, "door": door_cell,
 		"main": main_mat, "accent": accent_mat, "front": front,
+		"style": style,
 		# Mitte der Türschwelle auf der Frontfläche, am Boden
 		"door_front": center + front * half_depth + x_dir * door_x,
 	}
@@ -4020,11 +4108,17 @@ func setup_houses():
 	for house in house_data:
 		build_house(house)
 
-## Baut ein Haus aus Kit-Modulen: Wände ringsum, Giebeldach, Bretterboden. Alles hängt an einem
-## eigenen Node3D mit der Haus-Drehung, damit die Teile in lokalen Zellkoordinaten sitzen
-## (x entlang der Front, z = Tiefe, Front = +z) und nicht jedes einzeln gedreht werden muss.
-## Zellen: i = 0...w-1 entlang der Front, j = 0 hinten, j = 1 vorn. Bei Tiefe 2 ist JEDE Zelle
-## eine Randzelle.
+## Baut ein Haus aus Kit-Modulen: Wände ringsum, ein oder zwei Geschosse, Dach, Bretterboden und
+## Zierde (Kamin, Laterne, Banner), je nach Zuschnitt in house.style (siehe setup_map_layout).
+## Alles hängt an einem eigenen Node3D mit der Haus-Drehung, damit die Teile in lokalen
+## Zellkoordinaten sitzen (x entlang der Front, z = Tiefe, Front = +z) und nicht jedes einzeln
+## gedreht werden muss. Zellen: i = 0...w-1 entlang der Front, j = 0 hinten, j = 1 vorn. Bei
+## Tiefe 2 ist JEDE Zelle eine Randzelle.
+##
+## Obergeschoss: gleiche Wandteile, eine Zelle (= Geschoss, GEMESSEN 1,0 hoch) darüber, ohne
+## Kollision - dort kommt niemand hin, und die Kollision des Erdgeschosses reicht bis 2,6 m.
+## Zwischen den Geschossen liegt eine geschlossene Decke, damit man von unten durch ein
+## Fenster nicht in das offene Dachgeschoss schaut. Innen begehbar ist es nicht (keine Treppe).
 func build_house(house: Dictionary):
 	var root = Node3D.new()
 	root.position = house.pos
@@ -4032,6 +4126,7 @@ func build_house(house: Dictionary):
 	add_child(root)
 	var w: int = house.w
 	var s = HOUSE_CELL
+	var floors: int = house.style.get("floors", 1)
 
 	for i in range(w):
 		for j in range(HOUSE_DEPTH_CELLS):
@@ -4042,13 +4137,43 @@ func build_house(house: Dictionary):
 			if j == 0: edges.append("back")
 			if i == 0: edges.append("left")
 			if i == w - 1: edges.append("right")
-			build_house_cell(root, house, i, center, edges)
-			# Bretterboden: nur Optik, ohne Kollision und so tief gesetzt, dass seine Oberkante
-			# 3 cm über dem Boden liegt (wie die Wegkacheln) - eine echte 15-cm-Stufe an der
-			# Tür wäre für die Kapsel eine Kante, über die man hängen bleiben kann.
-			add_house_piece(root, HOUSE_FLOOR, center + Vector3(0, PATH_SURFACE_HEIGHT - HOUSE_FLOOR_THICKNESS * s, 0), 0.0, false)
+			for level in range(floors):
+				build_house_cell(root, house, i, j, center + Vector3(0, level * s, 0), edges, level)
+			build_house_floor(root, center)
+			if floors > 1:
+				add_house_slab(root, center + Vector3(0, s - 0.03, 0), 0.96 * s, 0.06)
 
-	build_house_roof(root, w)
+	build_house_roof(root, house)
+	build_house_extras(root, house)
+
+## Boden einer Zelle. Ursache für "durch die Bodendielen sieht man das Gras" (Nutzer 2026-10-04,
+## spät): planks.glb ist KEINE Platte, sondern einzelne Bretter (GEMESSEN: Oberseiten auf
+## 0,06 / 0,03 / 0,0 über dem Modellursprung, dazwischen Fugen). Der Boden saß vorher so tief
+## (Ursprung bei -12,6 cm durch den Maßstab 2,6), dass nur das höchste Brett über das Gelände
+## ragte; die niedrigeren Brettflächen und alle Fugen lagen UNTER dem Gras.
+## Jetzt: Modell nur in der Fläche skaliert (Dicke bleibt 1:1, höchstes Brett wieder +3 cm wie die
+## Wegkacheln) und darunter eine geschlossene Platte, die die Fugen füllt. Ohne Kollision.
+func build_house_floor(root: Node3D, center: Vector3):
+	var s = HOUSE_CELL
+	add_house_slab(root, center, 0.98 * s, 0.05)
+	var planks = add_house_piece(root, HOUSE_FLOOR,
+			center + Vector3(0, PATH_SURFACE_HEIGHT - HOUSE_FLOOR_THICKNESS, 0), 0.0, false)
+	planks.scale = Vector3(s, 1.0, s)
+
+## Geschlossene, dunkle Holzplatte als Unterboden bzw. Geschossdecke. Etwas kleiner als die Zelle,
+## damit ihre Seiten nicht bündig mit den Außenflächen der Wände liegen (Flackern).
+func add_house_slab(root: Node3D, center: Vector3, size_xz: float, thickness: float):
+	if house_slab_material == null:
+		house_slab_material = StandardMaterial3D.new()
+		house_slab_material.albedo_color = Color(0.38, 0.26, 0.15)
+		house_slab_material.roughness = 0.9
+	var slab = MeshInstance3D.new()
+	var box = BoxMesh.new()
+	box.size = Vector3(size_xz, thickness, size_xz)
+	slab.mesh = box
+	slab.material_override = house_slab_material
+	slab.position = center
+	root.add_child(slab)
 
 ## Gierwinkel eines Wandteils, dessen +x-Seite (die Außenseite) in die Hausrichtung zeigt.
 ## Hausrichtungen: rechts = +x, vorn = +z, links = -x, hinten = -z. Herleitung: Drehung um Y
@@ -4060,42 +4185,77 @@ func house_edge_yaw(edge: String) -> float:
 		"left": return deg_to_rad(180)
 		_: return deg_to_rad(90)
 
-func build_house_cell(root: Node3D, house: Dictionary, i: int, center: Vector3, edges: Array):
-	var main_parts = HOUSE_WALLS[house.main]
-	var accent_parts = HOUSE_WALLS[house.accent]
-	var w: int = house.w
-	# Welche Besonderheit sitzt an welcher Kante: Tür und Fenster an der Front, Fenster in jeder
-	# zweiten Rückzelle. Seitenwände bestehen nur aus den Eckteilen (Tiefe 2).
-	var specials = {}
-	for edge in edges:
-		if edge == "front":
-			if i == house.door:
-				specials[edge] = main_parts.door
-			elif i > 0 and i < w - 1 or w == 2:
-				specials[edge] = main_parts.window
-		elif edge == "back":
-			if w == 2:
-				pass
-			elif i > 0 and i < w - 1:
-				specials[edge] = accent_parts.window if i % 2 == 1 else accent_parts.wall
+## Name des Wandteils an einer Kante: "wall", "window" (Glas), "round", "shutters", "small",
+## "cross", "horizontal", "diagonal", "door" oder "banner_red"/"banner_green" (glatte Wand mit
+## Banner davor). Quelle sind die Listen im Zuschnitt des Hauses; fehlt ein Eintrag, ist es eine
+## glatte Wand. Im Obergeschoss gibt es keine Tür - dort wird sie zum Fenster.
+func house_wall_spec(house: Dictionary, edge: String, i: int, j: int, level: int) -> String:
+	var style: Dictionary = house.style
+	var spec = "wall"
+	match edge:
+		"front", "back":
+			var key = "wall_" + edge
+			if level > 0 and style.has(key + "2"):
+				key += "2"
+			var list: Array = style.get(key, [])
+			if i < list.size():
+				spec = list[i]
+		"left":
+			if j == 0: spec = style.get("side_left", "wall")
+		"right":
+			if j == 0: spec = style.get("side_right", "wall")
+	# Die Tür steht immer in der Türzelle, egal was die Liste sagt - der Stichweg endet dort
+	if level == 0 and edge == "front" and i == house.door:
+		spec = "door"
+	if level > 0 and spec == "door":
+		spec = "window"
+	return spec
 
-	if edges.size() == 2 and specials.is_empty():
-		# Ecke: ein Teil mit beiden Wänden und den Eckpfosten (+x und +z-Wand, Drehung per
-		# Außenrichtungen). Ein Eckteil deckt immer ein (+x,+z)-Paar ab; die Winkel stehen
-		# in der Tabelle unten.
-		var corner_yaw = {
-			"front,right": 0.0, "back,right": 90.0, "back,left": 180.0, "front,left": 270.0,
-		}
-		var key = ",".join(edges)
-		if not corner_yaw.has(key):
-			key = ",".join([edges[1], edges[0]])
-		add_house_piece(root, main_parts.corner, center, deg_to_rad(corner_yaw[key]), true)
-		return
+# Eckteil-Drehung je Kantenpaar (Grad um Y), siehe build_house_cell
+const CORNER_YAW = {
+	"front,right": 0.0, "back,right": 90.0, "back,left": 180.0, "front,left": 270.0,
+}
 
+func build_house_cell(root: Node3D, house: Dictionary, i: int, j: int, center: Vector3,
+		edges: Array, level: int):
+	var s = HOUSE_CELL
+	var collide = level == 0
+	var specs = {}
+	var plain = true
 	for edge in edges:
-		var model = specials.get(edge, main_parts.wall)
-		var is_door = model == main_parts.door
-		add_house_piece(root, model, center, house_edge_yaw(edge), true, is_door)
+		specs[edge] = house_wall_spec(house, edge, i, j, level)
+		if specs[edge] != "wall" and not HOUSE_BANNERS.has(specs[edge]):
+			plain = false
+
+	# Eckzelle (zwei Außenkanten) mit glatten Wänden: ein Teil mit beiden Wänden und den
+	# Eckpfosten (+x und +z-Wand, Drehung per Außenrichtungen). Soll eine der beiden Wände ein
+	# Fenster oder Detail tragen, geht das nicht aus einem Stück - dann zwei Wände (die Enden
+	# überlappen am Eck, beide gleiche Farbe) und ein einzelner Eckpfosten.
+	var corner_key = ""
+	if edges.size() == 2:
+		corner_key = ",".join(edges)
+		if not CORNER_YAW.has(corner_key):
+			corner_key = ",".join([edges[1], edges[0]])
+	if edges.size() == 2 and plain:
+		add_house_piece(root, HOUSE_WALLS[house.main].corner, center,
+				deg_to_rad(CORNER_YAW[corner_key]), collide)
+	else:
+		for edge in edges:
+			# Die Rückwand trägt das zweite Material (siehe setup_map_layout)
+			var parts = HOUSE_WALLS[house.accent if edge == "back" else house.main]
+			var spec = specs[edge]
+			var model = parts.wall if HOUSE_BANNERS.has(spec) else parts[spec]
+			add_house_piece(root, model, center, house_edge_yaw(edge), collide, spec == "door")
+		if edges.size() == 2:
+			add_house_piece(root, HOUSE_CORNER_POST, center, deg_to_rad(CORNER_YAW[corner_key]), false)
+
+	# Banner hängen AUSSEN: im Modell sitzt es bei x 0,375...0,425 (hinter der Wandaußenfläche
+	# 0,5), also eine Achtelzelle nach außen schieben, dann liegt es bündig davor.
+	for edge in edges:
+		if HOUSE_BANNERS.has(specs[edge]):
+			var yaw = house_edge_yaw(edge)
+			var outward = Vector3(cos(yaw), 0, -sin(yaw))
+			add_house_piece(root, HOUSE_BANNERS[specs[edge]], center + outward * 0.125 * s, yaw, false)
 
 ## Ein Kit-Teil in Hauskoordinaten. Das Türblatt (Node "door" im Modell) wird aufgeschwenkt und
 ## bekommt KEINE Kollision: aufgeschwenkt ragt es 1 m in den Weg, und eine dünne Platte an der
@@ -4119,27 +4279,63 @@ func add_house_piece(parent: Node3D, model: PackedScene, local_pos: Vector3, yaw
 			door.rotation.y = deg_to_rad(HOUSE_DOOR_OPEN_ANGLE)
 	return piece
 
-## Giebeldach: zwei Schrägstücke je Spalte, Rücken an Rücken (Ersatz für ein Firststück, das
-## das Kit nicht hat), First entlang der Hausbreite. Das Dach sitzt in fester Höhe direkt auf
-## den Wänden (Wandhöhe = 1 Zelle) und hat keine Kollision. An den Hausenden sitzen die
-## Teile mit Zierleiste (roof-left/-right).
-func build_house_roof(root: Node3D, w: int):
+## Dach: zwei Schrägstücke je Spalte, Rücken an Rücken (Ersatz für ein Firststück, das das Kit
+## nicht hat), First entlang der Hausbreite. Es sitzt direkt auf dem obersten Geschoss und hat
+## keine Kollision. An den Hausenden sitzen die Teile mit Zierleiste (-left/-right). Dachfenster
+## ("dormer") nur auf der Vorderseite und nur in Mittelspalten, die Endteile haben keine
+## Gaubenvariante.
+func build_house_roof(root: Node3D, house: Dictionary):
 	var s = HOUSE_CELL
-	var base = Vector3(0, s, 0)
+	var w: int = house.w
+	var style: Dictionary = house.style
+	var kind: Dictionary = HOUSE_ROOFS[style.get("roof", "gable")]
+	var dormers: Array = style.get("dormer", [])
+	var base = Vector3(0, style.get("floors", 1) * s, 0)
 	for i in range(w):
 		var x = (i + 0.5 - w / 2.0) * s
 		# hintere Reihe: Oberkante soll nach +z zeigen (lokal +x -> +z = -90 Grad),
 		# vordere Reihe nach -z (+90 Grad)
-		var back_model = HOUSE_ROOF
-		var front_model = HOUSE_ROOF
+		var back_model = kind.mid
+		var front_model = kind.mid
 		if i == 0:
-			back_model = HOUSE_ROOF_RIGHT
-			front_model = HOUSE_ROOF_LEFT
+			back_model = kind.right
+			front_model = kind.left
 		elif i == w - 1:
-			back_model = HOUSE_ROOF_LEFT
-			front_model = HOUSE_ROOF_RIGHT
+			back_model = kind.left
+			front_model = kind.right
+		elif dormers.has(i):
+			front_model = kind.dormer
 		add_house_piece(root, back_model, base + Vector3(x, 0, -s / 2.0), deg_to_rad(-90), false)
 		add_house_piece(root, front_model, base + Vector3(x, 0, s / 2.0), deg_to_rad(90), false)
+
+## Kamin und Laterne. Der Kamin sitzt auf der Rückseite des Daches in einer Spalte; seine Höhe
+## ist so gerechnet, dass er 0,2 Zelleneinheiten über den First ragt und unten 0,1 im Dach
+## steckt. Dachoberfläche an der Stelle x: Firsthöhe - (0,5 - x) * Steigung (beides GEMESSEN,
+## siehe HOUSE_ROOFS). chimney.glb belegt x 0,213...0,425 und ist 1,0 hoch; skaliert mit h
+## liegt seine Innenkante bei 0,213 * h, daraus folgt h in geschlossener Form.
+func build_house_extras(root: Node3D, house: Dictionary):
+	var s = HOUSE_CELL
+	var w: int = house.w
+	var style: Dictionary = house.style
+	if style.has("chimney"):
+		var kind: Dictionary = HOUSE_ROOFS[style.get("roof", "gable")]
+		var h = (0.3 + 0.5 * kind.slope) / (1.0 + 0.213 * kind.slope)
+		var x_low = 0.213 * h
+		var base_y = kind.ridge - (0.5 - x_low) * kind.slope - 0.1
+		var col: int = style.chimney
+		var x = (col + 0.5 - w / 2.0) * s
+		var chimney = add_house_piece(root, HOUSE_CHIMNEY,
+				Vector3(x, (style.get("floors", 1) + base_y) * s, -s / 2.0), deg_to_rad(-90), false)
+		chimney.scale = Vector3.ONE * h * s
+	if style.has("lantern"):
+		# Laterne (1,556 hoch, GEMESSEN) neben der Tür, 0,36 m vor der Wand, auf 0,45 verkleinert
+		# (1,8 m) - in Zellmaßstab wäre sie 4 m hoch
+		var lantern_cell: int = style.lantern.cell
+		var side: float = float(style.lantern.side)
+		var pos = Vector3((lantern_cell + 0.5 - w / 2.0) * s + side * 0.38 * s, 0,
+				HOUSE_DEPTH_CELLS * s / 2.0 + 0.14 * s)
+		var lantern = add_house_piece(root, HOUSE_LANTERN, pos, 0.0, false)
+		lantern.scale = Vector3.ONE * 0.45 * s
 
 func setup_shop():
 	# Position kommt bereits aus setup_map_layout() - der Weg dorthin ist schon gebaut
