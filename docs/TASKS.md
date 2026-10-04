@@ -58,7 +58,7 @@ sind) und unter *Ungeprüft* (Randfälle, die niemand gesehen hat).
 
 ## Aus dem Playtest mit dem Nutzer (2026-10-04)
 
-Gespielt wurde `feature/muelleimer`. Kurze Runde, ein Befund.
+Gespielt wurden `feature/muelleimer` und danach `feature/sounds`. Kurze Runden, fünf Befunde.
 
 - [x] **Mülleimer funktionieren.** „Das mit dem Mülleimer funktioniert schon sehr gut."
       Kaufen, Aufstellen mit `G`, Passanten, die hineinwerfen, und Leeren mit `F` sind
@@ -67,6 +67,17 @@ Gespielt wurde `feature/muelleimer`. Kurze Runde, ein Befund.
       ist erstmal okay." `trashcan.glb` aus dem Furniture Kit ist ein Badezimmer-/Küchen-
       Treteimer, kein Straßen-Mülleimer. Ausdrücklich **kein Handlungsbedarf jetzt**; ein
       passenderes Modell wäre eine neue Asset-Frage.
+- [x] **Die Sounds passen — bis auf den Aufhebeton.** Gespielt auf `feature/sounds`: „Töne sind
+      super. Nur der Aufsammelton gefällt mir nicht." Ersetzt am selben Tag: statt des
+      Interface-„pluck" jetzt `impactSoft_medium_000..004` (weicher Aufprall). **Wieder ein
+      Vorschlag**, noch nicht gehört.
+- [x] **Beim Leeren des Eimers überlagerten sich zwei Töne.** „Der überschneidet sich auch, wenn
+      ich den Mülleimer leere." **Ursache im Code:** `empty_bucket()` spielte den Aufhebeton und
+      das Metallklappern gleichzeitig ab. Jetzt nur noch das Klappern.
+- [x] **Der Level-up-Ton läuft abwärts.** „Die Tonabfolge ist abwärts, was ja eher schlechter
+      ist. Also aufwärts wäre besser." **Nachgemessen, stimmt:** `jingles_STEEL07` fällt von
+      etwa 355 auf 297 Hz. Ersetzt durch `jingles_STEEL02`, das von etwa 262 auf 459 Hz steigt.
+      Noch nicht gehört.
 
 ## Aus dem Playtest mit dem Nutzer (2026-09-23)
 

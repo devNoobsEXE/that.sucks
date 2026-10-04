@@ -473,15 +473,26 @@ var shop_goods = [
 ]
 
 # --- Sounds (Aufgabe 5; alles CC0, Quellen in docs/ASSETS.md) ---
-# Alle Pfade als Konstanten, damit der Nutzer nach dem Hören leicht tauscht. Die Zuordnung ist
-# ein VORSCHLAG, im Spiel nicht beurteilt.
+# Alle Pfade als Konstanten, damit der Nutzer nach dem Hören leicht tauscht. Am 2026-10-04 im
+# Spiel gehört: „Töne sind super" - bis auf den Aufhebeton, siehe dort.
+# Aufheben: Der erste Vorschlag (Interface-„pluck") gefiel dem Nutzer nicht. Jetzt ein weicher,
+# kurzer Aufprall (0,12-0,14 s) - etwas Greifbares statt eines UI-Klicks. Wieder ein Vorschlag;
+# Ersatzkandidaten im selben Pack: impactSoft_medium_*, impactGeneric_light_* (der Aufprall
+# des Passanten-Wurfs in den Eimer ist impactTin_*, also deutlich anders).
 const SOUNDS_PICKUP = [
-	preload("res://assets/kenney_interface_sounds/Audio/pluck_001.ogg"),
-	preload("res://assets/kenney_interface_sounds/Audio/pluck_002.ogg"),
+	preload("res://assets/kenney_impact_sounds/Audio/impactSoft_medium_000.ogg"),
+	preload("res://assets/kenney_impact_sounds/Audio/impactSoft_medium_001.ogg"),
+	preload("res://assets/kenney_impact_sounds/Audio/impactSoft_medium_002.ogg"),
+	preload("res://assets/kenney_impact_sounds/Audio/impactSoft_medium_003.ogg"),
+	preload("res://assets/kenney_impact_sounds/Audio/impactSoft_medium_004.ogg"),
 ]
 # Aufheben hört man hunderte Male: leichte Tonhöhenstreuung (±6 %) gegen das Maschinengewehr-Gefühl.
 const PICKUP_PITCH_SPREAD = 0.06
-const SOUND_LEVELUP = preload("res://assets/kenney_music_jingles/Audio/Steel jingles/jingles_STEEL07.ogg")
+# Level-up muss AUFWÄRTS laufen. Der erste Vorschlag STEEL07 fiel (gemessen ca. 355 → 297 Hz),
+# und der Nutzer hörte es sofort: „die Tonabfolge ist abwärts, was ja eher schlechter ist"
+# (2026-10-04). STEEL02 steigt als Lauf von ca. 262 auf 459 Hz, fast eine Oktave. Gemessen per
+# Autokorrelation je 0,1-s-Fenster. Weitere aufsteigende im Pack: STEEL10, PIZZI02, PIZZI10.
+const SOUND_LEVELUP = preload("res://assets/kenney_music_jingles/Audio/Steel jingles/jingles_STEEL02.ogg")
 const SOUND_BUY = preload("res://assets/kenney_rpg_audio/Audio/handleCoins.ogg")
 const SOUND_PET_CALL = preload("res://assets/audio/whistle_call.ogg")
 const SOUND_PET_RELEASE = preload("res://assets/audio/whistle_release.ogg")
@@ -1009,7 +1020,7 @@ func find_nearby_bucket():
 	return closest
 
 ## F am Eimer: Inhalt gutschreiben, als hätte der Spieler ihn aufgehoben (value_per_cigarette,
-## also die Greifzange, zählt mit; Level-Check und Sound wie in _on_cigarette_collected()).
+## also die Greifzange, zählt mit; Level-Check wie in _on_cigarette_collected(); der Sound ist ein eigener, siehe unten).
 ## active_cigarettes bleibt unberührt: Müll im Eimer lag nie auf dem Boden und zählt nicht
 ## gegen MAX_CIGARETTES.
 func empty_bucket(bucket):
@@ -1017,7 +1028,8 @@ func empty_bucket(bucket):
 	bucket.count = 0
 	bucket.value = 0
 	spawn_pickup_particles(bucket.pos + Vector3(0, 0.8, 0))
-	play_pickup_sound()
+	# Nur das Metallklappern, kein Aufhebeton dazu: Beide gleichzeitig überlagerten sich
+	# hörbar (Nutzer am 2026-10-04). Das Klappern sagt ohnehin schon „Eimer geleert".
 	play_sound(SOUNDS_BIN_EMPTY.pick_random())
 	player.play_pickup_gesture()
 	update_ui()
