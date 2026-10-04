@@ -56,6 +56,18 @@ reinen Spiel-Branch, auf dem die drei Code-Branches zusammen lagen.
 offen ist, steht unter *Wartet auf Entscheidung* (Zahlen, die nur im Spiel zu beurteilen
 sind) und unter *Ungeprüft* (Randfälle, die niemand gesehen hat).
 
+## Aus dem Playtest mit dem Nutzer (2026-10-04)
+
+Gespielt wurde `feature/muelleimer`. Kurze Runde, ein Befund.
+
+- [x] **Mülleimer funktionieren.** „Das mit dem Mülleimer funktioniert schon sehr gut."
+      Kaufen, Aufstellen mit `G`, Passanten, die hineinwerfen, und Leeren mit `F` sind
+      damit im Spiel bestätigt. Steht inhaltlich unter *Mittelfristig* → *Welt und Karte*.
+- [ ] **Das Modell ist ein Treteimer** — „die haben jetzt so einen Trittmechanismus, aber das
+      ist erstmal okay." `trashcan.glb` aus dem Furniture Kit ist ein Badezimmer-/Küchen-
+      Treteimer, kein Straßen-Mülleimer. Ausdrücklich **kein Handlungsbedarf jetzt**; ein
+      passenderes Modell wäre eine neue Asset-Frage.
+
 ## Aus dem Playtest mit dem Nutzer (2026-09-23)
 
 Gespielt wurde `test/hindernisse` — der Spiel-Branch mit der Hindernis-Trennung und dem
@@ -167,7 +179,7 @@ nächste Schritte benannt, sie sind mit **→ benannt** markiert.
       trotzdem erreicht wird. Der saubere Weg wäre, am Limit das **älteste Stück weit weg vom
       Spieler** zu ersetzen statt das Werfen einzustellen; dann bliebe die Inszenierung
       sichtbar und die Zahl trotzdem gedeckelt. Das wäre eine Entscheidung, keine Reparatur.
-- [~] **→ benannt: Mülleimer-Mechanik einbauen und mit dem Fortschrittssystem verheiraten.**
+- [x] **→ benannt: Mülleimer-Mechanik einbauen und mit dem Fortschrittssystem verheiraten.**
       Der Punkt steht schon unter *Mittelfristig* („Mülleimer als Ort, nicht als Automat") —
       neu ist die Verknüpfung mit dem Fortschritt und die Idee, dass **NPCs den Eimer selbst
       benutzen**, also weniger wegwerfen, wo einer steht. Braucht ein Mülleimer-Modell,
@@ -456,7 +468,7 @@ Größere, aber klar umrissene Bausteine. Nichts davon ist dringend, alles ist e
 - [ ] **Zu keiner Haustür führt ein Weg** — die `walking_routes` verbinden nur Rondell,
       Hofstraße, Dorfstraße, See und den äußeren Ring. Kurze Stichwege zu den Türen fehlen
       vollständig. Gehört mit dem Punkt darüber in denselben Durchgang.
-- [~] **Mülleimer als Ort, nicht als Automat** — ursprünglich als Idle-Sammler gedacht
+- [x] **Mülleimer als Ort, nicht als Automat** — ursprünglich als Idle-Sammler gedacht
       (stationärer Magnet mit eigenem Zwischenzähler). **Entschieden am 2026-09-19:** Die
       Entscheidung „kein Idle-Game" bleibt, der Mülleimer wird umgeformt — er sammelt
       nichts von allein. Er ist ein **Grund, an einen Ort zurückzukehren**, und ein
@@ -851,7 +863,8 @@ Gebaut, aber im laufenden Spiel noch nicht angesehen. Der `playtest`-Agent arbei
 Liste ab. **Am 2026-09-20 deutlich geschrumpft:** Der Nutzer hatte den Großteil längst
 gespielt, es war nur nie hier eingetragen.
 
-- [ ] **Mülleimer (2026-10-04)** — gebaut und headless durchgespielt (kaufen, aufstellen,
+- [ ] **Mülleimer (2026-10-04)** — **Grundfunktion am selben Tag im Spiel bestätigt** („funktioniert
+      schon sehr gut"); offen sind nur noch die Einzelheiten unten. Gebaut und headless durchgespielt (kaufen, aufstellen,
       Passant geht hin und wirft, leeren, Speichern/Laden, Neues Spiel), aber nie gesehen.
       Im Spiel zu beurteilen: Sitzt der Eimer auf dem Boden und ist 0,73 m hoch passend zu
       den Figuren? Läuft der Passant sichtbar hin und danach auf seine Route zurück, ohne
