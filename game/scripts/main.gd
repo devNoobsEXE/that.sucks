@@ -472,10 +472,63 @@ var shop_goods = [
 	{"id": "trashcan", "name": "Mülleimer", "cost": BUCKET_PRICE},
 ]
 
-var pickup_sound: AudioStreamWAV
-var levelup_sound: AudioStreamWAV
-var pet_call_sound: AudioStreamWAV
-var pet_release_sound: AudioStreamWAV
+# --- Sounds (Aufgabe 5; alles CC0, Quellen in docs/ASSETS.md) ---
+# Alle Pfade als Konstanten, damit der Nutzer nach dem Hören leicht tauscht. Die Zuordnung ist
+# ein VORSCHLAG, im Spiel nicht beurteilt.
+const SOUNDS_PICKUP = [
+	preload("res://assets/kenney_interface_sounds/Audio/pluck_001.ogg"),
+	preload("res://assets/kenney_interface_sounds/Audio/pluck_002.ogg"),
+]
+# Aufheben hört man hunderte Male: leichte Tonhöhenstreuung (±6 %) gegen das Maschinengewehr-Gefühl.
+const PICKUP_PITCH_SPREAD = 0.06
+const SOUND_LEVELUP = preload("res://assets/kenney_music_jingles/Audio/Steel jingles/jingles_STEEL07.ogg")
+const SOUND_BUY = preload("res://assets/kenney_rpg_audio/Audio/handleCoins.ogg")
+const SOUND_PET_CALL = preload("res://assets/audio/whistle_call.ogg")
+const SOUND_PET_RELEASE = preload("res://assets/audio/whistle_release.ogg")
+const SOUNDS_BIN_DROP = [
+	preload("res://assets/kenney_impact_sounds/Audio/impactTin_medium_000.ogg"),
+	preload("res://assets/kenney_impact_sounds/Audio/impactTin_medium_001.ogg"),
+	preload("res://assets/kenney_impact_sounds/Audio/impactTin_medium_002.ogg"),
+	preload("res://assets/kenney_impact_sounds/Audio/impactTin_medium_003.ogg"),
+	preload("res://assets/kenney_impact_sounds/Audio/impactTin_medium_004.ogg"),
+]
+const SOUNDS_BIN_EMPTY = [
+	preload("res://assets/kenney_impact_sounds/Audio/impactMetal_light_000.ogg"),
+	preload("res://assets/kenney_impact_sounds/Audio/impactMetal_light_001.ogg"),
+	preload("res://assets/kenney_impact_sounds/Audio/impactMetal_light_002.ogg"),
+	preload("res://assets/kenney_impact_sounds/Audio/impactMetal_light_003.ogg"),
+	preload("res://assets/kenney_impact_sounds/Audio/impactMetal_light_004.ogg"),
+]
+const SOUNDS_BIN_PLACE = [
+	preload("res://assets/kenney_impact_sounds/Audio/impactPlate_light_000.ogg"),
+	preload("res://assets/kenney_impact_sounds/Audio/impactPlate_light_001.ogg"),
+	preload("res://assets/kenney_impact_sounds/Audio/impactPlate_light_002.ogg"),
+	preload("res://assets/kenney_impact_sounds/Audio/impactPlate_light_003.ogg"),
+	preload("res://assets/kenney_impact_sounds/Audio/impactPlate_light_004.ogg"),
+]
+const MUSIC_WORLD = preload("res://assets/audio/music_world_elevator_music_2.ogg")
+const MUSIC_SHOP = preload("res://assets/audio/music_shop_buy_something_radio.ogg")
+const AMBIENT_LOOP = preload("res://assets/audio/ambient_countryside.ogg")
+
+# Eimer-Geräusche sind 3D-Sounds: man hört sie nur in der Nähe (max_distance, ab dort stumm).
+const BIN_SOUND_MAX_DISTANCE = 18.0
+const BIN_SOUND_UNIT_SIZE = 4.0
+# Shop-Musik: Eintritt bei 7 m, Austritt bei 9 m (Hysterese gegen Hin-und-her-Blenden am Rand).
+# Gewünscht waren ~12 m, aber der Spawn liegt nur 8,5 m vom Marktstand (Shop bei (6,0,6)) -
+# bei 12 m begänne das Spiel mit der Shop-Musik. 7 m liegt knapp außerhalb des Kreisverkehrs
+# (SHOP_ROUNDABOUT_RADIUS 4,5), ist also "am Stand", nicht "irgendwo im Dorf".
+const SHOP_MUSIC_ENTER_RADIUS = 7.0
+const SHOP_MUSIC_LEAVE_RADIUS = 9.0
+const MUSIC_CROSSFADE_TIME = 1.5
+# Grundpegel der Busse in dB bei Regler 100 %: Effekte voll, Musik und Ambiente deutlich darunter,
+# damit Aufheb-Töne und Schritte darüber stehen. Der Regler wirkt zusätzlich (linear -> dB).
+const BUS_BASE_DB = {"Music": -16.0, "SFX": 0.0, "Ambient": -14.0}
+# Reglerwerte 0..1, im Spielstand gespeichert (Schlüssel volume_<bus>).
+var bus_volumes = {"Music": 1.0, "SFX": 1.0, "Ambient": 1.0}
+var music_world_player: AudioStreamPlayer
+var music_shop_player: AudioStreamPlayer
+var shop_music_blend = 0.0 # 0 = nur Welt-Musik, 1 = nur Shop-Musik
+var shop_music_target = false
 
 const LEVEL_MILESTONES = [0, 10, 25, 50, 100, 250, 500, 1000, 2500, 5000]
 const LEVEL_TITLES = [
@@ -497,6 +550,8 @@ func _ready():
 	# Vor setup_ui(), damit Startmenü und HUD gleich in der gespeicherten Größe erscheinen
 	# statt für einen Moment in 100 % aufzublitzen.
 	apply_ui_scale()
+	# Nach load_save_data() (Reglerwerte) - die Busse müssen stehen, bevor irgendein Player auf
+	# "Music"/"SFX"/"Ambient" zeigt, sonst fällt er stumm auf Master zurück.
 	setup_sounds()
 	setup_sky()
 	setup_ground()
@@ -531,6 +586,7 @@ func _process(delta):
 	apply_magnet_pull(delta)
 	update_walking_npcs(delta)
 	update_pets(delta)
+	update_music_blend(delta)
 
 func handle_escape_key():
 	var pressed = Input.is_key_pressed(KEY_ESCAPE)
@@ -657,10 +713,10 @@ func handle_interaction():
 	if b_just_pressed:
 		if pet_to_release != null:
 			release_pet()
-			play_sound(pet_release_sound)
+			play_sound(SOUND_PET_RELEASE)
 		elif nearby_pet != null:
 			follow_pet(nearby_pet)
-			play_sound(pet_call_sound)
+			play_sound(SOUND_PET_CALL)
 
 func open_shop():
 	shop_open = true
@@ -744,7 +800,7 @@ func buy_good(good_id: String):
 		match good_id:
 			"trashcan":
 				bucket_stock += 1
-		play_sound(levelup_sound)
+		play_sound(SOUND_BUY)
 		update_ui()
 		refresh_shop_items()
 		save_game()
@@ -760,7 +816,7 @@ func buy_item(item_id: String):
 		cigarette_collected -= item.cost
 		item.bought = true
 		apply_upgrade(item_id)
-		play_sound(levelup_sound)
+		play_sound(SOUND_BUY)
 		update_ui()
 		refresh_shop_items()
 		save_game()
@@ -892,7 +948,7 @@ func try_place_bucket():
 		return
 	bucket_stock -= 1
 	spawn_bucket(pos, atan2(forward.x, forward.z) + PI, 0, 0)
-	play_sound(pickup_sound)
+	play_sound(SOUNDS_BIN_PLACE.pick_random())
 	update_ui()
 	save_game()
 
@@ -961,7 +1017,8 @@ func empty_bucket(bucket):
 	bucket.count = 0
 	bucket.value = 0
 	spawn_pickup_particles(bucket.pos + Vector3(0, 0.8, 0))
-	play_sound(pickup_sound)
+	play_pickup_sound()
+	play_sound(SOUNDS_BIN_EMPTY.pick_random())
 	player.play_pickup_gesture()
 	update_ui()
 	check_level_up()
@@ -1039,109 +1096,86 @@ func setup_ground():
 	mesh.set_surface_override_material(0, mat)
 	ground_body.add_child(mesh)
 
+## Legt die drei Audio-Busse an (zur Laufzeit statt in einem .tres, siehe CLAUDE.md: kein
+## Handeditieren) und startet Musik und Ambiente. Die Busse hängen alle an Master.
 func setup_sounds():
-	pickup_sound = create_pickup_sound()
-	levelup_sound = create_levelup_sound()
-	pet_call_sound = create_pet_call_sound()
-	pet_release_sound = create_pet_release_sound()
+	for bus_name in BUS_BASE_DB:
+		if AudioServer.get_bus_index(bus_name) == -1:
+			AudioServer.add_bus()
+			var idx = AudioServer.get_bus_count() - 1
+			AudioServer.set_bus_name(idx, bus_name)
+			AudioServer.set_bus_send(idx, "Master")
+		apply_bus_volume(bus_name)
 
-func create_pickup_sound() -> AudioStreamWAV:
-	var sample_rate = 44100
-	var duration = 0.15
-	var num_samples = int(sample_rate * duration)
-	var data = PackedByteArray()
-	data.resize(num_samples * 2)
-	for i in range(num_samples):
-		var t = float(i) / sample_rate
-		var progress = float(i) / num_samples
-		var frequency = lerp(700.0, 1400.0, progress)
-		var envelope = 1.0 - progress
-		var sample = sin(TAU * frequency * t) * 0.3 * envelope
-		var sample_int = int(clamp(sample * 32767, -32768, 32767))
-		data[i * 2] = sample_int & 0xFF
-		data[i * 2 + 1] = (sample_int >> 8) & 0xFF
+	# Loop im Code statt per Import-Einstellung: so steht es hier im Quelltext nachlesbar.
+	for stream in [MUSIC_WORLD, MUSIC_SHOP, AMBIENT_LOOP]:
+		stream.loop = true
 
-	var stream = AudioStreamWAV.new()
-	stream.data = data
-	stream.format = AudioStreamWAV.FORMAT_16_BITS
-	stream.mix_rate = sample_rate
-	stream.stereo = false
-	return stream
+	music_world_player = make_loop_player(MUSIC_WORLD, "Music")
+	music_shop_player = make_loop_player(MUSIC_SHOP, "Music")
+	make_loop_player(AMBIENT_LOOP, "Ambient")
+	# Beide Musikstücke laufen dauerhaft mit, nur die Lautstärken werden gegeneinander geblendet -
+	# so beginnt die Welt-Musik nach einem Shopbesuch nicht von vorn.
+	update_music_blend(0.0)
 
-## Ruf- und Entlass-Pfeifton für Tiere (Playtest 2026-09-23, wörtlich: "ein Pfeifton, der
-## nicht von niedrig nach hoch, sondern von hoch nach niedrig ist [...], was genau das
-## Entgegengesetzte, finde ich ganz cool"). Beide sind derselbe Gleitton aus
-## create_pet_sweep_sound(), nur mit vertauschten Eckfrequenzen.
-##
-## 500 -> 1100 Hz und 0.35 s Dauer sind ein VORSCHLAG, keine Festlegung - liegen im
-## Pfeif-Register (eine gute Oktave Gleitweg) und sind lang genug, dass man die Bewegung des
-## Tons überhaupt hört, ohne bei jedem Ruf spürbar aufzuhalten.
-func create_pet_call_sound() -> AudioStreamWAV:
-	return create_pet_sweep_sound(500.0, 1100.0, 0.35)
-
-func create_pet_release_sound() -> AudioStreamWAV:
-	return create_pet_sweep_sound(1100.0, 500.0, 0.35)
-
-## Gemeinsamer Baustein für Ruf- und Entlasston. Anders als create_pickup_sound() (dort
-## reicht sin(TAU*frequency*t) direkt aus t, weil sich die Frequenz in 0.15 s kaum bewegt)
-## wird die Phase hier Sample für Sample AUFSUMMIERT statt aus t neu berechnet - bei einer
-## vollen Oktave Gleitweg über 0.35 s würde die direkte Formel eine hörbare Unstetigkeit
-## (Knacksen) erzeugen, weil sin(TAU*f(t)*t) keine korrekte Chirp-Phase ist.
-## Kurzes Ein-/Ausblenden (10% der Dauer an jedem Ende) statt hartem Start/Stop verhindert
-## zusätzlich ein Klicken beim Einsetzen und Verklingen.
-func create_pet_sweep_sound(freq_start: float, freq_end: float, duration: float) -> AudioStreamWAV:
-	var sample_rate = 44100
-	var num_samples = int(sample_rate * duration)
-	var data = PackedByteArray()
-	data.resize(num_samples * 2)
-	var phase = 0.0
-	for i in range(num_samples):
-		var progress = float(i) / num_samples
-		var frequency = lerp(freq_start, freq_end, progress)
-		phase += TAU * frequency / sample_rate
-		var fade = min(1.0, min(progress, 1.0 - progress) / 0.1)
-		var sample = sin(phase) * 0.3 * fade
-		var sample_int = int(clamp(sample * 32767, -32768, 32767))
-		data[i * 2] = sample_int & 0xFF
-		data[i * 2 + 1] = (sample_int >> 8) & 0xFF
-
-	var stream = AudioStreamWAV.new()
-	stream.data = data
-	stream.format = AudioStreamWAV.FORMAT_16_BITS
-	stream.mix_rate = sample_rate
-	stream.stereo = false
-	return stream
-
-func create_levelup_sound() -> AudioStreamWAV:
-	var sample_rate = 44100
-	var duration = 0.5
-	var num_samples = int(sample_rate * duration)
-	var data = PackedByteArray()
-	data.resize(num_samples * 2)
-	var notes = [523.25, 659.25, 783.99, 1046.5]
-	for i in range(num_samples):
-		var t = float(i) / sample_rate
-		var progress = float(i) / num_samples
-		var note_index = int(progress * notes.size())
-		note_index = min(note_index, notes.size() - 1)
-		var frequency = notes[note_index]
-		var envelope = 1.0 - fmod(progress * notes.size(), 1.0) * 0.3
-		var sample = sin(TAU * frequency * t) * 0.35 * envelope
-		var sample_int = int(clamp(sample * 32767, -32768, 32767))
-		data[i * 2] = sample_int & 0xFF
-		data[i * 2 + 1] = (sample_int >> 8) & 0xFF
-
-	var stream = AudioStreamWAV.new()
-	stream.data = data
-	stream.format = AudioStreamWAV.FORMAT_16_BITS
-	stream.mix_rate = sample_rate
-	stream.stereo = false
-	return stream
-
-func play_sound(stream: AudioStreamWAV):
+func make_loop_player(stream: AudioStream, bus_name: String) -> AudioStreamPlayer:
 	var audio_player = AudioStreamPlayer.new()
-	add_child(audio_player)
 	audio_player.stream = stream
+	audio_player.bus = bus_name
+	add_child(audio_player)
+	audio_player.play()
+	return audio_player
+
+## Reglerwert (0..1) und Grundpegel zusammen: 0 schaltet den Bus stumm, sonst linear -> dB
+## auf den Grundpegel aufgeschlagen (Regler 100 % = Grundpegel).
+func apply_bus_volume(bus_name: String):
+	var idx = AudioServer.get_bus_index(bus_name)
+	if idx == -1:
+		return
+	var v = bus_volumes[bus_name]
+	AudioServer.set_bus_mute(idx, v <= 0.001)
+	AudioServer.set_bus_volume_db(idx, BUS_BASE_DB[bus_name] + linear_to_db(maxf(v, 0.001)))
+
+## Blendet Welt- und Shop-Musik gegeneinander (gleichleistend: cos/sin), statt hart umzuschalten.
+## Maßgeblich ist die Nähe zum Marktstand, nicht das geöffnete Shop-Panel.
+func update_music_blend(delta: float):
+	if music_world_player == null:
+		return
+	if player != null:
+		var dist = Vector2(player.global_position.x - shop_position.x, player.global_position.z - shop_position.z).length()
+		if dist <= SHOP_MUSIC_ENTER_RADIUS:
+			shop_music_target = true
+		elif dist >= SHOP_MUSIC_LEAVE_RADIUS:
+			shop_music_target = false
+	shop_music_blend = move_toward(shop_music_blend, 1.0 if shop_music_target else 0.0, delta / MUSIC_CROSSFADE_TIME)
+	music_world_player.volume_db = linear_to_db(maxf(cos(shop_music_blend * PI / 2.0), 0.0001))
+	music_shop_player.volume_db = linear_to_db(maxf(sin(shop_music_blend * PI / 2.0), 0.0001))
+
+## Aufheben: zufällig einer von zwei Plucks, leicht verstimmt (siehe PICKUP_PITCH_SPREAD).
+func play_pickup_sound():
+	play_sound(SOUNDS_PICKUP.pick_random(), PICKUP_PITCH_SPREAD)
+
+## Allgemeiner Effekt-Ton auf dem SFX-Bus. pitch_spread 0.06 = Tonhöhe zufällig ±6 %.
+func play_sound(stream: AudioStream, pitch_spread: float = 0.0, volume_db: float = 0.0):
+	var audio_player = AudioStreamPlayer.new()
+	audio_player.bus = "SFX"
+	audio_player.stream = stream
+	audio_player.volume_db = volume_db
+	audio_player.pitch_scale = 1.0 + randf_range(-pitch_spread, pitch_spread)
+	add_child(audio_player)
+	audio_player.play()
+	audio_player.finished.connect(audio_player.queue_free)
+
+## Wie play_sound(), aber verortet: nur in der Nähe zu hören (BIN_SOUND_MAX_DISTANCE).
+func play_sound_3d(stream: AudioStream, pos: Vector3, pitch_spread: float = 0.05):
+	var audio_player = AudioStreamPlayer3D.new()
+	audio_player.bus = "SFX"
+	audio_player.stream = stream
+	audio_player.max_distance = BIN_SOUND_MAX_DISTANCE
+	audio_player.unit_size = BIN_SOUND_UNIT_SIZE
+	audio_player.pitch_scale = 1.0 + randf_range(-pitch_spread, pitch_spread)
+	add_child(audio_player)
+	audio_player.global_position = pos
 	audio_player.play()
 	audio_player.finished.connect(audio_player.queue_free)
 
@@ -1202,7 +1236,7 @@ func check_level_up():
 	if new_level > current_level:
 		current_level = new_level
 		show_level_up_popup(LEVEL_TITLES[current_level], current_level)
-		play_sound(levelup_sound)
+		play_sound(SOUND_LEVELUP)
 		save_game()
 
 ## Liest nur die reinen Daten (Zigaretten, Level, Charakter, gekaufte Items) - noch ohne sie
@@ -1235,6 +1269,10 @@ func load_save_data() -> bool:
 	# außerhalb von UI_SCALE_OPTIONS beim ersten apply_ui_scale() crashen würde.
 	current_ui_scale_index = clampi(int(parsed.get("ui_scale_index", 0)), 0, UI_SCALE_OPTIONS.size() - 1)
 	pending_bought_flags = parsed.get("shop_items_bought", [])
+	# Lautstärke: alte Spielstände kennen die Schlüssel nicht -> Standard 1.0. float() wegen der
+	# JSON-Zahlen, clampf() gegen von Hand verbogene Werte.
+	for bus_name in bus_volumes:
+		bus_volumes[bus_name] = clampf(float(parsed.get("volume_" + bus_name.to_lower(), 1.0)), 0.0, 1.0)
 	# Mülleimer: alte Spielstände kennen die Schlüssel nicht - dann Vorrat 0, keine Eimer.
 	bucket_stock = maxi(int(parsed.get("bucket_stock", 0)), 0)
 	var saved_buckets = parsed.get("buckets", [])
@@ -1255,6 +1293,9 @@ func save_game():
 		"selected_character": selected_character,
 		"value_per_cigarette": value_per_cigarette,
 		"ui_scale_index": current_ui_scale_index,
+		"volume_music": bus_volumes["Music"],
+		"volume_sfx": bus_volumes["SFX"],
+		"volume_ambient": bus_volumes["Ambient"],
 		"shop_items_bought": shop_items.map(func(item): return item.bought),
 		# Eigene Schlüssel, nicht in shop_items_bought: Eimer kauft man mehrfach. Position nur als
 		# x/z (die Höhe kommt beim Laden aus dem Gelände), Füllstand als Stückzahl plus Wert.
@@ -1703,6 +1744,19 @@ func build_settings_panel():
 	character_button.pressed.connect(open_character_select)
 	general.add_child(character_button)
 
+	var sound_tab = add_settings_tab(tabs, "Ton")
+	for entry in [["Music", "Musik"], ["SFX", "Effekte"], ["Ambient", "Ambiente"]]:
+		var volume_slider = HSlider.new()
+		volume_slider.min_value = 0.0
+		volume_slider.max_value = 1.0
+		volume_slider.step = 0.05
+		volume_slider.value = bus_volumes[entry[0]]
+		volume_slider.custom_minimum_size = Vector2(240, 0)
+		volume_slider.value_changed.connect(_on_volume_changed.bind(entry[0]))
+		# Gespeichert wird erst beim Loslassen, nicht bei jedem Zwischenwert während des Ziehens.
+		volume_slider.drag_ended.connect(func(_changed): save_game())
+		sound_tab.add_child(make_settings_row(entry[1], volume_slider))
+
 	build_controls_tab(add_settings_tab(tabs, "Steuerung"))
 
 	var close_button = Button.new()
@@ -1918,6 +1972,10 @@ func _on_vsync_toggled(enabled: bool):
 func _on_sensitivity_changed(value: float):
 	if player != null:
 		player.mouse_sensitivity = 0.003 * value
+
+func _on_volume_changed(value: float, bus_name: String):
+	bus_volumes[bus_name] = value
+	apply_bus_volume(bus_name)
 
 func _on_fov_changed(value: float):
 	if player != null:
@@ -2187,6 +2245,7 @@ func update_walking_npcs(delta: float):
 			if to_bucket.length() <= NPC_BUCKET_THROW_DISTANCE:
 				bucket.count += 1
 				bucket.value += pick_litter_type().value
+				play_sound_3d(SOUNDS_BIN_DROP.pick_random(), bucket.pos + Vector3(0, 0.4, 0))
 				npc_data.state = "dropping"
 				npc_data.gesture_timer = NPC_DROP_GESTURE_TIME
 				npc_data.face_target = to_bucket.normalized()
@@ -4050,7 +4109,7 @@ func _on_cigarette_collected(pos: Vector3, item_value: int):
 	cigarette_collected += item_value * value_per_cigarette
 	active_cigarettes -= 1
 	spawn_pickup_particles(pos)
-	play_sound(pickup_sound)
+	play_pickup_sound()
 	player.play_pickup_gesture()
 	update_ui()
 	check_level_up()

@@ -1125,3 +1125,13 @@ Rund 2500 Zeilen, nicht aufgeteilt.
 **Warum (rekonstruiert):** Alles Weltbauende liegt zusammen und teilt sich Konstanten
 und Belegungslisten (`occupied_positions`). Eine Aufteilung wäre eigene Arbeit mit
 eigenem Risiko und war nie das Ziel der Machbarkeitsstudie.
+
+## Sounds: Busse zur Laufzeit, Shop-Musik ab 7 m (2026-10-04)
+
+- Drei Busse „Music", „SFX", „Ambient" entstehen in `setup_sounds()` per AudioServer, nicht in
+  einem Bus-Layout-`.tres` (kein Handeditieren). Regler 0..1 im Spielstand (`volume_music` usw.),
+  fehlende Schlüssel = 1,0. Grundpegel: Musik -16 dB, Ambiente -14 dB, Effekte 0 dB.
+- Shop-Musik beginnt bei 7 m (Austritt 9 m) statt der vorgeschlagenen ~12 m: der Spawn liegt
+  8,5 m vom Marktstand, bei 12 m startete das Spiel mit der Shop-Musik.
+- Beide Musikstücke laufen dauerhaft, nur die Lautstärken werden gegeneinander geblendet.
+- Die synthetischen Töne (`create_*_sound`, Phasen-Aufsummierung für die Sweeps) sind entfernt.

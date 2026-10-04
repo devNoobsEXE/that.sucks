@@ -157,7 +157,22 @@ var stamina_regen_delay_timer = 0.0
 var is_sprinting = false
 var is_crouching = false
 
-const LOOPING_ANIMATIONS = ["idle", "walk", "sprint", "fall", "crouch"]
+const FOOTSTEP_SOUNDS = [
+	preload("res://assets/kenney_impact_sounds/Audio/footstep_grass_000.ogg"),
+	preload("res://assets/kenney_impact_sounds/Audio/footstep_grass_001.ogg"),
+	preload("res://assets/kenney_impact_sounds/Audio/footstep_grass_002.ogg"),
+	preload("res://assets/kenney_impact_sounds/Audio/footstep_grass_003.ogg"),
+	preload("res://assets/kenney_impact_sounds/Audio/footstep_grass_004.ogg"),
+]
+## Meter pro Schritt: 1,8 m ergibt bei Gehtempo 6 m/s gut 3 Schritte pro Sekunde, im Sprint
+## (8,4 m/s) etwa 4,7 - VORSCHLAG, im Spiel nicht gehört. Leise (-14 dB), geduckt noch -6 dB.
+const STEP_LENGTH = 1.8
+const FOOTSTEP_DB = -14.0
+const FOOTSTEP_CROUCH_DB = -6.0
+var step_distance = 0.0
+var footstep_player: AudioStreamPlayer
+
+const LOOPING_ANIMATIONS =["idle", "walk", "sprint", "fall", "crouch"]
 
 ## Die Sprunggeste ist im Modell 0,50 s lang, die Fallschleife 0,33 s (aus den GLB-Daten
 ## gelesen, nicht geschätzt). Der Aufstieg dauert nur noch 0,255 s - die Geste käme also
@@ -321,8 +336,31 @@ func _physics_process(delta):
 	update_camera(delta, is_moving)
 	update_animation_state(is_moving)
 	update_crouch_collision()
+	update_footsteps(delta, is_moving)
 
 	pickup_area.global_position = global_position
+
+## Schritte laufen über die zurückgelegte Strecke, nicht über einen Zeitgeber: Gehen, Sprint
+## (SPRINT_MULTIPLIER) und Ducken ergeben so von selbst den passenden Takt. Gezählt wird die
+## tatsächliche waagerechte Geschwindigkeit nach move_and_slide() - gegen eine Wand laufen
+## macht keine Schritte. is_moving (Eingabe + am Boden) hält Luft und Ausrollen heraus.
+func update_footsteps(delta: float, is_moving: bool):
+	if not is_moving or not input_enabled:
+		# Nach dem Stehen soll der erste Schritt nicht sofort fallen, sondern nach halber Strecke.
+		step_distance = STEP_LENGTH * 0.5
+		return
+	step_distance += Vector2(velocity.x, velocity.z).length() * delta
+	if step_distance < STEP_LENGTH:
+		return
+	step_distance = 0.0
+	if footstep_player == null:
+		footstep_player = AudioStreamPlayer.new()
+		footstep_player.bus = "SFX"
+		add_child(footstep_player)
+	footstep_player.stream = FOOTSTEP_SOUNDS.pick_random()
+	footstep_player.volume_db = FOOTSTEP_DB + (FOOTSTEP_CROUCH_DB if is_crouching else 0.0)
+	footstep_player.pitch_scale = randf_range(0.92, 1.08)
+	footstep_player.play()
 
 ## Ausdauerkosten hängen an der tatsächlichen waagerechten Bewegung NACH move_and_slide(),
 ## nicht am Eingabewunsch davor (siehe Aufruf in _physics_process()) - im Stehen die Taste

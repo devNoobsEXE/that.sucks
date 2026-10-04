@@ -354,7 +354,10 @@ Entscheidung vom 2026-09-23 der nächste große Brocken ist.
 
 ### 5. Sounds — Platzhalter ersetzen und Ambiente dazu
 
-- [ ] **Zusammengelegt am 2026-09-20** auf Wunsch des Nutzers: „Wir müssen auf jeden Fall
+- [~] **Stand 2026-10-04: eingebaut auf `feature/sounds`, Nutzer hört im Spiel.** Aufheben (Pluck),
+      Level-up (Steel-Jingle), Kauf (Münzen), Pfiffe, Eimer (3D), Schritte, Welt-/Shop-Musik mit
+      Überblendung, Ambiente, Regler im Reiter „Ton". Alles Akustische ungeprüft, siehe *Ungeprüft*.
+      **Zusammengelegt am 2026-09-20** auf Wunsch des Nutzers: „Wir müssen auf jeden Fall
       den Sound angehen — dass die Hintergrundmusik in dem Punkt mit aufgegriffen ist, den
       [separaten Eintrag] kannst du erstmal rauslöschen."
       `create_pickup_sound()` und `create_levelup_sound()` (≈ `main.gd:505`) erzeugen ihre
@@ -863,6 +866,11 @@ Gebaut, aber im laufenden Spiel noch nicht angesehen. Der `playtest`-Agent arbei
 Liste ab. **Am 2026-09-20 deutlich geschrumpft:** Der Nutzer hatte den Großteil längst
 gespielt, es war nur nie hier eingetragen.
 
+- [ ] **Sounds (2026-10-04)** — nichts davon gehört. Zu beurteilen: Lautstärkeverhältnisse (Musik
+      -16 dB, Ambiente -14 dB, Effekte 0 dB, Schritte -14 dB); Loop-Nähte der drei langen Dateien
+      (Knacken beim Neubeginn?); Überblendung Welt/Shop (Eintritt 7 m, Austritt 9 m, 1,5 s);
+      Schritttakt (1,8 m pro Schritt, geduckt -6 dB); Reichweite des Eimer-Sounds (18 m);
+      Tonhöhenstreuung beim Aufheben (±6 %); Regler im Reiter „Ton" und dass sie gespeichert werden.
 - [ ] **Mülleimer (2026-10-04)** — **Grundfunktion am selben Tag im Spiel bestätigt** („funktioniert
       schon sehr gut"); offen sind nur noch die Einzelheiten unten. Gebaut und headless durchgespielt (kaufen, aufstellen,
       Passant geht hin und wirft, leeren, Speichern/Laden, Neues Spiel), aber nie gesehen.
