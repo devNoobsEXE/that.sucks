@@ -647,11 +647,11 @@ Größere, aber klar umrissene Bausteine. Nichts davon ist dringend, alles ist e
         `arm-right`, den Arm per Code zum Mund schwenken, Passant bleibt dabei stehen.
         Neuer Mechanismus, braucht vorher einen Plan (Arbeitsregel 1).
       **Freigaben des Nutzers am 2026-10-04**, daraus drei Aufgaben:
-- [ ] **Müll aus echten Müll-Modellen** — „Nimm bitte jetzt Modelle, die wirklich so Müll
+- [~] **Müll aus echten Müll-Modellen** — **umgesetzt auf `feature/muell-modelle-shop-deko`, noch nicht gespielt:** zerdrückte Dose, zwei Riegelpapiere, leere Pommes-Tüte, flache Tüte (Werte und Gewichte so gewählt, dass Durchschnitt und Kippen-Anteil gleich bleiben; Maße in DECISIONS.md). Nicht genommen: Pizzakarton und Styropor (zu groß), halbe Früchte (lesen sich als Essen), Becher und offene Dose (wirken wie Ware). Ursprünglicher Auftrag: „Nimm bitte jetzt Modelle, die wirklich so Müll
       sind", aus dem schon vorhandenen Food Kit. Ganze Banane, ganzer Apfel und ganzer Burger
       fliegen aus `LITTER_TYPES` raus. Bananenschale: „Wenn es keine gibt, dann lassen wir
       das halt weg." Gemeinsamer Branch mit der Shop-Deko (beide fassen die `FOOD_*`-Modelle an).
-- [ ] **Shop-Deko: Brot, Apfel und Burger vor dem Tresen weg, Fässer bekommen Kollision** —
+- [~] **Shop-Deko: Brot, Apfel und Burger vor dem Tresen weg, Fässer bekommen Kollision** — **umgesetzt auf `feature/muell-modelle-shop-deko`, noch nicht gespielt** (Zylinderkollision, gemessen 0,76 × 0,68, Höhe 0,679 Modell-Einheiten) —
       „diese komischen Items" sollen weg; „die zwei Fässer sind ja ganz nett … da musst du
       vielleicht sogar noch eine Hitbox rumpacken." Im Code nachgesehen: Die Fässer sind
       über `BARREL_BLOCK_RADIUS` nur für Passanten ein Hindernis, der Spieler läuft durch.
@@ -706,6 +706,12 @@ Größere, aber klar umrissene Bausteine. Nichts davon ist dringend, alles ist e
 - [ ] Minimap oder Kompasspfeil zum Shop.
 
 ### Kleinkram
+
+- [ ] **Verwaiste Lebensmittel-Modelle aufräumen** — seit `feature/muell-modelle-shop-deko`
+      nutzt nichts mehr `assets/models/food/{apple,banana,bread,burger}.glb` (samt `.import`
+      und den Zeilen in `docs/ASSETS.md`); `FOOD_CARROT` war schon vorher unbenutzt. Erst
+      nach dem Merge angehen, und erst nachsehen, ob die Rauch-/Ess-Aufgabe sie als
+      „Essen in der Hand" doch wieder braucht.
 
 - [ ] Achievements / Statistikbildschirm — braucht zuerst simples Stat-Tracking.
 - [ ] Wetter-Effekte (Regen, fallende Blätter) — rein optisch.
@@ -934,6 +940,9 @@ Nicht anfangen, bevor der Nutzer entschieden hat. Ergebnis gehört nach
       Einzelheiten unter *Tiere und NPCs → Wegwerf-Inszenierung ausbauen*.
 - [x] **Was genau klemmt am Charakterwechsel? Nichts mehr (2026-10-04):** „Ich finde das an
       sich ganz geil."
+- [ ] **Bekommt auch der Shop Wände?** Er steht auf demselben offenen Gerüstmodell wie die
+      Hütten, der `umsetzer` hat ihn auf `feature/huetten-waende` bewusst nicht angefasst
+      (2026-10-04). Zu entscheiden, sobald die Hütten-Wände im Spiel gesehen sind.
 - [x] **Weniger Müll durch mehr Eimer?** Am 2026-10-04 bestätigt, dass es schon so wirkt: „Die
       Leute werfen ja jetzt ihren Müll teilweise in die Eimer, deswegen liegt weniger Müll
       auf den Straßen rum, das sollte ja nachher auch das Ziel sein." Keine eigene Aufgabe.
@@ -946,6 +955,13 @@ Gebaut, aber im laufenden Spiel noch nicht angesehen. Der `playtest`-Agent arbei
 Liste ab. **Am 2026-09-20 deutlich geschrumpft:** Der Nutzer hatte den Großteil längst
 gespielt, es war nur nie hier eingetragen.
 
+- [ ] **Müll-Modelle und Shop-Deko (2026-10-04, `feature/muell-modelle-shop-deko`)** — nur
+      über Namen und gemessene Maße gewählt, nie angesehen. Im Spiel zu beurteilen: Liest
+      sich jedes der fünf Modelle eindeutig als Müll, und passt die Größe neben Figur und
+      Kippe? Ist die Aufsammel-Box (0,5 × 0,4 × 0,5 × `item_scale`) bei Tüte und Papieren zu
+      großzügig? Steht man sauber am Fass an — weder hindurch noch an einer unsichtbaren
+      Wand? Wirkt der Platz vor dem Tresen ohne die drei Lebensmittel zu leer? Fallen und
+      landen die neuen Teile bei der Wegwerf-Geste und beim Eimerleeren stimmig?
 - [ ] **Sounds (2026-10-04)** — **als Ganzes abgenommen** („passen so"), gezielt angesehen wurde aber nichts davon. Offen, falls es auffällt: Lautstärkeverhältnisse (Musik
       -16 dB, Ambiente -14 dB, Effekte 0 dB, Schritte -14 dB); Loop-Nähte der drei langen Dateien
       (Knacken beim Neubeginn?); Überblendung Welt/Shop (Eintritt 7 m, Austritt 9 m, 1,5 s);
