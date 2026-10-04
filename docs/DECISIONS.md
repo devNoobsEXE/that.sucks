@@ -1179,3 +1179,11 @@ eigenem Risiko und war nie das Ziel der Machbarkeitsstudie.
   großzügig.
 - Fässer: Zylinderkollision (Radius 0,38, Höhe 0,68 in Modell-Einheiten, gemessen) als
   StaticBody3D am Fass; `BARREL_BLOCK_RADIUS` bleibt für die Passanten.
+
+## 2026-10-04 (Abend) — Sperrzone um den Shop für Passanten und Müll
+- Passanten laufen nicht ins Rondell (Radius 4,5 m), dort liegt und fällt auch kein Müll. Grund:
+  Passanten haben kein Pathfinding, nur Kräfte; eine Route, die frontal auf ein Fass zeigt,
+  hängt fest. Die Zone behebt die Ursache statt die Kraft zu verstärken (6.0 aus dem Vorgänger
+  zurück auf 2.0, damit nichts anderes ruppiger wird).
+- Billigste Lösung: Route 0 endet am Rondell statt am Süd-Punkt. Eimer im Platz bleiben
+  aufstellbar, Passanten ignorieren sie nur (`pick_bucket_for_drop()`).

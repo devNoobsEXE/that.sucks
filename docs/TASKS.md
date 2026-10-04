@@ -82,17 +82,18 @@ Gespielt auf `test/huetten-waende` (Hütten-Wände + Müll-Modelle + Shop-Deko).
 - [x] **Der neue Müll gefällt.** „Sieht eigentlich ganz gut aus … gefällt mir."
 - [x] **Fass-Kollision wirkt**, man kommt nicht mehr durch, und der Platz vor dem Tresen ist
       ohne die Lebensmittel „sauber, das ist in Ordnung".
-- [x] **Passanten laufen weiter durch die Fässer.** *Umgesetzt auf `fix/fass-verkaeuferin`,
-      noch nicht gespielt.* **Ursache (nachsimuliert, headless):** Es betrifft die Route 0
-      (Ursprung → Shop-Süd, gerade Linie, läuft bei x≈3,9 mitten durch das linke Fass bei
-      (3,7 | 6,9)). Die Klemmung auf den Wegziel-Abstand ist unschuldig (Ziel liegt 4,3 m weg,
-      der Radius bleibt 1,07). Schuld ist die Stärke der weichen Kraft: Sie wächst nur mit
-      2 pro Meter Eindringtiefe und hält der Wegkraft (Betrag 1) erst bei ~0,5 m die Waage —
-      der Passant blieb bei 0,53–0,69 m vom Fassmittelpunkt stecken, Berührung beginnt aber
-      schon bei 0,73 m (Fass 0,38 + Kapsel 0,35); er rutschte dann seitlich durch das Fass.
-      **Änderung:** `get_building_avoidance_push()` hat einen Parameter `strength`
-      (Standard 2.0, Begleittiere unverändert); Passanten nehmen
-      `NPC_OBSTACLE_PUSH_STRENGTH = 6.0`. Nachsimuliert: kleinster Abstand 0,86 m. Nur die
+- [x] **Passant hängt am Fass statt darum herum** („der checkt das Pathfinding irgendwie nicht
+      … eine Zone um den Shop, wo kein Passant langläuft, vielleicht auch kein Müll").
+      *Umgesetzt auf `fix/fass-verkaeuferin`, noch nicht gespielt.* **Ursache:** Route 0 war
+      eine Gerade vom Ursprung zum Rondell-Süd-Punkt und schnitt als Sehne quer durch den
+      Platz; ein Passant, der frontal auf das Fass zuläuft, hat kein Pathfinding, nur Kräfte —
+      Weg- und Fass-Kraft hoben sich auf (die 6.0 aus 1031f0f verschob das nur). **Änderung:**
+      Route 0 endet jetzt am Rondell-Punkt der Dorf-Speiche (Anschluss an Route 3 per
+      `build_route_connections()`). Neu `SHOP_NPC_ZONE_RADIUS` (= Rondell 4,5 m) und
+      `is_in_shop_zone()`: Müll wird in der Zone neu gewürfelt bzw. bei Passantenwurf an den
+      Rand geschoben; Eimer in der Zone zieht keine Passanten an. Ausweichstärke wieder 2.0,
+      `NPC_OBSTACLE_PUSH_STRENGTH` entfernt. Nachgemessen (6 Starts): kein Routenpunkt näher
+      als 4,5 m am Shopmittelpunkt. Sichtbare Wegkacheln enden am Rondell, passt zum Ring.
       Passanten-Aufrufe geändert, die Klemmregel und die Fässer bleiben.
 - [x] **Verkäuferin näher an die Kasse.** *Umgesetzt auf `fix/fass-verkaeuferin`, noch nicht
       gespielt.* Kasse aus der GLB gemessen: 0,85 × 0,85 × 0,59 m, mal `CHARACTER_SCALE` 2;

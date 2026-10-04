@@ -1055,7 +1055,8 @@ func pick_bucket_for_drop(npc_pos: Vector3):
 	var nearest_dist = INF
 	var n = 0
 	for bucket in placed_buckets:
-		if bucket.count >= BUCKET_CAPACITY:
+		# Eimer im Shop-Platz sind für Passanten tabu, sonst lockt er sie in die Sperrzone.
+		if is_in_shop_zone(bucket.pos) or bucket.count >= BUCKET_CAPACITY:
 			continue
 		var dist = Vector2(npc_pos.x - bucket.pos.x, npc_pos.z - bucket.pos.z).length()
 		if dist > BUCKET_USE_RADIUS:
@@ -2117,8 +2118,10 @@ const NPC_COMMENT_HEIGHT = 1.85
 ## aber klar unter der halben Wegbreite (PATH_TILE_SIZE 3.0 m / 2 = 1.5 m), damit niemand beim
 ## Herumrunden um den Wegpunkt sichtbar von der Kachel rutscht.
 const NPC_ARRIVAL_TOLERANCE = 1.2
-## Gewicht der Hindernis-Ausweichkraft für Passanten, siehe get_building_avoidance_push().
-const NPC_OBSTACLE_PUSH_STRENGTH = 6.0
+## Sperrzone um den Shop: Passanten laufen nicht hinein und werfen dort nichts weg (Playtest
+## 2026-10-04 Abend: Passant blieb am linken Fass hängen). Gleich dem Rondell - die Fässer
+## stehen bei ~2,5 m vom Mittelpunkt, also deutlich innerhalb. Siehe is_in_shop_zone().
+const SHOP_NPC_ZONE_RADIUS = SHOP_ROUNDABOUT_RADIUS
 ## 0.15-0.6 m mit erzwungenem Vorzeichen (kein randf_range(-0.6, 0.6)): eine gleichverteilte
 ## Zufallszahl läge zu oft nahe 0 und würde den sichtbaren Effekt (zwei getrennte Spuren statt
 ## einer) verwässern. Obergrenze 0.6 m: mit eigenem Kapselradius (0.35 m, add_capsule_collision
@@ -2281,7 +2284,7 @@ func update_walking_npcs(delta: float):
 			var bucket_dir = to_bucket.normalized()
 			# allowed_pos = der Eimer selbst: sein eigener Sperrkreis darf den Passanten nicht
 			# wegdrücken, alle anderen Hindernisse gelten weiter (siehe get_building_avoidance_push()).
-			var bucket_push = get_building_avoidance_push(node.position, bucket.pos, NPC_OBSTACLE_PUSH_STRENGTH) \
+			var bucket_push = get_building_avoidance_push(node.position, bucket.pos) \
 					+ get_npc_separation_push(npc_data, bucket_dir)
 			var bucket_combined = bucket_dir + bucket_push
 			if bucket_combined.length() > 0.01:
@@ -2391,7 +2394,7 @@ func update_walking_npcs(delta: float):
 			# hinlaufen" ist er zu groß. Solange das so bleibt, ist die Klemmung die Lösung:
 			# Sie senkt den Radius genau dort, wo jemand hin darf, und lässt ihn sonst voll.
 			# Durch den Shop läuft ein Passant deshalb weiterhin nicht.
-			var push = get_building_avoidance_push(node.position, effective_target, NPC_OBSTACLE_PUSH_STRENGTH) + get_npc_separation_push(npc_data, direction)
+			var push = get_building_avoidance_push(node.position, effective_target) + get_npc_separation_push(npc_data, direction)
 			var combined = direction + push
 			if combined.length() > 0.01:
 				direction = combined.normalized()
@@ -2793,14 +2796,7 @@ func get_tree_avoidance_push(position: Vector3) -> Vector3:
 ## dem Spieler nahe zu sein. Für Passanten (update_walking_npcs()) ist sie falsch: Ein Passant
 ## soll nicht durch den Shop laufen dürfen, nur weil der Spieler dort gerade einkauft. Wird
 ## allowed_pos weggelassen, bleibt der volle block_radius wirksam.
-## strength: Gewicht der Kraft je Meter Eindringtiefe. Standard 2.0 (Begleittiere). Passanten
-## nehmen NPC_OBSTACLE_PUSH_STRENGTH: Mit 2.0 hält sich die Kraft erst bei ~0,5 m Eindringtiefe
-## mit der Wegkraft (Betrag 1) die Waage - ein Passant, dessen Route frontal auf ein Fass
-## zeigt (Route 0: Ursprung -> Shop-Süd läuft bei x~3,9 durch das linke Fass), blieb dadurch
-## bei 0,53-0,69 m vom Fassmittelpunkt hängen, obwohl Fass (0,38) + Passant (0,35) schon bei
-## 0,73 m berühren. Nachsimuliert (alle Spuren, beide Richtungen, Tempo 2,2/3,4): mit 6.0 liegt
-## der Tiefstwert bei 0,86 m.
-func get_building_avoidance_push(position: Vector3, allowed_pos = null, strength: float = 2.0) -> Vector3:
+func get_building_avoidance_push(position: Vector3, allowed_pos = null) -> Vector3:
 	var push = Vector3.ZERO
 	for occupied in occupied_positions:
 		if occupied.block_radius <= 0.0:
@@ -2814,7 +2810,7 @@ func get_building_avoidance_push(position: Vector3, allowed_pos = null, strength
 			allowed_to_pos.y = 0
 			margin = min(margin, allowed_to_pos.length())
 		if dist < margin and dist > 0.01:
-			push += to_pos.normalized() * (margin - dist) * strength
+			push += to_pos.normalized() * (margin - dist) * 2.0
 	return push
 
 ## Trennungskraft zwischen Passanten - Vorbild ist die Herdenkohäsion/-Trennung der Rehe
@@ -3592,7 +3588,10 @@ func setup_paths():
 
 	var fox_corner = Vector3(20, 0, -38)
 
-	walking_routes.append(add_organic_path(Vector3.ZERO, shop_position + Vector3(0, 0, SHOP_ROUNDABOUT_RADIUS), 1))
+	# Route 0 endet am Rondell (= Start der Dorf-Speiche, dort wechseln Passanten per
+	# build_route_connections() weiter) statt am Süd-Punkt: die Gerade vom Ursprung dorthin
+	# schnitt quer durch den Platz und lief frontal ins linke Fass (Playtest 2026-10-04).
+	walking_routes.append(add_organic_path(Vector3.ZERO, to_dorf, 1))
 	walking_routes.append(add_organic_path(to_hof, hof_spine[0], 4))
 	walking_routes.append(add_organic_path(hof_spine[0], hof_spine[1], 2))
 	walking_routes.append(add_organic_path(to_dorf, dorf_spine[0], 4))
@@ -4020,6 +4019,18 @@ func spawn_initial_cigarettes():
 
 ## Müll landet meist dort, wo Leute langlaufen - also an den Wegen.
 func random_cigarette_position() -> Vector3:
+	# Neu würfeln statt verschieben: Schieben häufte alles am Zonenrand. 20 Versuche reichen weit
+	# (die Zone ist ein kleiner Teil der Karte), die Schleife bricht trotzdem sicher ab.
+	for attempt in range(20):
+		var candidate = pick_random_litter_position()
+		if not is_in_shop_zone(candidate):
+			return candidate
+	return random_world_position(6.0)
+
+func is_in_shop_zone(pos: Vector3) -> bool:
+	return Vector2(pos.x - shop_position.x, pos.z - shop_position.z).length() < SHOP_NPC_ZONE_RADIUS
+
+func pick_random_litter_position() -> Vector3:
 	if randf() < 0.8 and path_segments.size() > 0:
 		var segment = path_segments[randi() % path_segments.size()]
 		var direction = (segment.to - segment.from).normalized()
@@ -4058,6 +4069,11 @@ func spawn_single_cigarette(at_position = null) -> Area3D:
 	var litter_type = pick_litter_type()
 	var cigarette = CIGARETTE_SCENE.instantiate()
 	var ground_pos = at_position if at_position != null else random_cigarette_position()
+	# Wurf eines Passanten am Zonenrand: an den Rand schieben statt in den Platz.
+	if is_in_shop_zone(ground_pos):
+		var out = Vector3(ground_pos.x - shop_position.x, 0, ground_pos.z - shop_position.z)
+		out = out.normalized() if out.length() > 0.01 else Vector3(0, 0, 1)
+		ground_pos = shop_position + out * (SHOP_NPC_ZONE_RADIUS + 0.2)
 	cigarette.value = litter_type.value
 	# Frisch ausgelegter Müll übernimmt den aktuellen Stand des Ladungsballon-Upgrades direkt -
 	# schon liegender Müll bekommt sein Flag stattdessen in apply_upgrade("balloon") nachgereicht.
