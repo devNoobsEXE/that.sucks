@@ -486,6 +486,12 @@ Größere, aber klar umrissene Bausteine. Nichts davon ist dringend, alles ist e
          den Inhalt gutgeschrieben, so als hätte er ihn aufgehoben (Greifzange zählt mit).
          Fassungsvermögen 15; ein voller Eimer wird nicht mehr benutzt.
       Alle Zahlen außer dem Preis sind **Vorschläge**, im Spiel zu beurteilen.
+      **Stand 2026-10-04: umgesetzt auf `feature/muelleimer`, noch nicht gespielt** (daher
+      weiter `[~]`). Alle fünf Punkte sind gebaut; Beobachtungen unter *Ungeprüft*. Gemessen
+      aus `trashcan.glb`: 0,2077 x 0,4279 x 0,2341, Ursprung an der Unterkante; Skalierung 1,7
+      (0,73 m hoch), Laufradius 0,62. Ausgelegt wurden zwei Dinge, die der Auftrag offen ließ:
+      n zählt nur **nicht volle** Eimer im Umkreis, und gespeicherte Eimer werden ungeprüft
+      zurückgestellt (Bäume und Hügel sind pro Start neu gewürfelt) — siehe DECISIONS.md.
 - [ ] **Hütten mit echten Wänden statt offener „Outposts"** — `BUILDING_STRUCTURE` /
       `PLATFORM` / `ROOF` sind offene Gerüstmodelle.
       **Asset-Frage beantwortet (2026-09-19):** Es braucht **keine neuen Assets**. Im
@@ -845,6 +851,16 @@ Gebaut, aber im laufenden Spiel noch nicht angesehen. Der `playtest`-Agent arbei
 Liste ab. **Am 2026-09-20 deutlich geschrumpft:** Der Nutzer hatte den Großteil längst
 gespielt, es war nur nie hier eingetragen.
 
+- [ ] **Mülleimer (2026-10-04)** — gebaut und headless durchgespielt (kaufen, aufstellen,
+      Passant geht hin und wirft, leeren, Speichern/Laden, Neues Spiel), aber nie gesehen.
+      Im Spiel zu beurteilen: Sitzt der Eimer auf dem Boden und ist 0,73 m hoch passend zu
+      den Figuren? Läuft der Passant sichtbar hin und danach auf seine Route zurück, ohne
+      zu zappeln oder vor dem Eimer hängenzubleiben? Sind 40 % / 15 Stück / 10 m Umkreis
+      (alles Vorschläge) spürbar? Passen die zwei Shop-Reiter ins Panel, auch bei 200 %
+      UI-Größe, und bricht die Zeile "Mülleimer — Vorrat: N (G: aufstellen)" nicht? Ist
+      die Meldung beim Aufstellen an verbotener Stelle verständlich? Steht ein geladener
+      Eimer manchmal in einem Baum (Bäume sind pro Start neu gewürfelt)? Sounds sind noch
+      die von Aufheben/Levelaufstieg — eigene folgen in einer eigenen Aufgabe.
 - [ ] **Läuft ein Begleittier sichtbar in ein Haus, den Shop, den Teich oder das Gehege?**
       Das Umherstreifen selbst ist am 2026-09-22 im Spiel bestätigt. Offen bleibt nur die
       Kehrseite der Klemmregel — rechnerisch ist klar, dass es in Spielernähe passieren

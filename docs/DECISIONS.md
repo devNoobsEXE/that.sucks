@@ -39,6 +39,23 @@ weiterhin nicht.
 Passant geht dafür sichtbar zum Eimer; Fassungsvermögen 15 Stück — ein voller Eimer wird
 nicht mehr benutzt, dann liegt der Müll wieder daneben; aufstellen mit `G`, leeren mit `F`.
 
+### Umsetzung der Mülleimer (2026-10-04) — Auslegungen des Umsetzers
+
+Das ließ der Auftrag offen oder ergab sich beim Bauen. Gewählt wurde das jeweils Einfachste, im Spiel zu beurteilen:
+- **n in `1 − 0,6^n` zählt nur nicht volle Eimer** im 10-m-Umkreis. Ein voller Eimer wird laut
+  Auftrag nicht benutzt, also soll er auch die Chance nicht erhöhen. Ziel ist der nächste nicht
+  volle Eimer.
+- **Ein Wurf in den Eimer geht vor der Obergrenze `MAX_CIGARETTES`.** Er legt nichts auf den
+  Boden, also gibt es keinen Grund, ihn bei vollem Boden zu verbieten.
+- **Gespeicherte Eimer werden ungeprüft zurückgestellt.** Bäume und Hügel werden bei jedem Start
+  neu gewürfelt; ein Eimer kann deshalb nach dem Laden nah an einem Baum stehen. Die Höhe
+  kommt beim Laden aus `get_hill_height_at()`, gespeichert werden nur x/z und Drehung.
+- **Füllstand besteht aus Stückzahl und Summenwert.** Passanten werfen Kippen (1), Äpfel/Bananen
+  (3) und Burger (6); Leeren schreibt den Summenwert mal `value_per_cigarette` gut. Nur Stücke
+  zu zählen hätte Essen in Kippenwert umgerechnet.
+- **F-Rangfolge: Müll, dann Eimer mit Inhalt, dann Shop.** Ein leerer Eimer ist kein F-Ziel und
+  wird nur angezeigt, damit F dort weiter den Shop öffnet.
+
 ## 2026-09-23 — Wurfhäufigkeit verdoppelt, Obergrenze mit angehoben
 
 Der Nutzer bei der Durchsicht der Liste: „Wurfhäufigkeit der Passanten müsste doch auch erhöht
