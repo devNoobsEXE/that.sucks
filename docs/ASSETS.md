@@ -7,7 +7,7 @@ Neu hinzugekommene Assets werden hier eingetragen, **bevor** sie im Code verwend
 
 ## Lizenzlage auf einen Blick
 
-Alles im Projekt ist **CC0** (Assets) oder **MIT** (Addons) — also kommerziell nutzbar,
+Alles im Projekt ist **CC0** (Assets, seit 2026-10-04 auch alle Sounds und Musik) oder **MIT** (Addons) — also kommerziell nutzbar,
 keine Namensnennung zwingend erforderlich. Es gibt aktuell **keine problematische Lizenz**
 und keine Assets ungeklärter Herkunft.
 
@@ -69,7 +69,7 @@ Git-Historie bleibt es ohnehin erhalten.
 
 | Inhalt | Wo | Anmerkung |
 |---|---|---|
-| Aufsammel- und Level-up-Sound | `main.gd`, `create_pickup_sound()` / `create_levelup_sound()` | zur Laufzeit als `AudioStreamWAV` berechnet, keine Audiodateien im Projekt |
+| Aufsammel- und Level-up-Sound, Pfeiftöne | `main.gd`, `create_pickup_sound()` / `create_levelup_sound()` / `create_pet_sweep_sound()` | zur Laufzeit als `AudioStreamWAV` berechnet — **werden mit `feature/sounds` durch die Dateien unter *Sounds* ersetzt** |
 | Hügel, See, Ufer, Zigarettenstummel, Wege | `main.gd`, prozedurale Meshes | keine externe Quelle |
 
 ## Gesuchte Assets (noch nicht beschafft — brauchen Freigabe)
@@ -98,8 +98,28 @@ teils noch das veraltete „CC0". **Maßgeblich ist immer die Lizenzdatei im
 heruntergeladenen Paket**, nicht die Angabe auf der Sammelseite und nicht der Ruf einer
 Quelle von früher.
 
-### Sounds
+### Sounds — beschafft am 2026-10-04
 
-Für die synthetisierten Platzhalter (`create_pickup_sound()`, `create_levelup_sound()`)
-und für Hintergrundmusik/Ambiente ist **noch keine Quelle gesucht worden**. Steht als
-eigener Punkt in [TASKS.md](TASKS.md) unter *Jetzt*.
+Recherchiert in zwei Runden durch den `asset`-Agenten, vom Nutzer nach dem Anhören freigegeben
+(„die waren eigentlich alle soweit okay … einfach mal einbauen"). **Alles CC0**, Namensnennung
+nirgends Pflicht. Die Lizenz ist bei den Kenney-Packs aus der mitgelieferten `License.txt`
+gelesen, bei den Einzelstücken an der Quellseite (dort gibt es keine Lizenzdatei).
+
+| Was | Ordner / Datei | Quelle | Lizenz | Bearbeitung |
+|---|---|---|---|---|
+| Interface Sounds (Kenney) | `assets/kenney_interface_sounds/` | <https://kenney.nl/assets/interface-sounds> | CC0 (`License.txt`) | keine, ganzer `Audio`-Ordner übernommen |
+| Impact Sounds (Kenney) | `assets/kenney_impact_sounds/` | <https://kenney.nl/assets/impact-sounds> | CC0 (`License.txt`) | keine |
+| Music Jingles (Kenney) | `assets/kenney_music_jingles/` | <https://kenney.nl/assets/music-jingles> | CC0 (`License.txt`) | keine |
+| RPG Audio (Kenney) | `assets/kenney_rpg_audio/` | <https://kenney.nl/assets/rpg-audio> | CC0 (`License.txt`) | keine |
+| Welt-Musik „Elevator Music 2" (Pro Sensory) | `assets/audio/music_world_elevator_music_2.ogg` | <https://opengameart.org/content/elevator-music-2> | CC0 | WAV (19,8 MB) → OGG (2,1 MB), 1:52 |
+| Shop-Musik „Buy Something! (Radio Edit)" (Cleyton Kauffman) | `assets/audio/music_shop_buy_something_radio.ogg` | <https://opengameart.org/content/shop-theme> | CC0 | keine, aus dem ZIP nur diese Fassung, 1:28 |
+| Ambiente „Countryside" (Joseph Sardin, BigSoundBank) | `assets/audio/ambient_countryside.ogg` | <https://bigsoundbank.com/countryside-s0097.html> | CC0 | keine, 1:52 |
+| Pfiff Rufen, aus „Short call whistles" (SpliceSound) | `assets/audio/whistle_call.ogg` | <https://freesound.org/people/SpliceSound/sounds/188221/> | CC0 | Zwei Einzelpfiffe (7,28–7,68 s und 8,64–9,04 s) ausgeschnitten und mit 0,08 s Pause zum Doppelpfiff gesetzt, 0,88 s |
+| Pfiff Wegschicken, „Descending Whistle" (SalutanisOrkonus) | `assets/audio/whistle_release.ogg` | <https://freesound.org/people/SalutanisOrkonus/sounds/677125/> | CC0 | Auf ¼ der Dauer beschleunigt bei gleicher Tonhöhe (4,8 → 1,2 s), Ausblendung am Ende |
+
+**Freesound liefert die Originaldatei nur mit Anmeldung.** Ein Konto anzulegen ist für Agenten
+ausgeschlossen; verwendet ist deshalb die öffentliche HQ-Vorschau (MP3, 128 kbit/s). Für zwei
+Pfiffe unter einer Sekunde reicht das. Wer die Originale will, lädt sie mit eigenem Konto.
+
+**Musik und Ambiente laufen im Kreis.** Ob die Naht am Loop-Ende hörbar ist, steht auf keiner
+der Seiten — im Spiel zu beurteilen.
