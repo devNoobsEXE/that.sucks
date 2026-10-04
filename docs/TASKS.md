@@ -646,6 +646,21 @@ Größere, aber klar umrissene Bausteine. Nichts davon ist dringend, alles ist e
         Hand-Bone, nur `arm-right`). Vorschlag: Gegenstand per `BoneAttachment3D` an
         `arm-right`, den Arm per Code zum Mund schwenken, Passant bleibt dabei stehen.
         Neuer Mechanismus, braucht vorher einen Plan (Arbeitsregel 1).
+      **Freigaben des Nutzers am 2026-10-04**, daraus drei Aufgaben:
+- [ ] **Müll aus echten Müll-Modellen** — „Nimm bitte jetzt Modelle, die wirklich so Müll
+      sind", aus dem schon vorhandenen Food Kit. Ganze Banane, ganzer Apfel und ganzer Burger
+      fliegen aus `LITTER_TYPES` raus. Bananenschale: „Wenn es keine gibt, dann lassen wir
+      das halt weg." Gemeinsamer Branch mit der Shop-Deko (beide fassen die `FOOD_*`-Modelle an).
+- [ ] **Shop-Deko: Brot, Apfel und Burger vor dem Tresen weg, Fässer bekommen Kollision** —
+      „diese komischen Items" sollen weg; „die zwei Fässer sind ja ganz nett … da musst du
+      vielleicht sogar noch eine Hitbox rumpacken." Im Code nachgesehen: Die Fässer sind
+      über `BARREL_BLOCK_RADIUS` nur für Passanten ein Hindernis, der Spieler läuft durch.
+- [ ] **Zigarette prozedural verbessern** — Längenvarianten, Asche-Spitze, geknicktes Ende;
+      dazu die ganze Zigarette als Vorbereitung fürs Rauchen. Freigegeben: „klingt doch gut,
+      dass wir die ganze selber bauen."
+- [ ] **Passanten rauchen und essen sichtbar** — Weg wie vorgeschlagen freigegeben
+      (Gegenstand an `arm-right`, Arm per Code zum Mund). **Vor dem Bauen Plan zeigen.**
+      Kommt nach den drei Aufgaben oben.
 - [ ] NPCs „gehören" zu einem Ort: fest zu einer Hütte, laufen ab und zu zu einem Ziel,
       bleiben kurz und kehren zurück. Der Baustein „Pause an Wegenden" existiert schon.
       Gehört mit *Jetzt* Punkt 3 zusammen gedacht.
