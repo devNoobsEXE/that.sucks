@@ -25,7 +25,7 @@ Namensnennung („Kenney" / www.kenney.nl) ist **erwünscht, aber nicht Pflicht*
 | Mini Characters (1.0) | `assets/kenney_mini_characters/` | 12 Spielerfiguren, Passanten, Verkäufer, Einsiedler | aktiv |
 | Mini Market (1.0) | `assets/kenney_mini_market/` | Shop/Marktstand, Tresen, Deko | aktiv |
 | Cube Pets (1.0) | `assets/kenney_cube_pets/` | Hund, Katze, Fuchs, Hase, Reh, Schwein | aktiv |
-| Food Kit | `assets/kenney_food_kit/` | Marktstand-Deko, Essensmüll (Apfel, Banane, Burger) | aktiv |
+| Food Kit | `assets/kenney_food_kit/` | Marktstand-Fässer (Deko mit Kollision), Müll (zerdrückte Dose, Riegel- und Schokopapier, leere Pommestüte, flache Tüte) | aktiv |
 | Furniture Kit (2.0) | `assets/kenney_furniture_kit/` | Mülleimer (`trashcan.glb`); nur der GLB-Ordner, `License.txt` und Vorschaubild übernommen. Am 2026-10-04 von kenney.nl geladen, Lizenzdatei gelesen: CC0 | neu, wird mit `feature/muelleimer` eingebaut |
 
 **Bezugsquelle:** <https://kenney.nl/assets> — die Packs wurden als ZIP heruntergeladen und

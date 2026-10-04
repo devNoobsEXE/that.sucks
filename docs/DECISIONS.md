@@ -1135,3 +1135,21 @@ eigenem Risiko und war nie das Ziel der Machbarkeitsstudie.
   8,5 m vom Marktstand, bei 12 m startete das Spiel mit der Shop-Musik.
 - Beide Musikstücke laufen dauerhaft, nur die Lautstärken werden gegeneinander geblendet.
 - Die synthetischen Töne (`create_*_sound`, Phasen-Aufsummierung für die Sweeps) sind entfernt.
+
+## Müll aus echten Müll-Modellen, Shop-Deko ausgedünnt (2026-10-04)
+
+- Apfel, Banane und Burger fliegen aus `LITTER_TYPES`, ebenso Brot/Apfel/Burger als Deko vor dem
+  Tresen. Eine Bananenschale gibt es im Food Kit nicht - laut Nutzer dann eben weglassen.
+- Neu: zerdrückte Dose, Riegelpapier, Schokopapier, leere Pommestüte, flache Tüte (alle Food Kit,
+  direkt aus `assets/kenney_food_kit/` geladen, keine Kopien). Bewusst NICHT genommen: Pizzakarton
+  (0,94 x 0,88 m, größer als alles andere am Boden), Styropor (1,28 m lang), halbe Früchte
+  (lesen sich als Essen, nicht als Müll), Kaffeebecher und offene Dose (könnten als Ware
+  durchgehen).
+- Werte: Das Gesamtgewicht der Nicht-Kippen bleibt 25 (Kippe 70) und der Durchschnittswert 3,6
+  wie vorher (Obst 3 x 20, Burger 6 x 5). Dose 3/8, Riegelpapier 3/6, Schokopapier 3/5,
+  Pommestüte 5/4, Tüte 6/2 - das Größte und Seltenste ist am meisten wert, wie beim Burger.
+- `item_scale`: 1,3 bis 1,4 für die kleinen Teile (ergibt 0,3 bis 0,4 m, Kippe 0,34 m), die Tüte
+  0,8 (0,52 m breit). Die Aufsammel-Box hängt unverändert an `item_scale` und ist dadurch
+  großzügig.
+- Fässer: Zylinderkollision (Radius 0,38, Höhe 0,68 in Modell-Einheiten, gemessen) als
+  StaticBody3D am Fass; `BARREL_BLOCK_RADIUS` bleibt für die Passanten.

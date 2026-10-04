@@ -189,10 +189,6 @@ const SHOP_ROUNDABOUT_RADIUS = 4.5
 
 # Deko-Requisiten für den Marktstand - jedes Objekt braucht seine eigene Skalierung,
 # da die Roh-Modelle stark unterschiedliche Größen haben (Fass 0.68 hoch, Brot nur 0.04 hoch).
-const FOOD_APPLE = preload("res://assets/models/food/apple.glb")
-const FOOD_BANANA = preload("res://assets/models/food/banana.glb")
-const FOOD_BREAD = preload("res://assets/models/food/bread.glb")
-const FOOD_BURGER = preload("res://assets/models/food/burger.glb")
 const FOOD_CARROT = preload("res://assets/models/food/carrot.glb")
 const FOOD_BARREL = preload("res://assets/models/food/barrel.glb")
 
@@ -201,6 +197,23 @@ const FOOD_BARREL = preload("res://assets/models/food/barrel.glb")
 # Platzierungs-Skalierung 1,9 = 0,722 m, plus 0,35 m für die halbe Breite dessen, der da
 # herumläuft - Anhalt ist die Spielerkapsel mit Radius 0,32.
 const BARREL_BLOCK_RADIUS = 1.07
+# Kollisionszylinder des Fasses in MODELL-Einheiten (barrel.glb vermessen: Breite 0,76 in X,
+# 0,68 in Z, Höhe 0,679, Ursprung mittig an der Unterkante). Der größere Wert gilt, damit
+# nichts in der Tonne steckt. Der Zylinder hängt am skalierten Fass und wird mitskaliert -
+# deshalb nicht durch die Platzierungs-Skalierung teilen oder malnehmen.
+const BARREL_MODEL_RADIUS = 0.38
+const BARREL_MODEL_HEIGHT = 0.68
+
+# Müll-Modelle aus dem Food Kit (CC0), direkt aus dem Kit geladen. Maße vermessen (Breite x
+# Höhe x Tiefe in Modell-Einheiten, Ursprung mittig an der Unterkante):
+# zerdrückte Dose 0,25 x 0,18 x 0,25 / Riegelpapier 0,29 x 0,08 x 0,12 /
+# Schokopapier 0,29 x 0,06 x 0,20 / leere Pommestüte 0,16 x 0,24 x 0,27 /
+# flache Tüte 0,65 x 0,19 x 0,47. Zum Vergleich: die Kippe ist 0,34 lang.
+const LITTER_CAN = preload("res://assets/kenney_food_kit/Models/GLB format/soda-can-crushed.glb")
+const LITTER_CANDY_WRAPPER = preload("res://assets/kenney_food_kit/Models/GLB format/candy-bar-wrapper.glb")
+const LITTER_CHOCOLATE_WRAPPER = preload("res://assets/kenney_food_kit/Models/GLB format/chocolate-wrapper.glb")
+const LITTER_FRIES = preload("res://assets/kenney_food_kit/Models/GLB format/fries-empty.glb")
+const LITTER_BAG = preload("res://assets/kenney_food_kit/Models/GLB format/bag-flat.glb")
 
 # Echte Modellmaße, direkt aus den GLB-Dateien ausgelesen. Fast alle Modelle haben ihren
 # Ursprung bereits an der Unterkante (Y beginnt bei 0) und brauchen daher keinen Höhenversatz.
@@ -3728,6 +3741,17 @@ func add_capsule_collision(target: Node3D, radius: float, height: float):
 	body.add_child(shape)
 	target.add_child(body)
 
+func add_cylinder_collision(target: Node3D, radius: float, height: float):
+	var body = StaticBody3D.new()
+	var shape = CollisionShape3D.new()
+	var cylinder = CylinderShape3D.new()
+	cylinder.radius = radius
+	cylinder.height = height
+	shape.shape = cylinder
+	shape.position.y = height / 2.0
+	body.add_child(shape)
+	target.add_child(body)
+
 func add_box_collision(target: Node3D, size: Vector3):
 	var body = StaticBody3D.new()
 	var shape = CollisionShape3D.new()
@@ -3955,18 +3979,18 @@ func build_shop_sign():
 ## Jedes Objekt hat sein eigenes Größenverhältnis, da die Roh-Modelle stark variieren
 ## (Fass 0.68 hoch, Brot nur 0.04 hoch - eine gemeinsame Skalierung sah wie Kraut und Rüben aus).
 func setup_shop_decor():
-	place_food_prop(FOOD_BARREL, shop_position + Vector3(-2.3, 0, 0.9), 1.9, BARREL_BLOCK_RADIUS)
-	place_food_prop(FOOD_BARREL, shop_position + Vector3(2.3, 0, 0.9), 1.9, BARREL_BLOCK_RADIUS)
-	place_food_prop(FOOD_BREAD, shop_position + Vector3(-1.1, 0, 1.5), 2.0)
-	place_food_prop(FOOD_APPLE, shop_position + Vector3(-0.35, 0, 1.5), 1.8)
-	place_food_prop(FOOD_BURGER, shop_position + Vector3(0.4, 0, 1.5), 1.25)
+	# Brot, Apfel und Burger vor dem Tresen sind weg (Nutzer 2026-10-04: "diese komischen Items")
+	for side in [-1.0, 1.0]:
+		var barrel = place_food_prop(FOOD_BARREL, shop_position + Vector3(2.3 * side, 0, 0.9), 1.9, BARREL_BLOCK_RADIUS)
+		# Bisher war das Fass nur für Passanten ein Hindernis, der Spieler lief hindurch.
+		add_cylinder_collision(barrel, BARREL_MODEL_RADIUS, BARREL_MODEL_HEIGHT)
 
 ## block_radius > 0 trägt die Requisite als LAUFHINDERNIS ein - ohne Platzierungssperre, denn
 ## die liegt hier ohnehin schon im 6-m-Kreis um den Shop. Nur für Deko, die groß genug ist, dass
 ## man sie umlaufen würde: Im Playtest am 2026-09-22 lief ein Passant mitten durch ein Fass,
 ## weil Deko über place_food_prop()/spawn_model() entsteht und damit in keiner einzigen
 ## Hindernisliste auftaucht.
-func place_food_prop(model: PackedScene, pos: Vector3, item_scale: float, block_radius: float = 0.0):
+func place_food_prop(model: PackedScene, pos: Vector3, item_scale: float, block_radius: float = 0.0) -> Node3D:
 	var prop = model.instantiate()
 	prop.scale = Vector3.ONE * item_scale
 	prop.position = pos
@@ -3974,6 +3998,7 @@ func place_food_prop(model: PackedScene, pos: Vector3, item_scale: float, block_
 	add_child(prop)
 	if block_radius > 0.0:
 		mark_occupied(pos, 0.0, block_radius)
+	return prop
 
 ## Der Grundbestand beim Start und nach "Neues Spiel". Alles Weitere entsteht ausschließlich
 ## dadurch, dass Passanten etwas wegwerfen - es gibt keinen Spawner mehr, der Müll aus dem
@@ -3997,9 +4022,11 @@ func random_cigarette_position() -> Vector3:
 ## die relative Häufigkeit beim Auswürfeln in pick_litter_type().
 const LITTER_TYPES = [
 	{"kind": "cigarette", "value": 1, "weight": 70},
-	{"kind": "food", "model": FOOD_APPLE, "item_scale": 1.6, "value": 3, "weight": 10},
-	{"kind": "food", "model": FOOD_BANANA, "item_scale": 1.6, "value": 3, "weight": 10},
-	{"kind": "food", "model": FOOD_BURGER, "item_scale": 1.1, "value": 6, "weight": 5},
+	{"kind": "food", "model": LITTER_CAN, "item_scale": 1.3, "value": 3, "weight": 8},
+	{"kind": "food", "model": LITTER_CANDY_WRAPPER, "item_scale": 1.4, "value": 3, "weight": 6},
+	{"kind": "food", "model": LITTER_CHOCOLATE_WRAPPER, "item_scale": 1.4, "value": 3, "weight": 5},
+	{"kind": "food", "model": LITTER_FRIES, "item_scale": 1.3, "value": 5, "weight": 4},
+	{"kind": "food", "model": LITTER_BAG, "item_scale": 0.8, "value": 6, "weight": 2},
 ]
 
 func pick_litter_type() -> Dictionary:
@@ -4101,8 +4128,8 @@ func build_cigarette_visual(cigarette: Area3D, ground_pos: Vector3):
 	ash_mesh.set_surface_override_material(0, ash_mat)
 	cigarette.add_child(ash_mesh)
 
-## Liegengelassene Essensreste - seltener als Kippen, dafür mehr wert. Nutzt dieselben
-## Food-Kit-Modelle wie die Marktstand-Deko, nur diesmal als echtes Sammelobjekt.
+## Anderer Müll (Dosen, Papier, Tüten) - seltener als Kippen, dafür mehr wert. Modelle
+## kommen aus dem Food Kit, ganze Lebensmittel sind es bewusst nicht mehr.
 func build_food_litter_visual(cigarette: Area3D, ground_pos: Vector3, model: PackedScene, item_scale: float):
 	cigarette.position = Vector3(ground_pos.x, PATH_SURFACE_HEIGHT, ground_pos.z)
 	cigarette.rotation.y = randf_range(-PI, PI)
