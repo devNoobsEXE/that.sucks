@@ -56,6 +56,43 @@ reinen Spiel-Branch, auf dem die drei Code-Branches zusammen lagen.
 offen ist, steht unter *Wartet auf Entscheidung* (Zahlen, die nur im Spiel zu beurteilen
 sind) und unter *Ungeprüft* (Randfälle, die niemand gesehen hat).
 
+## Aus dem Playtest mit dem Nutzer (2026-10-04, Abend)
+
+Gespielt auf `test/huetten-waende` (Hütten-Wände + Müll-Modelle + Shop-Deko).
+
+- [ ] **Die Wände wirken zusammengeschustert.** „Du hast ja jetzt einfach nur irgendwelche
+      Quader reingesetzt … man sieht die Querbalken ein bisschen durch … ich dachte, du hast
+      richtige Wände." Das Braun ist „okay", aber nicht die Pfostenfarbe. **Ursache:** Die
+      Mini-Market-Wände waren nachgemessen 1,8 m dick, der `umsetzer` hat deshalb 0,06 dünne
+      Box-Platten mittig in die Pfosten gesetzt — die Gerüstbalken liegen außen und bleiben
+      sichtbar. Weiter offen; siehe *Hütten mit echten Wänden*.
+- [ ] **Keine Tür, nur ein Loch; Fenster ohne Glas.** „Eine Tür sehe ich leider gar nicht" —
+      der Durchgang zeigt aber „immer so sinnvoll zum Weg, das passt", und man kommt durch.
+      Fenster: „Da sollte eigentlich auch was hin."
+- [ ] **Zwei Stockwerke statt einem, und das Dach sitzt unterschiedlich hoch.** Hütten mit
+      Plattform sehen zweistöckig aus; ohne Plattform „setzt das Dach doch tiefer drauf …
+      ein bisschen weird". Gewünscht: ein Stockwerk. Ursache: `build_hut()` stapelt
+      wahlweise Plattform und Dach auf das Gerüst.
+- [ ] **Häuser stehen zu weit auseinander und nicht am Weg.** „Ich dachte, die würden näher
+      aneinander stehen … der Weg führt auch nicht zu den Häusern." Dazu die Idee, zwei
+      Hütten zu **einer längeren** zusammenzusetzen. Das ist Layout (`setup_map_layout`,
+      `setup_paths`), nicht Hüttenbau.
+- [x] **Begleittier läuft nicht durch die Hütten.** „Die Katze läuft dran vorbei, ist okay."
+      Die zurückgestellte Frage unter *Wartet auf Entscheidung* bleibt damit ruhen.
+- [x] **Der neue Müll gefällt.** „Sieht eigentlich ganz gut aus … gefällt mir."
+- [x] **Fass-Kollision wirkt**, man kommt nicht mehr durch, und der Platz vor dem Tresen ist
+      ohne die Lebensmittel „sauber, das ist in Ordnung".
+- [ ] **Passanten laufen weiter durch die Fässer.** **Ursache noch nicht gefunden:** Die
+      Fässer stehen als Laufhindernis (`BARREL_BLOCK_RADIUS` 1,07) in `occupied_positions`,
+      die Passanten lesen das über `get_building_avoidance_push()` — aber nur als weiche
+      Ausweichkraft, und deren Radius wird auf den Abstand zum eigenen Wegziel geklemmt.
+      Eins von beiden reicht offenbar nicht.
+- [ ] **Verkäuferin näher an die Kasse; die Kasse hat ein Fließband.** „Ein bisschen Quatsch,
+      oder? Gibt es da noch ein anderes [Modell]? Sonst lassen wir das erstmal so."
+      Nachgesehen: Das Mini-Market-Pack hat nur `cash-register.glb`, keine Alternative.
+- [ ] **Der Shop darf später in dieselbe Richtung gehen** wie die Hütten — beantwortet die
+      Frage unter *Wartet auf Entscheidung* grundsätzlich mit ja, sobald die Hütten stehen.
+
 ## Aus dem Playtest mit dem Nutzer (2026-10-04)
 
 Gespielt wurden `feature/muelleimer` und danach `feature/sounds`. Kurze Runden, fünf Befunde.
