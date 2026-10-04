@@ -275,6 +275,42 @@ const SHOP_INTERACT_RANGE = 3.0
 const MAGNET_RANGE = 9.0
 const MAGNET_PULL_SPEED = 7.0
 
+# --- Mülleimer (Entscheidung 2026-10-04, docs/DECISIONS.md) ---
+const BUCKET_MODEL = preload("res://assets/kenney_furniture_kit/Models/GLB format/trashcan.glb")
+# Preis: vom Nutzer festgelegt, jeder Eimer gleich teuer.
+const BUCKET_PRICE = 40
+# Maße aus den Vertexdaten von trashcan.glb gemessen (Transform-Kette des Modells eingerechnet,
+# nicht nur mesh.get_aabb(): das Mesh selbst ist 0,496 x 0,906 x 0,440, ein Kindknoten skaliert
+# es um ~0,42). Ursprung liegt an der Unterkante (Y 0 bis 0,4279), Mitte in X/Z bei +-0,006,
+# also ohne Höhenversatz nutzbar. Grundfläche 0,2077 x 0,2341, halbe Diagonale 0,1565.
+const BUCKET_MODEL_SIZE = Vector3(0.2077, 0.4279, 0.2341)
+const BUCKET_HALF_DIAGONAL = 0.1565
+# 1.7: Die Mini-Figuren sind 1,4 m hoch (PLAYER_CAPSULE_HEIGHT), ein echter Straßeneimer reicht
+# einem Erwachsenen etwa bis zur Hüfte. 0,4279 x 1,7 = 0,73 m, also gut die Hälfte der
+# Figurenhöhe. Grundfläche dann 0,35 x 0,40 m. Vorschlag, im Spiel zu beurteilen.
+const BUCKET_SCALE = 1.7
+# Laufhindernis wie beim Fass (BARREL_BLOCK_RADIUS): halbe Diagonale x Skalierung + halbe Breite
+# dessen, der herumläuft. 0,1565 x 1,7 + 0,35 = 0,616.
+const BUCKET_BLOCK_RADIUS = BUCKET_HALF_DIAGONAL * BUCKET_SCALE + WALKER_HALF_WIDTH
+# Alles Folgende: Vorschlag, im Spiel zu beurteilen.
+# Fassungsvermögen in Stück (nicht in Wert): ein voller Eimer wird von Passanten nicht benutzt.
+const BUCKET_CAPACITY = 15
+# Umkreis um den Passanten, in dem er einen Eimer in Betracht zieht.
+const BUCKET_USE_RADIUS = 10.0
+# Chance, dass ein Wurf NICHT im Eimer landet, je Eimer im Umkreis. Mit n nicht vollen Eimern
+# gehen Passanten mit 1 - 0,6^n hin: 40 / 64 / 78 / 92 % für 1 / 2 / 3 / 5 Eimer.
+const BUCKET_MISS_CHANCE = 0.6
+# Wie weit vor dem Spieler (m, Mitte zu Mitte) der Eimer landet: Kapselradius 0,32 + halbe
+# Eimerbreite ~0,27 + etwas Luft, damit er nicht in der Figur steht.
+const BUCKET_PLACE_DISTANCE = 1.4
+# Mindestabstand zwischen zwei Eimern, damit nicht zehn auf einem Haufen stehen.
+const BUCKET_MIN_SPACING = 1.2
+# Abstand zum Eimer, bei dem der Passant die Wurfgeste macht. Größer als BUCKET_BLOCK_RADIUS,
+# damit ihn die Ausweichkraft des Eimers nicht gerade dort wieder wegdrückt.
+const NPC_BUCKET_THROW_DISTANCE = 0.9
+# Nach so vielen Sekunden gibt ein Passant den Weg zum Eimer auf (hängt hinter einem Hindernis).
+const NPC_BUCKET_WALK_TIMEOUT = 12.0
+
 var player
 var ui_label
 var ui_level_label
@@ -296,6 +332,19 @@ var f_key_was_pressed = false
 # Aktionen aus main.gd:handle_interaction() auf eine eigene Taste gewandert sind (Playtest
 # 2026-09-23: "auf eine andere Taste als F, weil das ist sonst sehr verwirrend").
 var b_key_was_pressed = false
+# Eigene Flanke für G (Mülleimer aufstellen), aus demselben Grund wie bei B.
+var g_key_was_pressed = false
+# Mülleimer: Vorrat (gekauft, noch nicht aufgestellt) und die aufgestellten Eimer. Jeder Eintrag
+# {node, pos, count, value, occupied}: count = Stück im Eimer, value = deren Summenwert (Essen
+# ist mehr wert als Kippen), occupied = der Eintrag in occupied_positions. Eigener Spielstand-
+# Schlüssel statt shop_items - siehe CLAUDE.md, "Gekaufte Upgrades landen im falschen Item".
+var bucket_stock = 0
+var placed_buckets = []
+var pending_buckets = []
+var ui_bucket_label: Label
+var ui_notice_label: Label
+var notice_tween: Tween
+var shop_goods_list: VBoxContainer
 var pickup_shape: CollisionShape3D
 var shop_open = false
 var shop_panel: PanelContainer
@@ -415,6 +464,14 @@ var shop_items = [
 	},
 ]
 
+# Gegenstände im Shop (Reiter "Gegenstände"): mehrfach kaufbar, deshalb bewusst NICHT in
+# shop_items (einmalige Upgrades, Spielstand als Bool-Array nach Index). Der Bestand steht
+# unter eigenem Schlüssel im Spielstand (bucket_stock). Kurze desc-Texte: die Zeile läuft in
+# einer fest breiten Spalte und bricht nicht um.
+var shop_goods = [
+	{"id": "trashcan", "name": "Mülleimer", "cost": BUCKET_PRICE},
+]
+
 var pickup_sound: AudioStreamWAV
 var levelup_sound: AudioStreamWAV
 var pet_call_sound: AudioStreamWAV
@@ -450,6 +507,10 @@ func _ready():
 	if has_save_file:
 		attach_character_model(player, selected_character)
 	setup_decorations()
+	# Erst NACH der Weltgenerierung: Hügel (get_hill_height_at) und die Hindernisliste müssen
+	# stehen, sonst säße ein Eimer auf Höhe 0 in einem Hügel. Bäume/Hügel sind pro Start neu
+	# gewürfelt, ein gespeicherter Eimer wird deshalb ungeprüft an seinen Platz gestellt.
+	restore_saved_buckets()
 	setup_walking_npcs()
 	setup_pets()
 	spawn_initial_cigarettes()
@@ -496,6 +557,10 @@ func handle_escape_key():
 ## ist aber seit dem Playtest 2026-09-23 auf B ausgelagert (siehe unten) - der Nutzer fand
 ## fünf Bedeutungen auf einer Taste "sehr verwirrend".
 ##
+## Seit dem 2026-10-04 steht ein Eimer mit Inhalt zwischen Müll und Shop: Müll -> Eimer leeren
+## -> Shop (Begründung an der Stelle unten). G (Mülleimer aufstellen) liegt außerhalb dieser
+## Kette, weil es nichts mit F konkurriert.
+##
 ## Reviewer-Befund 4 (schwer, historisch): Die erste Fassung endete im Müll-Zweig mit einem
 ## harten `return`, bevor Tier/Shop überhaupt geprüft wurden. Jetzt gilt die Rangfolge nur
 ## noch dafür, WAS F tatsächlich auslöst - die ANZEIGE stapelt alle zutreffenden
@@ -517,12 +582,24 @@ func handle_interaction():
 	var b_just_pressed = b_pressed and not b_key_was_pressed
 	b_key_was_pressed = b_pressed
 
+	# Flanke wird auch bei offenem Shop mitgeführt, sonst löst ein im Menü gehaltenes G nach
+	# dem Schließen sofort aus.
+	var g_pressed = Input.is_key_pressed(KEY_G)
+	var g_just_pressed = g_pressed and not g_key_was_pressed
+	g_key_was_pressed = g_pressed
+
 	if shop_open:
 		if f_just_pressed:
 			close_shop()
 		return
 
+	if g_just_pressed:
+		try_place_bucket()
+
 	var nearby_litter = find_nearby_litter()
+	var nearby_bucket = find_nearby_bucket()
+	# Nur ein Eimer mit Inhalt ist ein F-Ziel; ein leerer wird bloß angezeigt (siehe unten).
+	var bucket_to_empty = nearby_bucket if nearby_bucket != null and nearby_bucket.count > 0 else null
 	var near_shop = player.global_position.distance_to(shop_position) <= SHOP_INTERACT_RANGE
 	var nearby_pet = find_nearby_pet() if followed_pet == null else null
 	# Wegschicken verlangt seit dem 2026-09-23 ebenfalls Blickkontakt (Nutzer: "dass man da
@@ -541,10 +618,21 @@ func handle_interaction():
 	# optischer Abschwächung (kleiner/blasser), weil ein einzelnes Label nicht zwei Stile in
 	# einer Zeile mischen kann, ohne auf RichTextLabel umzusteigen.
 	var secondary_suffix = " (zuerst Müll aufheben)" if nearby_litter != null else ""
+	# Der Eimer steht in der Rangfolge zwischen Müll und Shop: Aufheben bleibt vorn (häufigste
+	# Aktion, und der Müll liegt meist neben dem Eimer, an dem er geworfen wurde), aber wer
+	# gezielt einen Eimer anschaut, will ihn leeren und nicht zufällig im Shop landen, nur weil
+	# der Eimer in SHOP_INTERACT_RANGE steht.
+	var bucket_suffix = " (zuerst Müll aufheben)" if nearby_litter != null else ""
+	if nearby_litter == null and bucket_to_empty != null:
+		secondary_suffix = " (zuerst Eimer leeren)"
 
 	var prompt_lines = []
 	if nearby_litter != null:
 		prompt_lines.append("🗑️ F drücken zum Aufheben")
+	if bucket_to_empty != null:
+		prompt_lines.append("🗑️ F drücken zum Leeren (%d/%d)%s" % [bucket_to_empty.count, BUCKET_CAPACITY, bucket_suffix])
+	elif nearby_bucket != null:
+		prompt_lines.append("🗑️ Mülleimer ist leer (0/%d)" % BUCKET_CAPACITY)
 	if near_shop:
 		prompt_lines.append("🏪 F drücken zum Einkaufen%s" % secondary_suffix)
 	if pet_to_release != null:
@@ -561,6 +649,8 @@ func handle_interaction():
 	if f_just_pressed:
 		if nearby_litter != null:
 			nearby_litter.collect()
+		elif bucket_to_empty != null:
+			empty_bucket(bucket_to_empty)
 		elif near_shop:
 			open_shop()
 
@@ -614,6 +704,51 @@ func refresh_shop_items():
 		row.add_child(button)
 
 		shop_item_list.add_child(row)
+
+	refresh_shop_goods()
+
+## Reiter "Gegenstände": gleiche Zeilen wie bei den Fähigkeiten, nur ohne "Gekauft"-Zustand,
+## weil man Gegenstände beliebig oft kauft.
+func refresh_shop_goods():
+	for child in shop_goods_list.get_children():
+		shop_goods_list.remove_child(child)
+		child.queue_free()
+
+	for good in shop_goods:
+		var row = HBoxContainer.new()
+		row.add_theme_constant_override("separation", 16)
+
+		var info = Label.new()
+		info.text = "%s — Vorrat: %d (G: aufstellen)" % [good.name, bucket_stock]
+		info.add_theme_font_size_override("font_size", 18)
+		info.custom_minimum_size = Vector2(420, 0)
+		info.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		row.add_child(info)
+
+		var button = Button.new()
+		button.custom_minimum_size = Vector2(170, 40)
+		button.text = "%d 🚬 kaufen" % good.cost
+		button.disabled = cigarette_collected < good.cost
+		button.pressed.connect(buy_good.bind(good.id))
+		row.add_child(button)
+
+		shop_goods_list.add_child(row)
+
+func buy_good(good_id: String):
+	for good in shop_goods:
+		if good.id != good_id:
+			continue
+		if cigarette_collected < good.cost:
+			return
+		cigarette_collected -= good.cost
+		match good_id:
+			"trashcan":
+				bucket_stock += 1
+		play_sound(levelup_sound)
+		update_ui()
+		refresh_shop_items()
+		save_game()
+		return
 
 func buy_item(item_id: String):
 	for item in shop_items:
@@ -700,6 +835,157 @@ func apply_magnet_pull(delta: float):
 		var dist = to_player.length()
 		if dist < MAGNET_RANGE and dist > 0.1:
 			node.global_position += to_player.normalized() * MAGNET_PULL_SPEED * delta
+
+## Kurzer Hinweis über der Aufforderungszeile (z.B. warum ein Eimer dort nicht stehen darf).
+## Eigenes Label statt ui_shop_prompt: das wird jeden Frame von handle_interaction() überschrieben.
+func show_notice(text: String):
+	ui_notice_label.text = text
+	ui_notice_label.modulate.a = 1.0
+	ui_notice_label.visible = true
+	if notice_tween != null and notice_tween.is_valid():
+		notice_tween.kill()
+	notice_tween = create_tween()
+	notice_tween.tween_interval(2.0)
+	notice_tween.tween_property(ui_notice_label, "modulate:a", 0.0, 0.5)
+	notice_tween.tween_callback(func(): ui_notice_label.visible = false)
+
+## Gibt einen Grund zurück, warum an dieser Stelle kein Eimer stehen darf, oder "" wenn frei.
+## Gebäude, Shop, Teich, Gehege und Requisiten stehen mit block_radius in occupied_positions
+## (Hügel mit 0.0 und damit außen vor - auf einem Hügel darf ein Eimer stehen, er bekommt seine
+## Höhe aus get_hill_height_at()). Die eigenen Eimer stehen dort ebenfalls, werden aber vorher
+## mit eigener Meldung geprüft.
+func get_bucket_block_reason(pos: Vector3) -> String:
+	var half = WORLD_SIZE / 2.0 - 2.0
+	if abs(pos.x) > half or abs(pos.z) > half:
+		return "Hier ist die Welt zu Ende."
+	for bucket in placed_buckets:
+		if Vector2(pos.x - bucket.pos.x, pos.z - bucket.pos.z).length() < BUCKET_MIN_SPACING:
+			return "Hier steht schon ein Mülleimer."
+	for occupied in occupied_positions:
+		if occupied.block_radius <= 0.0:
+			continue
+		var offset = pos - occupied.pos
+		offset.y = 0
+		if offset.length() < occupied.block_radius + BUCKET_HALF_DIAGONAL * BUCKET_SCALE:
+			return "Nicht auf Gebäuden, Shop, Teich oder Gehege."
+	for tree in tree_positions:
+		var offset = pos - tree.pos
+		offset.y = 0
+		if offset.length() < tree.radius:
+			return "Ein Baum steht im Weg."
+	return ""
+
+## G: Eimer aus dem Vorrat vor dem Spieler aufstellen. Vorn ist die Blickrichtung des Spielers
+## (reine Gier-Drehung, wie in player_is_looking_at()).
+func try_place_bucket():
+	if bucket_stock <= 0:
+		show_notice("Kein Mülleimer im Vorrat (Shop, Reiter Gegenstände).")
+		return
+	var forward = -player.global_transform.basis.z
+	forward.y = 0.0
+	forward = forward.normalized()
+	var pos = player.global_position + forward * BUCKET_PLACE_DISTANCE
+	pos.y = 0.0
+	var reason = get_bucket_block_reason(pos)
+	if reason != "":
+		show_notice(reason)
+		return
+	bucket_stock -= 1
+	spawn_bucket(pos, atan2(forward.x, forward.z) + PI, 0, 0)
+	play_sound(pickup_sound)
+	update_ui()
+	save_game()
+
+## Baut den Eimer in die Welt und trägt ihn als Laufhindernis ein. Gemeinsamer Weg für Aufstellen
+## und Laden, damit beide dieselbe Kollision und denselben Radius bekommen.
+func spawn_bucket(ground_pos: Vector3, y_rotation: float, count: int, value: int):
+	ground_pos.y = get_hill_height_at(ground_pos)
+	var node = BUCKET_MODEL.instantiate()
+	node.scale = Vector3.ONE * BUCKET_SCALE
+	node.position = ground_pos
+	node.rotation.y = y_rotation
+	add_child(node)
+	# Werte in Modell-Einheiten, der Knoten skaliert die Kollisionsbox mit (CLAUDE.md,
+	# "Kollisionsformen sind zu groß oder zu klein").
+	add_box_collision(node, BUCKET_MODEL_SIZE)
+	# Platzierungsradius 0: Deko darf neben dem Eimer wachsen, nur Laufende weichen aus.
+	mark_occupied(ground_pos, 0.0, BUCKET_BLOCK_RADIUS)
+	placed_buckets.append({
+		"node": node,
+		"pos": ground_pos,
+		"count": count,
+		"value": value,
+		"occupied": occupied_positions.back(),
+	})
+
+## Entfernt alle aufgestellten Eimer samt Hindernis-Eintrag (nur für "Neues Spiel").
+func clear_buckets():
+	for bucket in placed_buckets:
+		if is_instance_valid(bucket.node):
+			bucket.node.queue_free()
+		occupied_positions.erase(bucket.occupied)
+	placed_buckets.clear()
+
+## Liest den Spielstand zurück in die Welt - siehe Aufruf in _ready() für die Reihenfolge.
+func restore_saved_buckets():
+	for entry in pending_buckets:
+		if typeof(entry) != TYPE_DICTIONARY:
+			continue
+		# JSON liefert Zahlen als float (CLAUDE.md, "Spielstand lädt, dann crasht das Spiel").
+		var pos = Vector3(float(entry.get("x", 0.0)), 0.0, float(entry.get("z", 0.0)))
+		spawn_bucket(pos, float(entry.get("rot", 0.0)),
+				clampi(int(entry.get("count", 0)), 0, BUCKET_CAPACITY), maxi(int(entry.get("value", 0)), 0))
+	pending_buckets = []
+
+## Nächster Eimer in Reichweite UND Blickrichtung - dieselben Regeln wie beim Aufheben
+## (find_nearby_litter()), auch dieselbe Reichweite, damit der Köcher auch hier gilt.
+func find_nearby_bucket():
+	if player == null or pickup_shape == null:
+		return null
+	var closest = null
+	var closest_dist = pickup_shape.shape.radius
+	for bucket in placed_buckets:
+		var dist = player.global_position.distance_to(bucket.pos)
+		if dist > closest_dist or not player_is_looking_at(bucket.pos):
+			continue
+		closest = bucket
+		closest_dist = dist
+	return closest
+
+## F am Eimer: Inhalt gutschreiben, als hätte der Spieler ihn aufgehoben (value_per_cigarette,
+## also die Greifzange, zählt mit; Level-Check und Sound wie in _on_cigarette_collected()).
+## active_cigarettes bleibt unberührt: Müll im Eimer lag nie auf dem Boden und zählt nicht
+## gegen MAX_CIGARETTES.
+func empty_bucket(bucket):
+	cigarette_collected += bucket.value * value_per_cigarette
+	bucket.count = 0
+	bucket.value = 0
+	spawn_pickup_particles(bucket.pos + Vector3(0, 0.8, 0))
+	play_sound(pickup_sound)
+	player.play_pickup_gesture()
+	update_ui()
+	check_level_up()
+	save_game()
+
+## Wahl beim fälligen Wurf eines Passanten: Eimer oder Boden. n = nicht volle Eimer im Umkreis,
+## Chance 1 - BUCKET_MISS_CHANCE^n. Gibt den nächsten nicht vollen Eimer zurück oder null.
+func pick_bucket_for_drop(npc_pos: Vector3):
+	var nearest = null
+	var nearest_dist = INF
+	var n = 0
+	for bucket in placed_buckets:
+		if bucket.count >= BUCKET_CAPACITY:
+			continue
+		var dist = Vector2(npc_pos.x - bucket.pos.x, npc_pos.z - bucket.pos.z).length()
+		if dist > BUCKET_USE_RADIUS:
+			continue
+		n += 1
+		if dist < nearest_dist:
+			nearest = bucket
+			nearest_dist = dist
+	if n == 0 or randf() >= 1.0 - pow(BUCKET_MISS_CHANCE, n):
+		return null
+	return nearest
 
 func setup_sky():
 	# Echter Himmel + Umgebungslicht. Ohne das sind alle von der Sonne abgewandten Flächen pechschwarz.
@@ -949,6 +1235,10 @@ func load_save_data() -> bool:
 	# außerhalb von UI_SCALE_OPTIONS beim ersten apply_ui_scale() crashen würde.
 	current_ui_scale_index = clampi(int(parsed.get("ui_scale_index", 0)), 0, UI_SCALE_OPTIONS.size() - 1)
 	pending_bought_flags = parsed.get("shop_items_bought", [])
+	# Mülleimer: alte Spielstände kennen die Schlüssel nicht - dann Vorrat 0, keine Eimer.
+	bucket_stock = maxi(int(parsed.get("bucket_stock", 0)), 0)
+	var saved_buckets = parsed.get("buckets", [])
+	pending_buckets = saved_buckets if typeof(saved_buckets) == TYPE_ARRAY else []
 	return true
 
 ## Wendet die geladenen Shop-Upgrades an - erst aufrufbar, nachdem der Spieler existiert.
@@ -966,6 +1256,12 @@ func save_game():
 		"value_per_cigarette": value_per_cigarette,
 		"ui_scale_index": current_ui_scale_index,
 		"shop_items_bought": shop_items.map(func(item): return item.bought),
+		# Eigene Schlüssel, nicht in shop_items_bought: Eimer kauft man mehrfach. Position nur als
+		# x/z (die Höhe kommt beim Laden aus dem Gelände), Füllstand als Stückzahl plus Wert.
+		"bucket_stock": bucket_stock,
+		"buckets": placed_buckets.map(func(b): return {
+			"x": b.pos.x, "z": b.pos.z, "rot": b.node.rotation.y, "count": b.count, "value": b.value,
+		}),
 	}
 	var file = FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if file:
@@ -977,6 +1273,8 @@ func reset_progress():
 	cigarette_collected = 0
 	current_level = 0
 	value_per_cigarette = 1
+	bucket_stock = 0
+	clear_buckets()
 	# Reviewer-Hinweis: item.bought muss VOR dem Neuauslegen unten (spawn_initial_cigarettes())
 	# zurückgesetzt sein. auto_collect_enabled (Ladungsballon-Upgrade) braucht dadurch KEINEN
 	# eigenen Reset hier - jeder frisch gespawnte Müll liest has_upgrade("balloon") in
@@ -1007,6 +1305,9 @@ func reset_progress():
 
 func update_ui():
 	ui_label.text = "🚬 Zigaretten: %d" % cigarette_collected
+	# Nur sichtbar, solange etwas im Vorrat liegt - sonst steht dauerhaft eine Null im HUD.
+	ui_bucket_label.visible = bucket_stock > 0
+	ui_bucket_label.text = "🗑️ Mülleimer im Vorrat: %d (G zum Aufstellen)" % bucket_stock
 	var title = LEVEL_TITLES[current_level]
 	if current_level + 1 < LEVEL_MILESTONES.size():
 		var prev_milestone = LEVEL_MILESTONES[current_level]
@@ -1073,6 +1374,26 @@ func setup_ui():
 	ui_stamina_bar.visible = false
 	ui_stamina_bar.modulate = STAMINA_BAR_COLOR_NORMAL
 	ui_canvas.add_child(ui_stamina_bar)
+
+	# Unter dem (meist unsichtbaren) Ausdauerbalken bei y 145 bis 163.
+	ui_bucket_label = Label.new()
+	ui_bucket_label.add_theme_font_size_override("font_size", 18)
+	ui_bucket_label.position = Vector2(30, 172)
+	ui_bucket_label.visible = false
+	ui_canvas.add_child(ui_bucket_label)
+
+	# Einzeiler über der Aufforderungszeile, siehe show_notice().
+	ui_notice_label = Label.new()
+	ui_notice_label.add_theme_font_size_override("font_size", 22)
+	ui_notice_label.add_theme_color_override("font_color", Color(1.0, 0.7, 0.55))
+	ui_notice_label.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	ui_notice_label.offset_left = -400
+	ui_notice_label.offset_right = 400
+	ui_notice_label.offset_top = -180
+	ui_notice_label.offset_bottom = -140
+	ui_notice_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ui_notice_label.visible = false
+	ui_canvas.add_child(ui_notice_label)
 
 	ui_shop_prompt = Label.new()
 	ui_shop_prompt.add_theme_font_size_override("font_size", 22)
@@ -1210,7 +1531,10 @@ func update_debug_overlay():
 		return
 	var pos = player.global_position
 	var view_mode = "Third-Person" if player.third_person else "First-Person"
-	debug_overlay.text = "FPS: %d (%.1f ms)\nPosition: %.1f / %.1f / %.1f\nAnsicht: %s\nAktive Müllstücke: %d / %d\nLevel: %d | Wert-Multiplikator: %d\nPassanten: %d | Tiere: %d\nGerufenes Tier: %s\nAusdauer: %.1f / %.1f s%s\nDucken: %s" % [
+	var bucket_fills = []
+	for bucket in placed_buckets:
+		bucket_fills.append(str(bucket.count))
+	debug_overlay.text = "FPS: %d (%.1f ms)\nPosition: %.1f / %.1f / %.1f\nAnsicht: %s\nAktive Müllstücke: %d / %d\nLevel: %d | Wert-Multiplikator: %d\nPassanten: %d | Tiere: %d\nGerufenes Tier: %s\nAusdauer: %.1f / %.1f s%s\nDucken: %s\nMülleimer: %d (Vorrat %d) [%s]/%d" % [
 		Engine.get_frames_per_second(),
 		1000.0 / max(Engine.get_frames_per_second(), 1),
 		pos.x, pos.y, pos.z,
@@ -1221,6 +1545,7 @@ func update_debug_overlay():
 		followed_pet.name if followed_pet != null else "-",
 		player.stamina, player.STAMINA_MAX, " (Zwangs-Gehen)" if player.stamina_locked else "",
 		"ja" if player.is_crouching else "nein",
+		placed_buckets.size(), bucket_stock, ",".join(bucket_fills), BUCKET_CAPACITY,
 	]
 
 func build_shop_panel():
@@ -1228,8 +1553,8 @@ func build_shop_panel():
 	shop_panel.set_anchors_preset(Control.PRESET_CENTER)
 	shop_panel.offset_left = -360
 	shop_panel.offset_right = 360
-	shop_panel.offset_top = -230
-	shop_panel.offset_bottom = 230
+	shop_panel.offset_top = -250
+	shop_panel.offset_bottom = 250
 	shop_panel.visible = false
 	ui_canvas.add_child(shop_panel)
 
@@ -1250,9 +1575,17 @@ func build_shop_panel():
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(title)
 
-	shop_item_list = VBoxContainer.new()
+	# Zwei Reiter wie im Einstellungsmenü (add_settings_tab()): "Fähigkeiten" sind die einmaligen
+	# Upgrades aus shop_items, "Gegenstände" das, was man mehrfach kauft (shop_goods). Feste
+	# Mindesthöhe, damit das Panel beim Reiterwechsel nicht springt.
+	var shop_tabs = TabContainer.new()
+	shop_tabs.custom_minimum_size = Vector2(0, 290)
+	column.add_child(shop_tabs)
+
+	shop_item_list = add_settings_tab(shop_tabs, "Fähigkeiten")
 	shop_item_list.add_theme_constant_override("separation", 10)
-	column.add_child(shop_item_list)
+	shop_goods_list = add_settings_tab(shop_tabs, "Gegenstände")
+	shop_goods_list.add_theme_constant_override("separation", 10)
 
 	var hint = Label.new()
 	hint.text = "F zum Schließen"
@@ -1276,7 +1609,8 @@ const CONTROL_BINDINGS = [
 	["Sprinten", "Shift halten"],
 	["Ducken", "Strg halten"],
 	["Ansicht wechseln", "V"],
-	["Aufheben, Shop", "F"],
+	["Aufheben, Leeren, Shop", "F"],
+	["Mülleimer aufstellen", "G"],
 	["Tier rufen / wegschicken", "B"],
 	["Menü / zurück", "ESC"],
 	["Debug-Infos", "F3"],
@@ -1795,6 +2129,9 @@ func spawn_walking_npc(route: Array, index: int):
 		"gesture_timer": 0.0,
 		"comment_label": null,
 		"face_target": Vector3.ZERO,
+		# Nur im Zustand "to_bucket" belegt - der Eimer-Eintrag aus placed_buckets.
+		"bucket": null,
+		"bucket_timer": 0.0,
 	})
 
 func play_npc_animation(npc_data, anim_name: String):
@@ -1829,6 +2166,44 @@ func update_walking_npcs(delta: float):
 			var idle_push = get_npc_separation_push(npc_data, Vector3.ZERO)
 			if idle_push.length() > 0.01:
 				node.position += idle_push.normalized() * NPC_IDLE_SIDESTEP_SPEED * delta
+			continue
+
+		# Unterwegs zu einem Eimer: läuft sichtbar hin, wirft dort (Zustand "dropping" mit
+		# Blick zum Eimer, das ist dieselbe Geste wie auf der Straße) und geht danach über den
+		# normalen "walking"-Zweig weiter - der steuert das nächste Routenziel ohnehin von der
+		# aktuellen Position aus an, eine eigene Rückkehr-Logik ist nicht nötig.
+		if npc_data.state == "to_bucket":
+			var bucket = npc_data.bucket
+			npc_data.bucket_timer -= delta
+			if bucket == null or not is_instance_valid(bucket.node) or bucket.count >= BUCKET_CAPACITY \
+					or npc_data.bucket_timer <= 0.0:
+				# Eimer weg (Neues Spiel), inzwischen voll (anderer Passant war schneller) oder
+				# nicht erreichbar: aufgeben und weiterlaufen, es wird dann nichts geworfen.
+				npc_data.state = "walking"
+				npc_data.bucket = null
+				continue
+			var to_bucket = bucket.pos - node.position
+			to_bucket.y = 0
+			if to_bucket.length() <= NPC_BUCKET_THROW_DISTANCE:
+				bucket.count += 1
+				bucket.value += pick_litter_type().value
+				npc_data.state = "dropping"
+				npc_data.gesture_timer = NPC_DROP_GESTURE_TIME
+				npc_data.face_target = to_bucket.normalized()
+				npc_data.bucket = null
+				play_npc_animation(npc_data, NPC_DROP_ANIMATION)
+				continue
+			var bucket_dir = to_bucket.normalized()
+			# allowed_pos = der Eimer selbst: sein eigener Sperrkreis darf den Passanten nicht
+			# wegdrücken, alle anderen Hindernisse gelten weiter (siehe get_building_avoidance_push()).
+			var bucket_push = get_building_avoidance_push(node.position, bucket.pos) \
+					+ get_npc_separation_push(npc_data, bucket_dir)
+			var bucket_combined = bucket_dir + bucket_push
+			if bucket_combined.length() > 0.01:
+				bucket_dir = bucket_combined.normalized()
+			node.position += bucket_dir * npc_data.speed * delta
+			face_direction(node, bucket_dir, delta)
+			node.position.y = get_hill_height_at(node.position)
 			continue
 
 		# Während der Wegwerfgeste steht der Passant still - sonst wäre die Bewegung im
@@ -1945,7 +2320,14 @@ func update_walking_npcs(delta: float):
 			# Die Obergrenze ist ein Sicherheitsventil und darf nicht der Normalfall werden:
 			# solange sie erreicht ist, wirft niemand mehr - genau daran war die ganze
 			# Wegwerf-Inszenierung vorher unsichtbar.
-			if active_cigarettes < MAX_CIGARETTES:
+			# Eimer in der Nähe haben Vorrang vor der Obergrenze: ein Wurf in den Eimer
+			# legt nichts auf den Boden und zählt nicht gegen MAX_CIGARETTES.
+			var target_bucket = pick_bucket_for_drop(node.position)
+			if target_bucket != null:
+				npc_data.state = "to_bucket"
+				npc_data.bucket = target_bucket
+				npc_data.bucket_timer = NPC_BUCKET_WALK_TIMEOUT
+			elif active_cigarettes < MAX_CIGARETTES:
 				start_npc_drop(npc_data)
 
 		# Geländehöhe folgen, wie bei den Tieren (siehe update_pets()/get_hill_height_at()).
