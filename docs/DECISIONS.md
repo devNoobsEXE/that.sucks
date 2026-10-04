@@ -1187,3 +1187,64 @@ eigenem Risiko und war nie das Ziel der Machbarkeitsstudie.
   zurück auf 2.0, damit nichts anderes ruppiger wird).
 - Billigste Lösung: Route 0 endet am Rondell statt am Süd-Punkt. Eimer im Platz bleiben
   aufstellbar, Passanten ignorieren sie nur (`pick_bucket_for_drop()`).
+
+## 2026-10-04 (Abend) — Dorf aus dem Fantasy Town Kit
+Anlass: Playtest-Befunde zu den Gerüst-Hütten (zusammengeschustert, keine Tür, offene Fenster,
+zweistöckig, zu weit auseinander, nicht am Weg) und die Freigabe des Nutzers, alles durch Häuser
+aus dem Kit zu ersetzen. `feature/huetten-waende` (Mini-Market-Box-Wände) ist verworfen.
+- **Maße (GLB-Vertexdaten, Transformkette mitgerechnet):** Jedes Wandteil belegt eine Zelle
+  (x/z -0,5...0,5, Höhe 0...1,0), Wand 0,1 dick am +x-Rand = Außenseite. Türloch 0,4 breit und
+  0,75 hoch, Türblatt = eigener Node `door` mit Drehpunkt an der Türkante. `wall-corner` ist ein
+  L (+x- und +z-Wand mit drei Eckpfosten). `roof.glb` ist ein einseitiges Schrägstück (Oberkante
+  0,626 am +x-Rand, 1 Zelle), `roof-gable` hat einen First pro Zelle und taugt nur für Häuser
+  mit EINER Zelle Tiefe. `planks` 1 x 1 x 0,06.
+- **Maßstab 2,6** (= `SHOP_SCALE`): Zelle und Geschoss 2,6 m, Tür 1,95 x 1,04 m. Die Kapsel ist
+  1,4 x 0,64 m, die Figur 1,4 m hoch. 2,4 wäre auch gegangen (Tür 1,8 m); 2,6 hält Haus und
+  Shop gleich hoch und liegt im gewünschten Bereich 2,5-3 m.
+- **Alle Häuser 2 Zellen tief, 2-4 Zellen breit** (`HOUSE_DEPTH_CELLS`). Grund: Das Dach besteht
+  aus zwei `roof`-Schrägstücken Rücken an Rücken (Firststück gibt es nicht); bei Tiefe 3 hätte
+  das Dach zwei Firste oder ein Loch. Das heißt: **keine 2 x 2-Zellen-Häuser mit Tür im
+  Mittelstück** - die Einsiedlerhütte ist 2 x 2 und hat die Tür in einer Eckzelle (Türteil
+  plus eine einfache Wand rechtwinklig dazu; die Wandenden überlappen am Eckpfosten, beides
+  gleiche Farbe, kein sichtbares Flackern). Dorf: 3 breit (6 Häuser) und 4 breit (1 Haus).
+- **Tür:** Das Türblatt ist um 90 Grad nach außen aufgeschwenkt und hat **keine Kollision**. Grund:
+  Ein geschlossenes Blatt würde den Eingang versperren, ein offenes Blatt mit Kollision ragt
+  einen Meter nach draußen und ist an der Türkante eine Stolperkante für die Kapsel. Die Wand
+  mit dem Türloch hat Trimesh-Kollision; per Skript geprüft: Kapsel (r 0,32, h 1,4) geht in
+  0,4-m-Schritten glatt durch, an der Fensterzelle ist sie blockiert.
+- **Boden:** `planks` ohne Kollision, Oberkante 3 cm über dem Gelände (wie die Wegkacheln). Eine
+  echte 15-cm-Stufe an der Schwelle wäre eine Kante, an der die Kapsel hängen bleibt.
+- **Dach ohne Kollision**, wie vorher; Höhe fest = Wandhöhe.
+- **Sperrflächen:** `occupied_positions` kennt nur Kreise, ein Haus ist ein Rechteck. Je Zelle
+  ein Kreis: Laufhindernis = halbe Zellendiagonale + 0,35 m (2,19 m), Platzierungssperre =
+  halbe Diagonale + 2 m. Dadurch halten Passanten, Tiere, Müll und Eimer etwa 0,9 m Abstand
+  von der Wand. `building_block_radius()` gilt nur noch für den Shop. Die Plattform-Konstanten
+  sind entfernt; `BUILDING_STRUCTURE_MODEL`/`BUILDING_ROOF_MODEL` bleiben (Shop).
+- **Layout:** Hausfront `HOUSE_SETBACK` = 4 m von der Straßenmitte (Wegkachel 3 m breit, 2,5 m
+  Rasen davor). Das Haus wird so verschoben, dass seine TÜRZELLE auf dem Fußpunkt liegt. Die
+  Straßen im Dorf und am Hof sind jetzt **gerade** (`add_organic_path(..., wobble_scale 0.0)`) -
+  eine gewackelte Straße würde 4 m neben einem Haus zufällig durch dieses laufen. Anschluss-
+  wege wackeln weiter. Hofstraße von 12 auf 16 m verlängert ((-24,34) -> (-24,38)), weil der
+  Ring-Weg sonst die Südostecke des Osthauses streifte. Per Skript über 12 Würfe geprüft:
+  alle Häuser mindestens 3,0 m Rand-zu-Rand von jedem Weg (außer dem eigenen Stichweg), nie
+  auf einem Hügel, 2,1 m Lücke zwischen Nachbarhäusern.
+- **Stichwege:** je Haus ein Segment von der Straße bis 0,6 m vor die Schwelle, Kacheln 2,0 m
+  statt 3,0 m (`add_path_segment(..., tile_scale)`). Keine `walking_routes` - Passanten laufen
+  nicht in Sackgassen. Sie stehen in `path_segments`, also sperren sie Bäume (5 m) und können
+  Müll aufnehmen.
+- **Stein und Holz:** Haupt-Material (Ecken, Front, Seiten) und Zweit-Material (Rückwand) je
+  Haus, abwechselnd. Bewusst keine Wandmischung innerhalb einer Fassade.
+- **Einsiedlerhütte:** gleicher Baukasten, 2 x 2, ohne Weg; Tür Richtung Kartenmitte (-45 Grad).
+  Bleibt wie bisher ohne Weganschluss, auch wenn der Nutzer „Stichweg bis zur Tür" für das
+  Dorf wollte - zur Einsiedlerhütte gehört der fehlende Weg. Frage an den Nutzer im Bericht.
+- **Müll/Büschel in Wänden:** neuer Helfer `is_inside_obstacle()` (gleiche Liste und gleicher
+  Radius wie die Ausweichkraft). Er gilt für Zufallsmüll und für die Wegrand-Büschel, die sonst
+  durch Wände ragten (Stichwege enden an Wänden). Dazu 6 Versuche je Haus für Büschel an den
+  Seiten und hinten („verwunschener").
+- **Begleittiere** (Bello, Minka) starten im Vorgarten des ersten Hofhauses statt in der
+  Hausmitte (dort steht jetzt ein Gebäude).
+- **Gespeicherte Mülleimer:** `restore_saved_buckets()` stellt sie wie bisher ungeprüft zurück.
+  Nach dem Umbau kann ein alter Eimer an einer Stelle stehen, die jetzt ein Haus ist. Nicht
+  gelöst, weil er (wie bei Bäumen) ungeprüft bleibt und der Fall nur für Spielstände mit Eimern
+  im Dorfgebiet auftritt; Entscheidung beim Nutzer (Eimer ins Inventar zurück oder zur
+  nächsten freien Stelle schieben).

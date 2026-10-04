@@ -570,15 +570,20 @@ Größere, aber klar umrissene Bausteine. Nichts davon ist dringend, alles ist e
       (0,73 m hoch), Laufradius 0,62. Ausgelegt wurden zwei Dinge, die der Auftrag offen ließ:
       n zählt nur **nicht volle** Eimer im Umkreis, und gespeicherte Eimer werden ungeprüft
       zurückgestellt (Bäume und Hügel sind pro Start neu gewürfelt) — siehe DECISIONS.md.
-- [ ] **Hütten mit echten Wänden statt offener „Outposts"** — `BUILDING_STRUCTURE` /
-      `PLATFORM` / `ROOF` sind offene Gerüstmodelle.
-      **Asset-Frage beantwortet (2026-09-19):** Es braucht **keine neuen Assets**. Im
-      Mini-Market-Pack liegen `wall.glb`, `wall-corner.glb`, `wall-door-rotate.glb` und
-      `wall-window.glb`, dazu `floor.glb` und `column.glb`. Vorbehalt: das sind Laden-Wände,
-      die Hütten kommen aus dem Forest-Pack — ob die Stile zusammenpassen, entscheidet erst
-      der Blick im Spiel. Maße aus den GLB-Daten messen, nicht schätzen (auch die
-      Pfostenpositionen von `BUILDING_STRUCTURE_MODEL`, damit die Wände zwischen die Stützen
-      passen). Fallback: Wände aus Box-Meshes selbst zusammensetzen wie beim Zaun-Fix.
+- [~] **Hütten mit echten Wänden statt offener „Outposts"** — umgesetzt auf
+      `feature/dorf-fantasy-town` (2026-10-04, ungespielt): alle Hütten **und** die
+      Einsiedlerhütte sind jetzt Häuser aus dem **Fantasy Town Kit** (Stein und Holz gemischt,
+      echte Tür mit aufgeschwenktem Blatt, Fenster mit Glas, ein Stockwerk, Giebeldach), das
+      Dorf ist enger und hat Stichwege bis zur Tür. Der Shop bleibt vorerst das Gerüstmodell —
+      eigene Aufgabe. **`feature/huetten-waende` (Mini-Market-Box-Wände) ist verworfen** und
+      nicht Grundlage. Auslegungen und Maße: DECISIONS.md, „Dorf aus dem Fantasy Town Kit".
+      Die vier Befunde aus dem Playtest (Wände, Tür/Fenster, Stockwerke, Abstand/Weg) oben
+      stehen hier im Spiel zur Abnahme; wenn bestätigt, dort auf `[x]`.
+- [ ] **Shop im Stil der Dorfhäuser** — der Shop ist noch das Gerüstmodell
+      (`BUILDING_STRUCTURE_MODEL`, `BUILDING_ROOF_MODEL`) und fällt neben den Kit-Häusern auf.
+      Vom Nutzer als eigene spätere Aufgabe benannt (2026-10-04). Wartet auf die Abnahme der
+      Dorfhäuser; `building_block_radius()` und `STRUCTURE_HALF_DIAGONAL` hängen nur noch am
+      Shop und fallen mit ihm weg.
 - [ ] **Organischere, verschlungenere Wege** — Wege bestehen aktuell aus quadratischen
       Einzelkacheln (`PATCH_DIRT_MODEL`) und wirken dadurch wie ein Blocksystem. Für
       wirklich fließende Kurven braucht es vermutlich eine andere Technik: ein
@@ -1004,6 +1009,17 @@ Nicht anfangen, bevor der Nutzer entschieden hat. Ergebnis gehört nach
 Gebaut, aber im laufenden Spiel noch nicht angesehen. Der `playtest`-Agent arbeitet diese
 Liste ab. **Am 2026-09-20 deutlich geschrumpft:** Der Nutzer hatte den Großteil längst
 gespielt, es war nur nie hier eingetragen.
+
+- [ ] **Dorf aus dem Fantasy Town Kit (2026-10-04, `feature/dorf-fantasy-town`)** — nur per
+      Screenshot aus einer Testkamera angesehen, nie gespielt. Im Spiel zu beurteilen: Passt
+      die Größe (Geschoss 2,6 m, Tür 1,95 x 1,04 m) neben der Figur? Kommt man durch jede Tür
+      hinein und wieder hinaus (Kollisionsprobe per Skript war sauber), und stört das
+      aufgeschwenkte Türblatt? Wirken die Häuser mit 7,8 m Länge zu scheunenhaft? Ist das Dorf
+      „enger und verwunschener" genug oder zu leer (Bäume dürfen dank `PATH_CLEARANCE` nicht
+      näher als 5 m an Straßen und Stichwege)? Stehen Katze und Hund sinnvoll im Vorgarten des
+      ersten Hofhauses? Liegt kein Müll in Wänden? Zwei Häuser Nordseite ~2 m Lücke: zu eng?
+      Gespeicherte Mülleimer aus einem alten Spielstand können jetzt in einem Haus stehen
+      (siehe DECISIONS.md) — ein Eimer-Stand-in-Wand-Fall bitte melden.
 
 - [ ] **Müll-Modelle und Shop-Deko (2026-10-04, gemergt)** — Aussehen, Fass-Kollision und leerer Tresen am selben Abend bestätigt; offen bleiben nur die Feinheiten — nur
       über Namen und gemessene Maße gewählt, nie angesehen. Im Spiel zu beurteilen: Liest
