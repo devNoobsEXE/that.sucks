@@ -363,11 +363,11 @@ Entscheidung vom 2026-09-23 der nächste große Brocken ist.
       teils noch „CC0" an; das ist veraltet. **Beim tatsächlichen Download gilt die
       mitgelieferte Lizenzdatei, nicht der Ruf von früher.**
 
-### 5. Sounds — Platzhalter ersetzen und Ambiente dazu
+### 5. Sounds — Platzhalter ersetzen und Ambiente dazu — erledigt am 2026-10-04
 
-- [~] **Stand 2026-10-04: eingebaut auf `feature/sounds`, Nutzer hört im Spiel.** Aufheben (Pluck),
-      Level-up (Steel-Jingle), Kauf (Münzen), Pfiffe, Eimer (3D), Schritte, Welt-/Shop-Musik mit
-      Überblendung, Ambiente, Regler im Reiter „Ton". Alles Akustische ungeprüft, siehe *Ungeprüft*.
+- [x] **Erledigt und gemergt am 2026-10-04, im Spiel abgenommen:** „Die Töne passen für mich jetzt erstmal so. Das kann man so lassen." Aufheben (weicher Aufprall, nach dem ersten Hören getauscht),
+      Level-up (aufsteigender Steel-Jingle, ebenfalls getauscht), Kauf (Münzen), echte Pfiffe, Eimer (3D), Schritte, Welt-/Shop-Musik mit
+      Überblendung, Ambiente, Regler im Reiter „Ton". Einzelheiten, die niemand gezielt geprüft hat, unter *Ungeprüft*.
       **Zusammengelegt am 2026-09-20** auf Wunsch des Nutzers: „Wir müssen auf jeden Fall
       den Sound angehen — dass die Hintergrundmusik in dem Punkt mit aufgegriffen ist, den
       [separaten Eintrag] kannst du erstmal rauslöschen."
@@ -877,7 +877,7 @@ Gebaut, aber im laufenden Spiel noch nicht angesehen. Der `playtest`-Agent arbei
 Liste ab. **Am 2026-09-20 deutlich geschrumpft:** Der Nutzer hatte den Großteil längst
 gespielt, es war nur nie hier eingetragen.
 
-- [ ] **Sounds (2026-10-04)** — nichts davon gehört. Zu beurteilen: Lautstärkeverhältnisse (Musik
+- [ ] **Sounds (2026-10-04)** — **als Ganzes abgenommen** („passen so"), gezielt angesehen wurde aber nichts davon. Offen, falls es auffällt: Lautstärkeverhältnisse (Musik
       -16 dB, Ambiente -14 dB, Effekte 0 dB, Schritte -14 dB); Loop-Nähte der drei langen Dateien
       (Knacken beim Neubeginn?); Überblendung Welt/Shop (Eintritt 7 m, Austritt 9 m, 1,5 s);
       Schritttakt (1,8 m pro Schritt, geduckt -6 dB); Reichweite des Eimer-Sounds (18 m);
@@ -955,17 +955,14 @@ dringend, nichts davon blockiert etwas.
 
 ---
 
-## Stand der Branches (2026-10-04)
+## Stand der Branches (2026-10-04, Abend)
 
-**Alles liegt in `main`, es gibt keine offenen Branches** — weder lokal noch auf GitHub.
-Am 2026-09-23 hat der Nutzer alle wartenden Branches freigegeben, nachdem er jedes Stück im
-Spiel abgenommen hatte (Merge-Commit `b870681`). Gemergt wurde ausnahmsweise über den
-Spielbranch `test/hindernisse`, weil dort alle Konflikte schon aufgelöst waren; der
-`reviewer` hat nichts davon gesehen, auf ausdrücklichen Wunsch des Nutzers. Danach kamen
-noch die gemessenen Laufradien und die Durchsicht der Liste dazu.
-
-**Ein neuer `umsetzer` zweigt also von einem Stand ab, der alles kennt** — das Problem mit
-doppelt geführten Aufgaben beim Mergen, das hier am 2026-09-23 stand, ist damit erledigt.
+**Alles liegt in `main`, es gibt keine offenen Branches.** Am 2026-10-04 gemergt, vom Nutzer
+freigegeben („da können wir jetzt alle mergen"), nachdem er beides gespielt hatte:
+`feature/muelleimer` (Mülleimer kaufen, aufstellen, leeren) und `feature/sounds` (Sounds,
+Musik, Ambiente, Lautstärkeregler; baut auf den Mülleimern auf). Vorher am selben Tag schon
+`docs/liste-aufraeumen`. Der `reviewer` hat keinen davon gesehen — wann er läuft, entscheidet
+der Nutzer.
 
 ## Erledigt
 
