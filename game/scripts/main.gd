@@ -4646,6 +4646,8 @@ func build_house_extras(root: Node3D, house: Dictionary):
 
 const SHOP_ROOF_BASE = 0.55
 const SHOP_BANNER_MODEL = preload(KIT_DIR + "banner-red.glb")
+const SHOP_SIGN_PLANKS = preload(KIT_DIR + "planks.glb")
+const SHOP_SIGN_POST = preload(KIT_DIR + "pillar-wood.glb")
 
 func setup_shop():
 	# Position kommt bereits aus setup_map_layout() - der Weg dorthin ist schon gebaut
@@ -4684,23 +4686,43 @@ func setup_shop():
 ## Dach weg ist (2026-09-20), ist dieses Brett die einzige Beschriftung am Laden.
 func build_shop_sign():
 	# Das alte Brett schwebte 0,5 m vor den Pfosten (z = 1,8, Pfostenfront bei 1,3) und trug ein
-	# Emoji, das je nach Systemschrift nicht rendert. Jetzt: Rahmenbrett mit hellerer Füllung,
-	# an zwei Stangen von der Traufe gehängt, dazu zwei Kit-Banner - Schrift ohne Emoji.
-	# z = 1,42: vor der Pfostenfront (1,3), unter dem Dachüberstand (Traufe bis 1,52).
+	# Emoji, das je nach Systemschrift nicht rendert. Danach Rahmen und Brett aus Quadern
+	# (Nutzer 2026-10-06: "mit Grundkörpern gemacht ... wir sollten davon wegkommen"). Jetzt
+	# Teile des Fantasy Town Kits: Bretter (planks.glb) als Schildfläche, Holzpfosten
+	# (pillar-wood.glb) als Rahmen und Aufhängung, dazu zwei Kit-Banner. Nur die Schrift ist
+	# Label3D. z = 1,42: vor der Pfostenfront (1,3), unter dem Dachüberstand (Traufe bis 1,52).
 	var z = shop_position.z + 1.42
 	var center = Vector3(shop_position.x, shop_position.y + 2.2, z)
-	var frame_mat = StandardMaterial3D.new()
-	frame_mat.albedo_color = Color(0.28, 0.17, 0.09)
-	frame_mat.roughness = 0.9
-	var face_mat = StandardMaterial3D.new()
-	face_mat.albedo_color = Color(0.82, 0.66, 0.42)
-	face_mat.roughness = 0.85
 
-	add_sign_box(center, Vector3(1.8, 0.62, 0.1), frame_mat)
-	add_sign_box(center + Vector3(0, 0, 0.04), Vector3(1.62, 0.44, 0.06), face_mat)
+	# Schildfläche: planks.glb ist 1 x 0,06 x 1 (GEMESSEN), die Bretter laufen längs z. Das Brett
+	# wird hochkant gestellt (Drehung um x: Modell-y -> z, die Dicke zeigt nach vorn) und vorher
+	# um 90 Grad um die eigene Achse gedreht, damit die Bretter waagerecht laufen. Breite 1,62,
+	# Höhe 0,44; die Dicke von 0,06 liegt auf z 0...0,06, daher 0,03 zurückgeschoben.
+	var board = Node3D.new()
+	board.position = center + Vector3(0, 0, -0.03)
+	board.rotation.x = PI / 2.0
+	add_child(board)
+	var planks = SHOP_SIGN_PLANKS.instantiate()
+	planks.rotation.y = PI / 2.0
+	planks.scale = Vector3(0.44, 1.0, 1.62)
+	board.add_child(planks)
+
+	# Rahmen aus Pfosten (pillar-wood: 0,16 x 1,0 x 0,16, Ursprung unten in der Mitte, GEMESSEN),
+	# auf 0,45 verschlankt = 7 cm, also etwas dicker als das Brett. Außenmaß 1,8 x 0,62.
+	var thick = 0.45
+	var frame_w = 1.8
+	var frame_h = 0.62
+	for dy in [-1.0, 1.0]:
+		# waagerecht: Drehung um z um 90 Grad legt +y nach -x, daher vom rechten Ende aus
+		add_shop_sign_post(center + Vector3(frame_w / 2.0, dy * (frame_h / 2.0 - 0.036), 0),
+				Vector3(thick, frame_w, thick), PI / 2.0)
+	for dx in [-1.0, 1.0]:
+		add_shop_sign_post(center + Vector3(dx * (frame_w / 2.0 - 0.036), -frame_h / 2.0, 0),
+				Vector3(thick, frame_h, thick), 0.0)
 	# Aufhängung bis in die Dachtraufe; was ins Dach ragt, verschwindet dort.
-	for side in [-1.0, 1.0]:
-		add_sign_box(center + Vector3(0.7 * side, 0.55, 0), Vector3(0.05, 0.5, 0.05), frame_mat)
+	for dx in [-1.0, 1.0]:
+		add_shop_sign_post(center + Vector3(0.7 * dx, frame_h / 2.0 - 0.036, 0),
+				Vector3(thick * 0.8, 0.5, thick * 0.8), 0.0)
 
 	# Schrift auf Vorder- und Rückseite: der Laden wird auch von hinten umrundet.
 	for facing in [1.0, -1.0]:
@@ -4712,7 +4734,7 @@ func build_shop_sign():
 		label.outline_modulate = Color(1.0, 0.93, 0.75)
 		label.outline_size = 10
 		label.billboard = BaseMaterial3D.BILLBOARD_DISABLED
-		label.position = center + Vector3(0, 0, 0.075 * facing)
+		label.position = center + Vector3(0, 0, 0.05 * facing)
 		label.rotation.y = 0.0 if facing > 0.0 else PI
 		add_child(label)
 
@@ -4727,14 +4749,14 @@ func build_shop_sign():
 				z + 0.4 * banner_scale)
 		add_child(banner)
 
-func add_sign_box(pos: Vector3, size: Vector3, material: Material):
-	var box = MeshInstance3D.new()
-	var mesh = BoxMesh.new()
-	mesh.size = size
-	box.mesh = mesh
-	box.position = pos
-	box.set_surface_override_material(0, material)
-	add_child(box)
+## Ein Holzpfosten des Kits als Schildrahmen/Aufhängung. Der Ursprung liegt unten in der Mitte,
+## die Länge geht in +y; roll dreht um z (PI/2 legt ihn waagerecht).
+func add_shop_sign_post(pos: Vector3, post_scale: Vector3, roll: float):
+	var post = SHOP_SIGN_POST.instantiate()
+	post.position = pos
+	post.scale = post_scale
+	post.rotation.z = roll
+	add_child(post)
 
 ## Ein paar Waren-Requisiten seitlich vom Marktstand - reine Deko, kein Gameplay.
 ## Jedes Objekt hat sein eigenes Größenverhältnis, da die Roh-Modelle stark variieren
