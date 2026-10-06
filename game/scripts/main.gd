@@ -167,8 +167,12 @@ const FOREST_ZONE_CENTER = Vector3(32, 0, 30)
 const FOREST_ZONE_RADIUS = 16.0
 const MEADOW_ZONE_CENTER = Vector3(24, 0, -30)
 const MEADOW_ZONE_RADIUS = 13.0
-const PIG_PEN_CENTER = Vector3(-22, 0, -28)
-const PIG_PEN_RADIUS = 5.5
+# Schweinegehege: lehnt mit seiner Westseite an der rechten Wand eines Dorfhauses (Nutzer
+# 2026-10-06: "kannst du gerne an ein Haus ransetzen, das wirkt schöner zusammen"). Mittelpunkt
+# und Zone entstehen in setup_map_layout() aus diesem Haus, siehe pig_pen.
+const PIG_PEN_HOST_HOUSE = 5
+const PIG_PEN_CELLS_X = 3
+const PIG_PEN_CELLS_Z = 2
 const POND_CENTER = Vector3(20, 0, -4)
 const POND_RADIUS = 9.0
 # Der Weg berührt den See hier, etwas außerhalb des Ufers, statt mittendurch zu führen
@@ -313,6 +317,16 @@ const HOUSE_BANNERS = {
 # Eckpfosten (+x/+z-Ecke, 0,37...0,53): gebraucht, wo eine Ecke nicht aus dem fertigen
 # wall-corner besteht, weil eine der beiden Wände ein Fenster oder Detail tragen soll.
 const HOUSE_CORNER_POST = preload(KIT_DIR + "wall-corner-detail.glb")
+# Zaun des Kits fürs Schweinegehege. GEMESSEN (Vertexdaten, Transformkette): jedes Teil belegt wie
+# die Wände eine Zelle (z -0,5...0,5), der Zaun sitzt am +x-Rand (x 0,425...0,5) und ist 0,38
+# hoch, mit Pfosten an beiden Enden. fence-curved ist ein Viertelbogen mit Armen zum +x- und
+# -z-Rand, fence-gate hat 0,4 breite Lücke samt Torblatt (Node "gate", Drehpunkt an der Kante),
+# fence-broken liegt bei x 0,245...0,5. Bei Maßstab HOUSE_CELL (2,6): Zaun 0,99 m hoch, Stück 2,6 m
+# lang - passend zum Zellraster der Häuser.
+const PEN_FENCE = preload(KIT_DIR + "fence.glb")
+const PEN_FENCE_GATE = preload(KIT_DIR + "fence-gate.glb")
+const PEN_FENCE_CURVED = preload(KIT_DIR + "fence-curved.glb")
+const PEN_FENCE_BROKEN = preload(KIT_DIR + "fence-broken.glb")
 const HOUSE_FLOOR = preload(KIT_DIR + "planks.glb")
 const HOUSE_FLOOR_THICKNESS = 0.06
 # Halbe Breite dessen, der um das Bauwerk herumläuft. Anhalt ist die Spielerkapsel (Radius
@@ -409,6 +423,9 @@ var current_level = 0
 
 var shop_position: Vector3
 var house_data = []
+# Schweinegehege: {pos, facing} = Hausrahmen des Nachbarhauses, center = Mittelpunkt der Fläche,
+# zone_radius = Wanderkreis der Schweine
+var pig_pen = {}
 # Gemeinsames Material für Unterboden und Geschossdecken der Häuser (lazy, siehe add_house_slab)
 var house_slab_material: StandardMaterial3D
 var house_core_material: StandardMaterial3D
@@ -2616,8 +2633,8 @@ func setup_pets():
 		spawn_pet(pos, 3, "Hase %d" % (i + 1), "skittish", MEADOW_ZONE_CENTER, MEADOW_ZONE_RADIUS * 0.8)
 
 	for i in range(3):
-		var pos = random_point_in_circle(PIG_PEN_CENTER, PIG_PEN_RADIUS * 0.65)
-		spawn_pet(pos, 5, "Schwein %d" % (i + 1), "confined", PIG_PEN_CENTER, PIG_PEN_RADIUS * 0.65)
+		var pos = random_point_in_circle(pig_pen.center, pig_pen.zone_radius)
+		spawn_pet(pos, 5, "Schwein %d" % (i + 1), "confined", pig_pen.center, pig_pen.zone_radius)
 
 	spawn_pet(random_point_in_circle(FOX_ZONE_CENTER, FOX_ZONE_RADIUS * 0.7), 2, "Reinicke", "hunter",
 			FOX_ZONE_CENTER, FOX_ZONE_RADIUS * 0.7)
@@ -2978,7 +2995,7 @@ func find_nearest_threat(from_pos: Vector3) -> Dictionary:
 ## teils SELBST ein eingetragener "occupied"-Punkt ist (Schweinegehege, Hof-Haus der
 ## Begleittiere) - eine fest eingebaute Gebäude-Ausweichkraft würde z.B. das Schwein aus seinem
 ## eigenen Gehege drücken, weil dessen gesamter Wanderkreis innerhalb des Ausweichradius um
-## PIG_PEN_CENTER liegt.
+## pig_pen.center liegt.
 func update_wandering_pet(pet_data, delta: float, extra_push: Vector3 = Vector3.ZERO):
 	var node = pet_data.node
 	pet_data.timer -= delta
@@ -3512,25 +3529,63 @@ func build_organic_disc_mesh(base_radius: float, wobble_strength: float) -> Arra
 		st.add_vertex(points[next_i])
 	return st.commit()
 
-## Kleine, sichtbar eingezäunte Koppel für die Schweine - rein dekorativer Zaun ohne eigene
-## Kollision, die Schweine bleiben ohnehin durch ihr Wanderverhalten (Zone) darin.
+## Lage des Schweinegeheges und seine Sperrflächen. Der Rahmen (Position, Drehung) ist der des
+## Nachbarhauses, damit das Gehege auf demselben Zellraster sitzt: Zelle (i, j) liegt dort bei
+## x = (Hausbreite/2 + i + 0,5) * Zelle, z = (j + 0,5 - Tiefe/2) * Zelle, also rechts neben der
+## Hauswand, deren Rückwand- und Fassadenlinie die Zaunreihen fortsetzen. Die Hauswand ist die
+## vierte Gehegeseite. Sperrflächen wie bei Häusern, eine Kreisschar je Zelle: Passanten, Müll
+## und Büsche halten Abstand zum Zaun UND zum Innenraum (die Schweine selbst laufen nicht über
+## diese Liste, sondern über ihre Zone - siehe update_wandering_pet()).
+## Zone: Kreis um die Gehegemitte. Das Gehege ist innen etwa 7,5 x 4,9 m; 2,0 m Radius lässt dem
+## Schwein (Körper ~0,5 m) auch an der schmalen Seite Luft zum Zaun.
+func layout_pig_pen():
+	var host: Dictionary = house_data[PIG_PEN_HOST_HOUSE]
+	var s = HOUSE_CELL
+	var local_center = Vector3((host.w / 2.0 + PIG_PEN_CELLS_X / 2.0) * s, 0, 0)
+	pig_pen = {
+		"pos": host.pos, "facing": host.facing, "w": host.w,
+		"center": host.pos + local_center.rotated(Vector3.UP, host.facing),
+		"zone_radius": 2.0,
+	}
+	var block = s * 0.7071 + WALKER_HALF_WIDTH
+	for i in range(PIG_PEN_CELLS_X):
+		for j in range(PIG_PEN_CELLS_Z):
+			var local = Vector3((host.w / 2.0 + i + 0.5) * s, 0, (j + 0.5 - PIG_PEN_CELLS_Z / 2.0) * s)
+			mark_occupied(host.pos + local.rotated(Vector3.UP, host.facing), s * 0.7071 + 2.0, block)
+
+## Baut das Gehege aus dem Zaun des Kits. Außenkanten: hinten (j = 0) zwei gerade Stücke, davon
+## eines kaputt, vorn (j = letzte) ein gerades Stück und in der Mitte das Tor; rechts (i = letzte)
+## und an den beiden Außenecken je ein Viertelbogen. Das Torblatt ist wie das Türblatt der Häuser
+## aufgeschwenkt und ohne Kollision, sonst bliebe das Gehege für den Spieler verschlossen.
+## Kollision: Pfosten und Latten (Trimesh wie bei den Hauswänden). Die Schweine bleiben nicht wegen
+## des Zauns drin, sondern wegen ihrer Zone - der Zaun ist für den Spieler und die Optik da.
 func setup_pig_pen():
-	var corners = 10
-	for i in range(corners):
-		var angle = (float(i) / corners) * TAU
-		var pos = PIG_PEN_CENTER + Vector3(cos(angle), 0, sin(angle)) * PIG_PEN_RADIUS
-		var post = MeshInstance3D.new()
-		var post_mesh = CylinderMesh.new()
-		post_mesh.height = 1.8
-		post_mesh.top_radius = 0.1
-		post_mesh.bottom_radius = 0.13
-		post.mesh = post_mesh
-		post.position = pos + Vector3(0, 0.9, 0)
-		var post_mat = StandardMaterial3D.new()
-		post_mat.albedo_color = Color(0.5, 0.38, 0.24)
-		post_mat.roughness = 0.85
-		post.set_surface_override_material(0, post_mat)
-		add_child(post)
+	var root = Node3D.new()
+	root.position = pig_pen.pos
+	root.rotation.y = pig_pen.facing
+	add_child(root)
+	var s = HOUSE_CELL
+	var last_i = PIG_PEN_CELLS_X - 1
+	var last_j = PIG_PEN_CELLS_Z - 1
+	for i in range(PIG_PEN_CELLS_X):
+		for j in range(PIG_PEN_CELLS_Z):
+			var center = Vector3((pig_pen.w / 2.0 + i + 0.5) * s, 0, (j + 0.5 - PIG_PEN_CELLS_Z / 2.0) * s)
+			var is_back = j == 0
+			var is_front = j == last_j
+			var is_right = i == last_i
+			if is_right and (is_back or is_front):
+				# Außenecke: der Bogen hat seine Arme am +x- und am -z-Rand; vorn gespiegelt
+				add_house_piece(root, PEN_FENCE_CURVED, center, 0.0 if is_back else deg_to_rad(-90), true)
+			elif is_right:
+				add_house_piece(root, PEN_FENCE, center, house_edge_yaw("right"), true)
+			elif is_back:
+				var model = PEN_FENCE_BROKEN if i == 1 else PEN_FENCE
+				add_house_piece(root, model, center, house_edge_yaw("back"), true)
+			elif is_front:
+				if i == 1:
+					add_house_piece(root, PEN_FENCE_GATE, center, house_edge_yaw("front"), true, true)
+				else:
+					add_house_piece(root, PEN_FENCE, center, house_edge_yaw("front"), true)
 
 ## Legt alle Gebäude-Positionen EINMAL fest, bevor irgendetwas gebaut wird. So können die Wege
 ## exakt zu den Gebäuden führen, statt unabhängig davon irgendwo in der Landschaft zu verlaufen.
@@ -3549,8 +3604,8 @@ func setup_map_layout():
 	# Kurze "Hofstraße": zwei Punkte, gerade Linie, Häuser stehen zu beiden Seiten.
 	hof_spine = [Vector3(-24, 0, 22), Vector3(-24, 0, 38)]
 
-	# "Dorfstraße": schlägt einen Bogen um das Schweine-Gehege (PIG_PEN_CENTER). Westlich und
-	# nördlich davon stehen Häuser, auf der Gehegeseite keine (der Zaun steht 2,5 m daneben).
+	# "Dorfstraße": schlägt einen Bogen, der früher um das Schweine-Gehege führte (es stand bei
+	# (-22, -28)). Das Gehege steht jetzt am Haus Dorf Nord 2, die Straße ist unverändert.
 	dorf_spine = [
 		Vector3(-32, 0, -16),
 		Vector3(-30, 0, -25),
@@ -3629,7 +3684,7 @@ func setup_map_layout():
 	for house in house_data:
 		mark_house_occupied(house)
 	mark_occupied(POND_CENTER, POND_RADIUS + 2.0, POND_RADIUS)
-	mark_occupied(PIG_PEN_CENTER, PIG_PEN_RADIUS + 2.0, PIG_PEN_RADIUS)
+	layout_pig_pen()
 
 	# Die Einsiedlerhütte steht für sich, ohne Weg (die Tür zeigt Richtung Kartenmitte).
 	hermit_house = make_house_data(HERMIT_HUT_POS, deg_to_rad(-45), 2, 0, "stone", "wood", {
@@ -4350,11 +4405,13 @@ func add_house_piece(parent: Node3D, model: PackedScene, local_pos: Vector3, yaw
 	parent.add_child(piece)
 	if with_collision:
 		for mesh_node in piece.find_children("*", "MeshInstance3D", true, false):
-			if mesh_node.name == "door":
+			if mesh_node.name == "door" or mesh_node.name == "gate":
 				continue
 			mesh_node.create_trimesh_collision()
 	if open_door:
 		var door = piece.find_child("door", true, false)
+		if door == null:
+			door = piece.find_child("gate", true, false)  # Gehegetor, gleiche Bauart wie das Türblatt
 		if door != null:
 			# Drehpunkt ist die Türkante, +90 schwenkt das Blatt nach außen (+x der Wand)
 			door.rotation.y = deg_to_rad(HOUSE_DOOR_OPEN_ANGLE)
