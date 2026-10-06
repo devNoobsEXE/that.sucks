@@ -411,6 +411,7 @@ var shop_position: Vector3
 var house_data = []
 # Gemeinsames Material für Unterboden und Geschossdecken der Häuser (lazy, siehe add_house_slab)
 var house_slab_material: StandardMaterial3D
+var house_core_material: StandardMaterial3D
 var hermit_house = {}
 var hof_spine = []
 var dorf_spine = []
@@ -3568,15 +3569,17 @@ func setup_map_layout():
 	# Zelle, Namen wie
 	# in HOUSE_WALLS plus "banner_red"/"banner_green"), side_left/side_right (Hinterzelle),
 	# roof ("gable"/"high"), dormer (Spalten mit Dachfenster), chimney (Spalte), lantern.
+	# Kleine Fenster ("small", Schießscharten): nur in Rück- und Seitenwänden, nie in der Fassade,
+	# und jede Rückwand trägt genau eines (Nutzer 2026-10-06: "bei manchen Häusern hast du sie, bei
+	# manchen nicht"). Zweistöcker nur im Dorf; Hof und Einsiedlerhütte sind einstöckig.
 	# Breiten 2-4: Eine 2 breite Haustür-Ecke liegt immer innerhalb der alten 3-breiten Fläche,
 	# das Dorf wird dadurch nie enger.
 	house_data = [
-		# Hof, Westseite (zweistöckig) und Ostseite
+		# Hof, Westseite und Ostseite (beide einstöckig - Zweistöcker stehen nur im Dorf, Nutzer 2026-10-06)
 		house_on_street(hof_spine[0], hof_spine[1], 0.5, 1, 4, 1, "stone", "wood", {
-			"floors": 2, "roof": "gable", "dormer": [1, 2], "chimney": 3,
+			"roof": "gable", "dormer": [1, 2], "chimney": 3,
 			"wall_front": ["shutters", "door", "window", "shutters"],
-			"wall_front2": ["small", "round", "round", "small"],
-			"wall_back": ["wall", "cross", "window", "wall"],
+			"wall_back": ["wall", "cross", "small", "wall"],
 			"lantern": {"cell": 1, "side": 1},
 		}),
 		house_on_street(hof_spine[0], hof_spine[1], 0.4, -1, 3, 1, "wood", "stone", {
@@ -3595,24 +3598,24 @@ func setup_map_layout():
 			"floors": 2, "roof": "gable", "dormer": [1], "chimney": 0,
 			"wall_front": ["window", "door", "window"],
 			"wall_front2": ["shutters", "shutters", "shutters"],
-			"wall_back": ["wall", "round", "wall"],
+			"wall_back": ["small", "round", "wall"],
 			"lantern": {"cell": 1, "side": -1},
 		}),
 		house_on_street(dorf_spine[2], dorf_spine[3], 0.22, -1, 3, 1, "wood", "stone", {
 			"roof": "gable", "dormer": [1], "chimney": 2,
-			"wall_front": ["small", "door", "small"],
-			"wall_back": ["wall", "cross", "wall"],
+			"wall_front": ["window", "door", "round"],
+			"wall_back": ["small", "cross", "wall"],
 			"lantern": {"cell": 1, "side": 1},
 		}),
 		house_on_street(dorf_spine[2], dorf_spine[3], 0.78, -1, 2, 0, "stone", "wood", {
 			"roof": "high", "chimney": 1,
-			"wall_front": ["door", "shutters"], "wall_back": ["horizontal", "horizontal"],
+			"wall_front": ["door", "shutters"], "wall_back": ["horizontal", "small"],
 		}),
 		house_on_street(dorf_spine[3], dorf_spine[4], 0.5, 1, 3, 1, "wood", "wood", {
 			"floors": 2, "roof": "gable", "dormer": [1],
 			"wall_front": ["shutters", "door", "shutters"],
 			"wall_front2": ["window", "round", "window"],
-			"wall_back": ["wall", "diagonal", "wall"],
+			"wall_back": ["small", "diagonal", "wall"],
 			"chimney": 2,
 		}),
 	]
@@ -4139,41 +4142,103 @@ func build_house(house: Dictionary):
 			if i == w - 1: edges.append("right")
 			for level in range(floors):
 				build_house_cell(root, house, i, j, center + Vector3(0, level * s, 0), edges, level)
-			build_house_floor(root, center)
-			if floors > 1:
-				add_house_slab(root, center + Vector3(0, s - 0.03, 0), 0.96 * s, 0.06)
+			build_house_floor(root, w, i, j, center)
 
+	build_house_interior(root, w, floors)
 	build_house_roof(root, house)
 	build_house_extras(root, house)
 
-## Boden einer Zelle. Ursache für "durch die Bodendielen sieht man das Gras" (Nutzer 2026-10-04,
-## spät): planks.glb ist KEINE Platte, sondern einzelne Bretter (GEMESSEN: Oberseiten auf
-## 0,06 / 0,03 / 0,0 über dem Modellursprung, dazwischen Fugen). Der Boden saß vorher so tief
-## (Ursprung bei -12,6 cm durch den Maßstab 2,6), dass nur das höchste Brett über das Gelände
-## ragte; die niedrigeren Brettflächen und alle Fugen lagen UNTER dem Gras.
-## Jetzt: Modell nur in der Fläche skaliert (Dicke bleibt 1:1, höchstes Brett wieder +3 cm wie die
-## Wegkacheln) und darunter eine geschlossene Platte, die die Fugen füllt. Ohne Kollision.
-func build_house_floor(root: Node3D, center: Vector3):
+## Innenleben, das man von draußen sieht: Unterboden, Zwischendecken, oberste Decke und ein
+## dunkler Kern. Ursache für "da kann man durchschauen" (Nutzer 2026-10-06): Das Haus ist innen
+## leer, Fenster und Türloch liegen sich in Front-, Rück- und Seitenwand gegenüber - ein Strahl
+## geht durch beide und man sieht den Himmel durch das Haus (per Strahltest nachgewiesen:
+## Strahlen durch die Wandstücke selbst gehen NICHT durch, nur durch gegenüberliegende Öffnungen).
+## Dazu war das Dach von unten einseitig, also unsichtbar. Abhilfe:
+## - oberste Decke bei JEDEM Haus (nicht nur zwischen Geschossen) deckt die Dachunterseite ab
+## - Kern: die hintere Zellenreihe (Erdgeschoss) und beide Reihen aller Obergeschosse sind
+##   dunkel ausgefüllt. Die vordere Reihe im Erdgeschoss bleibt ein Vorraum, damit die Tür
+##   weiter begehbar ist (Entscheidung vom 2026-10-04); dort liegen Öffnungen nur in der
+##   Fassade, es gibt also keine Gegenüberliegende. Der Kern im Erdgeschoss hat Kollision, im
+##   Obergeschoss nicht (dorthin kommt niemand).
+## Alle Platten sind EINE Box je Haus statt je Zelle: Zwischen Zellplatten lag eine 5-cm-Fuge,
+## durch die man in der Hausmitte bis aufs Gras sah. Sie enden mitten in der Wandstärke
+## (0,05 Zellen hinter der Innenfläche), damit ihre Kanten weder an der Außenfläche flackern
+## noch als Spalt zur Wand stehen.
+func build_house_interior(root: Node3D, w: int, floors: int):
 	var s = HOUSE_CELL
-	add_house_slab(root, center, 0.98 * s, 0.05)
-	var planks = add_house_piece(root, HOUSE_FLOOR,
-			center + Vector3(0, PATH_SURFACE_HEIGHT - HOUSE_FLOOR_THICKNESS, 0), 0.0, false)
-	planks.scale = Vector3(s, 1.0, s)
+	var half_w = w * s / 2.0 - 0.05 * s
+	var half_d = HOUSE_DEPTH_CELLS * s / 2.0 - 0.05 * s
+	var slab_size = Vector3(half_w * 2.0, 0.05, half_d * 2.0)
+	add_house_box(root, Vector3(0, 0, 0), slab_size, house_slab_material_get(), false)
+	for level in range(floors):
+		add_house_box(root, Vector3(0, (level + 1) * s - 0.03, 0),
+				Vector3(slab_size.x, 0.06, slab_size.z), house_slab_material_get(), false)
+	# Kern bis zur Wandinnenfläche (0,4 Zellen von der Mitte der Randzelle), von Decke zu Boden
+	var core_half_w = w * s / 2.0 - 0.1 * s
+	var core_half_d = HOUSE_DEPTH_CELLS * s / 2.0 - 0.1 * s
+	var core_mat = house_core_material_get()
+	# Erdgeschoss: nur die hintere Reihe (z von Rückwandinnenfläche bis Reihenmitte)
+	var back_depth = core_half_d  # hinten bis z = 0
+	add_house_box(root, Vector3(0, 0.03 + (s - 0.09) / 2.0, -back_depth / 2.0),
+			Vector3(core_half_w * 2.0, s - 0.09, back_depth), core_mat, true)
+	# Obergeschosse: beide Reihen
+	for level in range(1, floors):
+		add_house_box(root, Vector3(0, level * s + (s - 0.06) / 2.0, 0),
+				Vector3(core_half_w * 2.0, s - 0.06, core_half_d * 2.0), core_mat, false)
 
-## Geschlossene, dunkle Holzplatte als Unterboden bzw. Geschossdecke. Etwas kleiner als die Zelle,
-## damit ihre Seiten nicht bündig mit den Außenflächen der Wände liegen (Flackern).
-func add_house_slab(root: Node3D, center: Vector3, size_xz: float, thickness: float):
+func house_slab_material_get() -> StandardMaterial3D:
 	if house_slab_material == null:
 		house_slab_material = StandardMaterial3D.new()
 		house_slab_material.albedo_color = Color(0.38, 0.26, 0.15)
 		house_slab_material.roughness = 0.9
-	var slab = MeshInstance3D.new()
-	var box = BoxMesh.new()
-	box.size = Vector3(size_xz, thickness, size_xz)
-	slab.mesh = box
-	slab.material_override = house_slab_material
-	slab.position = center
-	root.add_child(slab)
+	return house_slab_material
+
+## Sehr dunkles, mattes Braun: hinter einem Fenster soll ein dunkler Innenraum wirken, kein
+## schwarzes Loch. Beidseitig sichtbar, damit es auch aus dem Vorraum von der Rückseite stimmt.
+func house_core_material_get() -> StandardMaterial3D:
+	if house_core_material == null:
+		house_core_material = StandardMaterial3D.new()
+		house_core_material.albedo_color = Color(0.13, 0.09, 0.07)
+		house_core_material.roughness = 1.0
+		house_core_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return house_core_material
+
+func add_house_box(root: Node3D, center: Vector3, size: Vector3, mat: Material, with_collision: bool):
+	var box = MeshInstance3D.new()
+	var mesh = BoxMesh.new()
+	mesh.size = size
+	box.mesh = mesh
+	box.material_override = mat
+	box.position = center
+	root.add_child(box)
+	if with_collision:
+		var body = StaticBody3D.new()
+		var shape = CollisionShape3D.new()
+		var bshape = BoxShape3D.new()
+		bshape.size = size
+		shape.shape = bshape
+		body.add_child(shape)
+		box.add_child(body)
+
+## Bretterboden einer Zelle. Ursache für "durch die Bodendielen sieht man das Gras" (Nutzer
+## 2026-10-04, spät): planks.glb ist KEINE Platte, sondern einzelne Bretter (GEMESSEN: Oberseiten
+## auf 0,06 / 0,03 / 0,0 über dem Modellursprung, dazwischen Fugen). Das Modell wird nur in der
+## Fläche skaliert (Dicke bleibt 1:1, höchstes Brett +3 cm wie die Wegkacheln); die Fugen füllt
+## die durchgehende Platte aus build_house_interior().
+## Nachtrag 2026-10-06 ("Dielen außen unter den Wänden sichtbar"): Das Brett ragte bis zum
+## Zellrand, also bündig mit der Wandaußenfläche, und stand dort 3 cm über dem Gras. An den
+## Außenkanten endet es jetzt an der Wandinnenfläche (0,1 Zellen vom Rand); zwischen zwei Zellen
+## bleibt es bis zum Rand, damit die Bretter ohne Lücke aneinanderstoßen.
+func build_house_floor(root: Node3D, w: int, i: int, j: int, center: Vector3):
+	var s = HOUSE_CELL
+	var lo_x = -0.5 + (0.1 if i == 0 else 0.0)
+	var hi_x = 0.5 - (0.1 if i == w - 1 else 0.0)
+	var lo_z = -0.5 + (0.1 if j == 0 else 0.0)
+	var hi_z = 0.5 - (0.1 if j == HOUSE_DEPTH_CELLS - 1 else 0.0)
+	var mid = Vector3((lo_x + hi_x) / 2.0, 0, (lo_z + hi_z) / 2.0) * s
+	var planks = add_house_piece(root, HOUSE_FLOOR,
+			center + mid + Vector3(0, PATH_SURFACE_HEIGHT - HOUSE_FLOOR_THICKNESS, 0), 0.0, false)
+	planks.scale = Vector3((hi_x - lo_x) * s, 1.0, (hi_z - lo_z) * s)
 
 ## Gierwinkel eines Wandteils, dessen +x-Seite (die Außenseite) in die Hausrichtung zeigt.
 ## Hausrichtungen: rechts = +x, vorn = +z, links = -x, hinten = -z. Herleitung: Drehung um Y
@@ -4242,12 +4307,28 @@ func build_house_cell(root: Node3D, house: Dictionary, i: int, j: int, center: V
 	else:
 		for edge in edges:
 			# Die Rückwand trägt das zweite Material (siehe setup_map_layout)
-			var parts = HOUSE_WALLS[house.accent if edge == "back" else house.main]
+			var material: String = house.accent if edge == "back" else house.main
+			var parts = HOUSE_WALLS[material]
 			var spec = specs[edge]
 			var model = parts.wall if HOUSE_BANNERS.has(spec) else parts[spec]
-			add_house_piece(root, model, center, house_edge_yaw(edge), collide, spec == "door")
-		if edges.size() == 2:
-			add_house_piece(root, HOUSE_CORNER_POST, center, deg_to_rad(CORNER_YAW[corner_key]), false)
+			var yaw = house_edge_yaw(edge)
+			var pos = center
+			# Die Steinwand mit Läden trägt ihre Läden auf der -x-Seite des Stücks, also INNEN
+			# (GEMESSEN: wall-window-shutters x 0,325...0,5 bei Wand 0,4...0,5; die Holzvariante
+			# hat gar keine abstehenden Läden). Nutzer 2026-10-06: "bei manchen Fenstern gehen
+			# die Fensterläden nach innen auf". Das Stück wird deshalb um 180 Grad gedreht und um
+			# 0,9 Zellen nach außen gesetzt, damit die Wand wieder auf 0,4...0,5 liegt und die
+			# Läden davor abstehen. Die Spiegelung stört nicht, das Stück ist links-rechts symmetrisch.
+			if spec == "shutters" and material == "stone":
+				pos = center + Vector3(cos(yaw), 0, -sin(yaw)) * 0.9 * s
+				yaw += PI
+			add_house_piece(root, model, pos, yaw, collide, spec == "door")
+	# Eckpfosten (Quader aus Stein) an JEDER Ecke, auch wo das fertige Eckstück sitzt. Nutzer
+	# 2026-10-06: "die Pfosten an den Seiten sind immer nur an einer Seite von der Ecke". Ursache:
+	# Das Eckstück hat nur Holzenden, den Steinpfosten (wall-corner-detail) gab es nur dort, wo
+	# eine Wand ein Fenster trug - also an manchen Ecken und an anderen nicht.
+	if edges.size() == 2:
+		add_house_piece(root, HOUSE_CORNER_POST, center, deg_to_rad(CORNER_YAW[corner_key]), false)
 
 	# Banner hängen AUSSEN: im Modell sitzt es bei x 0,375...0,425 (hinter der Wandaußenfläche
 	# 0,5), also eine Achtelzelle nach außen schieben, dann liegt es bündig davor.
