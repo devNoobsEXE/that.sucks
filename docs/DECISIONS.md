@@ -1291,3 +1291,16 @@ Stockwerk auf manche Häuser?").
   Detail hinten; Dorf Nord 2: 2 breit, steiles Dach, Läden, waagerechte Details hinten, Kamin;
   Dorf Nordost: 2 Geschosse, Läden, Diagonal-Detail hinten, Holz/Holz, Kamin; Einsiedlerhütte:
   2 breit, steiles Dach, Kamin, Läden, Laterne.
+
+## 2026-10-06 — Shop: Dach eine Stufe tiefer, Schild als Hängeschild mit Bannern
+
+Nutzer nach dem Playtest: Dach vom Shop "eins runtersetzen", Schild "sieht scheiße aus".
+- **Dach:** `building-roof.glb` hat unten einen eigenen 0,55 hohen Pfostenunterbau (gemessen,
+  Traufe erst ab y = 0,60). Das Dach stand mit Versatz `STRUCTURE_HEIGHT` und damit ein
+  Zwischengeschoss (1,4 m) zu hoch. Jetzt Versatz `STRUCTURE_HEIGHT - 0.55`: Traufe sitzt auf
+  dem Gerüst. Kollision und Sperrzone unverändert.
+- **Schild:** dunkel gerahmtes Brett an zwei Stangen von der Traufe (vorher schwebte es 0,5 m
+  vor den Pfosten), Schrift "SHOP" dunkel mit hellem Umriss auf Vorder- und Rückseite (kein
+  Emoji mehr), dazu zwei `banner-red` aus dem Fantasy Town Kit links und rechts.
+- Alternativen für den Nutzer: grüne Banner (`banner-green`), nur Brett ohne Banner, Markise vom
+  `stall`, Schild auf eigenen `pillar-wood`-Pfosten vor dem Stand.

@@ -4337,10 +4337,18 @@ func build_house_extras(root: Node3D, house: Dictionary):
 		var lantern = add_house_piece(root, HOUSE_LANTERN, pos, 0.0, false)
 		lantern.scale = Vector3.ONE * 0.45 * s
 
+const SHOP_ROOF_BASE = 0.55
+const SHOP_BANNER_MODEL = preload(KIT_DIR + "banner-red.glb")
+
 func setup_shop():
 	# Position kommt bereits aus setup_map_layout() - der Weg dorthin ist schon gebaut
 	spawn_model(BUILDING_STRUCTURE_MODEL, shop_position, SHOP_SCALE, 0.0, true, 0.0)
-	spawn_model(BUILDING_ROOF_MODEL, shop_position, SHOP_SCALE, 0.0, false, STRUCTURE_HEIGHT)
+	# building-roof.glb ist kein reines Dach: seine unteren 0,55 Einheiten sind ein eigener Pfosten-
+	# Unterbau (GEMESSEN: Höhe 1,05, Traufe erst ab y = 0,60). Auf STRUCTURE_HEIGHT gesetzt stand
+	# das Dach dadurch ein ganzes Zwischengeschoss (1,4 m) zu hoch (Playtest 2026-10-06: "Dach
+	# eins runter"). Mit -0,55 sinkt der Unterbau in die Gerüstoberkante und die Traufe sitzt
+	# genau auf ihr.
+	spawn_model(BUILDING_ROOF_MODEL, shop_position, SHOP_SCALE, 0.0, false, STRUCTURE_HEIGHT - SHOP_ROOF_BASE)
 
 	# Kein schwebendes "SHOP"-Label über dem Dach mehr (Playtest 2026-09-20): Der Laden soll
 	# als Ort gefunden werden, nicht als Menüpunkt angeschrieben sein. Das Brettschild an der
@@ -4368,24 +4376,58 @@ func setup_shop():
 ## zu stecken) - hängt unter der Dachkante an der Vorderseite. Seit der Schwebetext über dem
 ## Dach weg ist (2026-09-20), ist dieses Brett die einzige Beschriftung am Laden.
 func build_shop_sign():
-	var board = MeshInstance3D.new()
-	var board_mesh = BoxMesh.new()
-	board_mesh.size = Vector3(1.5, 0.55, 0.08)
-	board.mesh = board_mesh
-	board.position = shop_position + Vector3(0, 2.2, 1.8)
-	var board_mat = StandardMaterial3D.new()
-	board_mat.albedo_color = Color(0.75, 0.6, 0.4)
-	board_mat.roughness = 0.8
-	board.set_surface_override_material(0, board_mat)
-	add_child(board)
+	# Das alte Brett schwebte 0,5 m vor den Pfosten (z = 1,8, Pfostenfront bei 1,3) und trug ein
+	# Emoji, das je nach Systemschrift nicht rendert. Jetzt: Rahmenbrett mit hellerer Füllung,
+	# an zwei Stangen von der Traufe gehängt, dazu zwei Kit-Banner - Schrift ohne Emoji.
+	# z = 1,42: vor der Pfostenfront (1,3), unter dem Dachüberstand (Traufe bis 1,52).
+	var z = shop_position.z + 1.42
+	var center = Vector3(shop_position.x, shop_position.y + 2.2, z)
+	var frame_mat = StandardMaterial3D.new()
+	frame_mat.albedo_color = Color(0.28, 0.17, 0.09)
+	frame_mat.roughness = 0.9
+	var face_mat = StandardMaterial3D.new()
+	face_mat.albedo_color = Color(0.82, 0.66, 0.42)
+	face_mat.roughness = 0.85
 
-	var label = Label3D.new()
-	label.text = "🏪 Shop"
-	label.position = shop_position + Vector3(0, 2.2, 1.85)
-	label.font_size = 46
-	label.outline_size = 8
-	label.billboard = BaseMaterial3D.BILLBOARD_DISABLED
-	add_child(label)
+	add_sign_box(center, Vector3(1.8, 0.62, 0.1), frame_mat)
+	add_sign_box(center + Vector3(0, 0, 0.04), Vector3(1.62, 0.44, 0.06), face_mat)
+	# Aufhängung bis in die Dachtraufe; was ins Dach ragt, verschwindet dort.
+	for side in [-1.0, 1.0]:
+		add_sign_box(center + Vector3(0.7 * side, 0.55, 0), Vector3(0.05, 0.5, 0.05), frame_mat)
+
+	# Schrift auf Vorder- und Rückseite: der Laden wird auch von hinten umrundet.
+	for facing in [1.0, -1.0]:
+		var label = Label3D.new()
+		label.text = "SHOP"
+		label.font_size = 96
+		label.pixel_size = 0.0055
+		label.modulate = Color(0.16, 0.08, 0.04)
+		label.outline_modulate = Color(1.0, 0.93, 0.75)
+		label.outline_size = 10
+		label.billboard = BaseMaterial3D.BILLBOARD_DISABLED
+		label.position = center + Vector3(0, 0, 0.075 * facing)
+		label.rotation.y = 0.0 if facing > 0.0 else PI
+		add_child(label)
+
+	# Banner (0,84 hoch, GEMESSEN; Stoffbahn in der YZ-Ebene bei x = 0,4 -> um 90 Grad gedreht
+	# zeigt sie nach vorn). Maßstab 1,6 -> 1,35 m, Oberkante an der Traufe.
+	var banner_scale = 1.6
+	for side in [-1.0, 1.0]:
+		var banner = SHOP_BANNER_MODEL.instantiate()
+		banner.scale = Vector3.ONE * banner_scale
+		banner.rotation.y = PI / 2.0
+		banner.position = Vector3(shop_position.x + 1.45 * side, shop_position.y + 2.7 - banner_scale,
+				z + 0.4 * banner_scale)
+		add_child(banner)
+
+func add_sign_box(pos: Vector3, size: Vector3, material: Material):
+	var box = MeshInstance3D.new()
+	var mesh = BoxMesh.new()
+	mesh.size = size
+	box.mesh = mesh
+	box.position = pos
+	box.set_surface_override_material(0, material)
+	add_child(box)
 
 ## Ein paar Waren-Requisiten seitlich vom Marktstand - reine Deko, kein Gameplay.
 ## Jedes Objekt hat sein eigenes Größenverhältnis, da die Roh-Modelle stark variieren
