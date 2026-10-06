@@ -167,8 +167,12 @@ const FOREST_ZONE_CENTER = Vector3(32, 0, 30)
 const FOREST_ZONE_RADIUS = 16.0
 const MEADOW_ZONE_CENTER = Vector3(24, 0, -30)
 const MEADOW_ZONE_RADIUS = 13.0
-const PIG_PEN_CENTER = Vector3(-22, 0, -28)
-const PIG_PEN_RADIUS = 5.5
+# Schweinegehege: lehnt mit seiner Westseite an der rechten Wand eines Dorfhauses (Nutzer
+# 2026-10-06: "kannst du gerne an ein Haus ransetzen, das wirkt schöner zusammen"). Mittelpunkt
+# und Zone entstehen in setup_map_layout() aus diesem Haus, siehe pig_pen.
+const PIG_PEN_HOST_HOUSE = 5
+const PIG_PEN_CELLS_X = 3
+const PIG_PEN_CELLS_Z = 2
 const POND_CENTER = Vector3(20, 0, -4)
 const POND_RADIUS = 9.0
 # Der Weg berührt den See hier, etwas außerhalb des Ufers, statt mittendurch zu führen
@@ -313,6 +317,16 @@ const HOUSE_BANNERS = {
 # Eckpfosten (+x/+z-Ecke, 0,37...0,53): gebraucht, wo eine Ecke nicht aus dem fertigen
 # wall-corner besteht, weil eine der beiden Wände ein Fenster oder Detail tragen soll.
 const HOUSE_CORNER_POST = preload(KIT_DIR + "wall-corner-detail.glb")
+# Zaun des Kits fürs Schweinegehege. GEMESSEN (Vertexdaten, Transformkette): jedes Teil belegt wie
+# die Wände eine Zelle (z -0,5...0,5), der Zaun sitzt am +x-Rand (x 0,425...0,5) und ist 0,38
+# hoch, mit Pfosten an beiden Enden. fence-curved ist ein Viertelbogen mit Armen zum +x- und
+# -z-Rand, fence-gate hat 0,4 breite Lücke samt Torblatt (Node "gate", Drehpunkt an der Kante),
+# fence-broken liegt bei x 0,245...0,5. Bei Maßstab HOUSE_CELL (2,6): Zaun 0,99 m hoch, Stück 2,6 m
+# lang - passend zum Zellraster der Häuser.
+const PEN_FENCE = preload(KIT_DIR + "fence.glb")
+const PEN_FENCE_GATE = preload(KIT_DIR + "fence-gate.glb")
+const PEN_FENCE_CURVED = preload(KIT_DIR + "fence-curved.glb")
+const PEN_FENCE_BROKEN = preload(KIT_DIR + "fence-broken.glb")
 const HOUSE_FLOOR = preload(KIT_DIR + "planks.glb")
 const HOUSE_FLOOR_THICKNESS = 0.06
 # Halbe Breite dessen, der um das Bauwerk herumläuft. Anhalt ist die Spielerkapsel (Radius
@@ -409,8 +423,12 @@ var current_level = 0
 
 var shop_position: Vector3
 var house_data = []
+# Schweinegehege: {pos, facing} = Hausrahmen des Nachbarhauses, center = Mittelpunkt der Fläche,
+# zone_radius = Wanderkreis der Schweine
+var pig_pen = {}
 # Gemeinsames Material für Unterboden und Geschossdecken der Häuser (lazy, siehe add_house_slab)
 var house_slab_material: StandardMaterial3D
+var house_core_material: StandardMaterial3D
 var hermit_house = {}
 var hof_spine = []
 var dorf_spine = []
@@ -2615,8 +2633,8 @@ func setup_pets():
 		spawn_pet(pos, 3, "Hase %d" % (i + 1), "skittish", MEADOW_ZONE_CENTER, MEADOW_ZONE_RADIUS * 0.8)
 
 	for i in range(3):
-		var pos = random_point_in_circle(PIG_PEN_CENTER, PIG_PEN_RADIUS * 0.65)
-		spawn_pet(pos, 5, "Schwein %d" % (i + 1), "confined", PIG_PEN_CENTER, PIG_PEN_RADIUS * 0.65)
+		var pos = random_point_in_circle(pig_pen.center, pig_pen.zone_radius)
+		spawn_pet(pos, 5, "Schwein %d" % (i + 1), "confined", pig_pen.center, pig_pen.zone_radius)
 
 	spawn_pet(random_point_in_circle(FOX_ZONE_CENTER, FOX_ZONE_RADIUS * 0.7), 2, "Reinicke", "hunter",
 			FOX_ZONE_CENTER, FOX_ZONE_RADIUS * 0.7)
@@ -2977,7 +2995,7 @@ func find_nearest_threat(from_pos: Vector3) -> Dictionary:
 ## teils SELBST ein eingetragener "occupied"-Punkt ist (Schweinegehege, Hof-Haus der
 ## Begleittiere) - eine fest eingebaute Gebäude-Ausweichkraft würde z.B. das Schwein aus seinem
 ## eigenen Gehege drücken, weil dessen gesamter Wanderkreis innerhalb des Ausweichradius um
-## PIG_PEN_CENTER liegt.
+## pig_pen.center liegt.
 func update_wandering_pet(pet_data, delta: float, extra_push: Vector3 = Vector3.ZERO):
 	var node = pet_data.node
 	pet_data.timer -= delta
@@ -3511,25 +3529,63 @@ func build_organic_disc_mesh(base_radius: float, wobble_strength: float) -> Arra
 		st.add_vertex(points[next_i])
 	return st.commit()
 
-## Kleine, sichtbar eingezäunte Koppel für die Schweine - rein dekorativer Zaun ohne eigene
-## Kollision, die Schweine bleiben ohnehin durch ihr Wanderverhalten (Zone) darin.
+## Lage des Schweinegeheges und seine Sperrflächen. Der Rahmen (Position, Drehung) ist der des
+## Nachbarhauses, damit das Gehege auf demselben Zellraster sitzt: Zelle (i, j) liegt dort bei
+## x = (Hausbreite/2 + i + 0,5) * Zelle, z = (j + 0,5 - Tiefe/2) * Zelle, also rechts neben der
+## Hauswand, deren Rückwand- und Fassadenlinie die Zaunreihen fortsetzen. Die Hauswand ist die
+## vierte Gehegeseite. Sperrflächen wie bei Häusern, eine Kreisschar je Zelle: Passanten, Müll
+## und Büsche halten Abstand zum Zaun UND zum Innenraum (die Schweine selbst laufen nicht über
+## diese Liste, sondern über ihre Zone - siehe update_wandering_pet()).
+## Zone: Kreis um die Gehegemitte. Das Gehege ist innen etwa 7,5 x 4,9 m; 2,0 m Radius lässt dem
+## Schwein (Körper ~0,5 m) auch an der schmalen Seite Luft zum Zaun.
+func layout_pig_pen():
+	var host: Dictionary = house_data[PIG_PEN_HOST_HOUSE]
+	var s = HOUSE_CELL
+	var local_center = Vector3((host.w / 2.0 + PIG_PEN_CELLS_X / 2.0) * s, 0, 0)
+	pig_pen = {
+		"pos": host.pos, "facing": host.facing, "w": host.w,
+		"center": host.pos + local_center.rotated(Vector3.UP, host.facing),
+		"zone_radius": 2.0,
+	}
+	var block = s * 0.7071 + WALKER_HALF_WIDTH
+	for i in range(PIG_PEN_CELLS_X):
+		for j in range(PIG_PEN_CELLS_Z):
+			var local = Vector3((host.w / 2.0 + i + 0.5) * s, 0, (j + 0.5 - PIG_PEN_CELLS_Z / 2.0) * s)
+			mark_occupied(host.pos + local.rotated(Vector3.UP, host.facing), s * 0.7071 + 2.0, block)
+
+## Baut das Gehege aus dem Zaun des Kits. Außenkanten: hinten (j = 0) zwei gerade Stücke, davon
+## eines kaputt, vorn (j = letzte) ein gerades Stück und in der Mitte das Tor; rechts (i = letzte)
+## und an den beiden Außenecken je ein Viertelbogen. Das Torblatt ist wie das Türblatt der Häuser
+## aufgeschwenkt und ohne Kollision, sonst bliebe das Gehege für den Spieler verschlossen.
+## Kollision: Pfosten und Latten (Trimesh wie bei den Hauswänden). Die Schweine bleiben nicht wegen
+## des Zauns drin, sondern wegen ihrer Zone - der Zaun ist für den Spieler und die Optik da.
 func setup_pig_pen():
-	var corners = 10
-	for i in range(corners):
-		var angle = (float(i) / corners) * TAU
-		var pos = PIG_PEN_CENTER + Vector3(cos(angle), 0, sin(angle)) * PIG_PEN_RADIUS
-		var post = MeshInstance3D.new()
-		var post_mesh = CylinderMesh.new()
-		post_mesh.height = 1.8
-		post_mesh.top_radius = 0.1
-		post_mesh.bottom_radius = 0.13
-		post.mesh = post_mesh
-		post.position = pos + Vector3(0, 0.9, 0)
-		var post_mat = StandardMaterial3D.new()
-		post_mat.albedo_color = Color(0.5, 0.38, 0.24)
-		post_mat.roughness = 0.85
-		post.set_surface_override_material(0, post_mat)
-		add_child(post)
+	var root = Node3D.new()
+	root.position = pig_pen.pos
+	root.rotation.y = pig_pen.facing
+	add_child(root)
+	var s = HOUSE_CELL
+	var last_i = PIG_PEN_CELLS_X - 1
+	var last_j = PIG_PEN_CELLS_Z - 1
+	for i in range(PIG_PEN_CELLS_X):
+		for j in range(PIG_PEN_CELLS_Z):
+			var center = Vector3((pig_pen.w / 2.0 + i + 0.5) * s, 0, (j + 0.5 - PIG_PEN_CELLS_Z / 2.0) * s)
+			var is_back = j == 0
+			var is_front = j == last_j
+			var is_right = i == last_i
+			if is_right and (is_back or is_front):
+				# Außenecke: der Bogen hat seine Arme am +x- und am -z-Rand; vorn gespiegelt
+				add_house_piece(root, PEN_FENCE_CURVED, center, 0.0 if is_back else deg_to_rad(-90), true)
+			elif is_right:
+				add_house_piece(root, PEN_FENCE, center, house_edge_yaw("right"), true)
+			elif is_back:
+				var model = PEN_FENCE_BROKEN if i == 1 else PEN_FENCE
+				add_house_piece(root, model, center, house_edge_yaw("back"), true)
+			elif is_front:
+				if i == 1:
+					add_house_piece(root, PEN_FENCE_GATE, center, house_edge_yaw("front"), true, true)
+				else:
+					add_house_piece(root, PEN_FENCE, center, house_edge_yaw("front"), true)
 
 ## Legt alle Gebäude-Positionen EINMAL fest, bevor irgendetwas gebaut wird. So können die Wege
 ## exakt zu den Gebäuden führen, statt unabhängig davon irgendwo in der Landschaft zu verlaufen.
@@ -3548,8 +3604,8 @@ func setup_map_layout():
 	# Kurze "Hofstraße": zwei Punkte, gerade Linie, Häuser stehen zu beiden Seiten.
 	hof_spine = [Vector3(-24, 0, 22), Vector3(-24, 0, 38)]
 
-	# "Dorfstraße": schlägt einen Bogen um das Schweine-Gehege (PIG_PEN_CENTER). Westlich und
-	# nördlich davon stehen Häuser, auf der Gehegeseite keine (der Zaun steht 2,5 m daneben).
+	# "Dorfstraße": schlägt einen Bogen, der früher um das Schweine-Gehege führte (es stand bei
+	# (-22, -28)). Das Gehege steht jetzt am Haus Dorf Nord 2, die Straße ist unverändert.
 	dorf_spine = [
 		Vector3(-32, 0, -16),
 		Vector3(-30, 0, -25),
@@ -3568,15 +3624,17 @@ func setup_map_layout():
 	# Zelle, Namen wie
 	# in HOUSE_WALLS plus "banner_red"/"banner_green"), side_left/side_right (Hinterzelle),
 	# roof ("gable"/"high"), dormer (Spalten mit Dachfenster), chimney (Spalte), lantern.
+	# Kleine Fenster ("small", Schießscharten): nur in Rück- und Seitenwänden, nie in der Fassade,
+	# und jede Rückwand trägt genau eines (Nutzer 2026-10-06: "bei manchen Häusern hast du sie, bei
+	# manchen nicht"). Zweistöcker nur im Dorf; Hof und Einsiedlerhütte sind einstöckig.
 	# Breiten 2-4: Eine 2 breite Haustür-Ecke liegt immer innerhalb der alten 3-breiten Fläche,
 	# das Dorf wird dadurch nie enger.
 	house_data = [
-		# Hof, Westseite (zweistöckig) und Ostseite
+		# Hof, Westseite und Ostseite (beide einstöckig - Zweistöcker stehen nur im Dorf, Nutzer 2026-10-06)
 		house_on_street(hof_spine[0], hof_spine[1], 0.5, 1, 4, 1, "stone", "wood", {
-			"floors": 2, "roof": "gable", "dormer": [1, 2], "chimney": 3,
+			"roof": "gable", "dormer": [1, 2], "chimney": 3,
 			"wall_front": ["shutters", "door", "window", "shutters"],
-			"wall_front2": ["small", "round", "round", "small"],
-			"wall_back": ["wall", "cross", "window", "wall"],
+			"wall_back": ["wall", "cross", "small", "wall"],
 			"lantern": {"cell": 1, "side": 1},
 		}),
 		house_on_street(hof_spine[0], hof_spine[1], 0.4, -1, 3, 1, "wood", "stone", {
@@ -3595,24 +3653,24 @@ func setup_map_layout():
 			"floors": 2, "roof": "gable", "dormer": [1], "chimney": 0,
 			"wall_front": ["window", "door", "window"],
 			"wall_front2": ["shutters", "shutters", "shutters"],
-			"wall_back": ["wall", "round", "wall"],
+			"wall_back": ["small", "round", "wall"],
 			"lantern": {"cell": 1, "side": -1},
 		}),
 		house_on_street(dorf_spine[2], dorf_spine[3], 0.22, -1, 3, 1, "wood", "stone", {
 			"roof": "gable", "dormer": [1], "chimney": 2,
-			"wall_front": ["small", "door", "small"],
-			"wall_back": ["wall", "cross", "wall"],
+			"wall_front": ["window", "door", "round"],
+			"wall_back": ["small", "cross", "wall"],
 			"lantern": {"cell": 1, "side": 1},
 		}),
 		house_on_street(dorf_spine[2], dorf_spine[3], 0.78, -1, 2, 0, "stone", "wood", {
 			"roof": "high", "chimney": 1,
-			"wall_front": ["door", "shutters"], "wall_back": ["horizontal", "horizontal"],
+			"wall_front": ["door", "shutters"], "wall_back": ["horizontal", "small"],
 		}),
 		house_on_street(dorf_spine[3], dorf_spine[4], 0.5, 1, 3, 1, "wood", "wood", {
 			"floors": 2, "roof": "gable", "dormer": [1],
 			"wall_front": ["shutters", "door", "shutters"],
 			"wall_front2": ["window", "round", "window"],
-			"wall_back": ["wall", "diagonal", "wall"],
+			"wall_back": ["small", "diagonal", "wall"],
 			"chimney": 2,
 		}),
 	]
@@ -3626,7 +3684,7 @@ func setup_map_layout():
 	for house in house_data:
 		mark_house_occupied(house)
 	mark_occupied(POND_CENTER, POND_RADIUS + 2.0, POND_RADIUS)
-	mark_occupied(PIG_PEN_CENTER, PIG_PEN_RADIUS + 2.0, PIG_PEN_RADIUS)
+	layout_pig_pen()
 
 	# Die Einsiedlerhütte steht für sich, ohne Weg (die Tür zeigt Richtung Kartenmitte).
 	hermit_house = make_house_data(HERMIT_HUT_POS, deg_to_rad(-45), 2, 0, "stone", "wood", {
@@ -4139,41 +4197,103 @@ func build_house(house: Dictionary):
 			if i == w - 1: edges.append("right")
 			for level in range(floors):
 				build_house_cell(root, house, i, j, center + Vector3(0, level * s, 0), edges, level)
-			build_house_floor(root, center)
-			if floors > 1:
-				add_house_slab(root, center + Vector3(0, s - 0.03, 0), 0.96 * s, 0.06)
+			build_house_floor(root, w, i, j, center)
 
+	build_house_interior(root, w, floors)
 	build_house_roof(root, house)
 	build_house_extras(root, house)
 
-## Boden einer Zelle. Ursache für "durch die Bodendielen sieht man das Gras" (Nutzer 2026-10-04,
-## spät): planks.glb ist KEINE Platte, sondern einzelne Bretter (GEMESSEN: Oberseiten auf
-## 0,06 / 0,03 / 0,0 über dem Modellursprung, dazwischen Fugen). Der Boden saß vorher so tief
-## (Ursprung bei -12,6 cm durch den Maßstab 2,6), dass nur das höchste Brett über das Gelände
-## ragte; die niedrigeren Brettflächen und alle Fugen lagen UNTER dem Gras.
-## Jetzt: Modell nur in der Fläche skaliert (Dicke bleibt 1:1, höchstes Brett wieder +3 cm wie die
-## Wegkacheln) und darunter eine geschlossene Platte, die die Fugen füllt. Ohne Kollision.
-func build_house_floor(root: Node3D, center: Vector3):
+## Innenleben, das man von draußen sieht: Unterboden, Zwischendecken, oberste Decke und ein
+## dunkler Kern. Ursache für "da kann man durchschauen" (Nutzer 2026-10-06): Das Haus ist innen
+## leer, Fenster und Türloch liegen sich in Front-, Rück- und Seitenwand gegenüber - ein Strahl
+## geht durch beide und man sieht den Himmel durch das Haus (per Strahltest nachgewiesen:
+## Strahlen durch die Wandstücke selbst gehen NICHT durch, nur durch gegenüberliegende Öffnungen).
+## Dazu war das Dach von unten einseitig, also unsichtbar. Abhilfe:
+## - oberste Decke bei JEDEM Haus (nicht nur zwischen Geschossen) deckt die Dachunterseite ab
+## - Kern: die hintere Zellenreihe (Erdgeschoss) und beide Reihen aller Obergeschosse sind
+##   dunkel ausgefüllt. Die vordere Reihe im Erdgeschoss bleibt ein Vorraum, damit die Tür
+##   weiter begehbar ist (Entscheidung vom 2026-10-04); dort liegen Öffnungen nur in der
+##   Fassade, es gibt also keine Gegenüberliegende. Der Kern im Erdgeschoss hat Kollision, im
+##   Obergeschoss nicht (dorthin kommt niemand).
+## Alle Platten sind EINE Box je Haus statt je Zelle: Zwischen Zellplatten lag eine 5-cm-Fuge,
+## durch die man in der Hausmitte bis aufs Gras sah. Sie enden mitten in der Wandstärke
+## (0,05 Zellen hinter der Innenfläche), damit ihre Kanten weder an der Außenfläche flackern
+## noch als Spalt zur Wand stehen.
+func build_house_interior(root: Node3D, w: int, floors: int):
 	var s = HOUSE_CELL
-	add_house_slab(root, center, 0.98 * s, 0.05)
-	var planks = add_house_piece(root, HOUSE_FLOOR,
-			center + Vector3(0, PATH_SURFACE_HEIGHT - HOUSE_FLOOR_THICKNESS, 0), 0.0, false)
-	planks.scale = Vector3(s, 1.0, s)
+	var half_w = w * s / 2.0 - 0.05 * s
+	var half_d = HOUSE_DEPTH_CELLS * s / 2.0 - 0.05 * s
+	var slab_size = Vector3(half_w * 2.0, 0.05, half_d * 2.0)
+	add_house_box(root, Vector3(0, 0, 0), slab_size, house_slab_material_get(), false)
+	for level in range(floors):
+		add_house_box(root, Vector3(0, (level + 1) * s - 0.03, 0),
+				Vector3(slab_size.x, 0.06, slab_size.z), house_slab_material_get(), false)
+	# Kern bis zur Wandinnenfläche (0,4 Zellen von der Mitte der Randzelle), von Decke zu Boden
+	var core_half_w = w * s / 2.0 - 0.1 * s
+	var core_half_d = HOUSE_DEPTH_CELLS * s / 2.0 - 0.1 * s
+	var core_mat = house_core_material_get()
+	# Erdgeschoss: nur die hintere Reihe (z von Rückwandinnenfläche bis Reihenmitte)
+	var back_depth = core_half_d  # hinten bis z = 0
+	add_house_box(root, Vector3(0, 0.03 + (s - 0.09) / 2.0, -back_depth / 2.0),
+			Vector3(core_half_w * 2.0, s - 0.09, back_depth), core_mat, true)
+	# Obergeschosse: beide Reihen
+	for level in range(1, floors):
+		add_house_box(root, Vector3(0, level * s + (s - 0.06) / 2.0, 0),
+				Vector3(core_half_w * 2.0, s - 0.06, core_half_d * 2.0), core_mat, false)
 
-## Geschlossene, dunkle Holzplatte als Unterboden bzw. Geschossdecke. Etwas kleiner als die Zelle,
-## damit ihre Seiten nicht bündig mit den Außenflächen der Wände liegen (Flackern).
-func add_house_slab(root: Node3D, center: Vector3, size_xz: float, thickness: float):
+func house_slab_material_get() -> StandardMaterial3D:
 	if house_slab_material == null:
 		house_slab_material = StandardMaterial3D.new()
 		house_slab_material.albedo_color = Color(0.38, 0.26, 0.15)
 		house_slab_material.roughness = 0.9
-	var slab = MeshInstance3D.new()
-	var box = BoxMesh.new()
-	box.size = Vector3(size_xz, thickness, size_xz)
-	slab.mesh = box
-	slab.material_override = house_slab_material
-	slab.position = center
-	root.add_child(slab)
+	return house_slab_material
+
+## Sehr dunkles, mattes Braun: hinter einem Fenster soll ein dunkler Innenraum wirken, kein
+## schwarzes Loch. Beidseitig sichtbar, damit es auch aus dem Vorraum von der Rückseite stimmt.
+func house_core_material_get() -> StandardMaterial3D:
+	if house_core_material == null:
+		house_core_material = StandardMaterial3D.new()
+		house_core_material.albedo_color = Color(0.13, 0.09, 0.07)
+		house_core_material.roughness = 1.0
+		house_core_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return house_core_material
+
+func add_house_box(root: Node3D, center: Vector3, size: Vector3, mat: Material, with_collision: bool):
+	var box = MeshInstance3D.new()
+	var mesh = BoxMesh.new()
+	mesh.size = size
+	box.mesh = mesh
+	box.material_override = mat
+	box.position = center
+	root.add_child(box)
+	if with_collision:
+		var body = StaticBody3D.new()
+		var shape = CollisionShape3D.new()
+		var bshape = BoxShape3D.new()
+		bshape.size = size
+		shape.shape = bshape
+		body.add_child(shape)
+		box.add_child(body)
+
+## Bretterboden einer Zelle. Ursache für "durch die Bodendielen sieht man das Gras" (Nutzer
+## 2026-10-04, spät): planks.glb ist KEINE Platte, sondern einzelne Bretter (GEMESSEN: Oberseiten
+## auf 0,06 / 0,03 / 0,0 über dem Modellursprung, dazwischen Fugen). Das Modell wird nur in der
+## Fläche skaliert (Dicke bleibt 1:1, höchstes Brett +3 cm wie die Wegkacheln); die Fugen füllt
+## die durchgehende Platte aus build_house_interior().
+## Nachtrag 2026-10-06 ("Dielen außen unter den Wänden sichtbar"): Das Brett ragte bis zum
+## Zellrand, also bündig mit der Wandaußenfläche, und stand dort 3 cm über dem Gras. An den
+## Außenkanten endet es jetzt an der Wandinnenfläche (0,1 Zellen vom Rand); zwischen zwei Zellen
+## bleibt es bis zum Rand, damit die Bretter ohne Lücke aneinanderstoßen.
+func build_house_floor(root: Node3D, w: int, i: int, j: int, center: Vector3):
+	var s = HOUSE_CELL
+	var lo_x = -0.5 + (0.1 if i == 0 else 0.0)
+	var hi_x = 0.5 - (0.1 if i == w - 1 else 0.0)
+	var lo_z = -0.5 + (0.1 if j == 0 else 0.0)
+	var hi_z = 0.5 - (0.1 if j == HOUSE_DEPTH_CELLS - 1 else 0.0)
+	var mid = Vector3((lo_x + hi_x) / 2.0, 0, (lo_z + hi_z) / 2.0) * s
+	var planks = add_house_piece(root, HOUSE_FLOOR,
+			center + mid + Vector3(0, PATH_SURFACE_HEIGHT - HOUSE_FLOOR_THICKNESS, 0), 0.0, false)
+	planks.scale = Vector3((hi_x - lo_x) * s, 1.0, (hi_z - lo_z) * s)
 
 ## Gierwinkel eines Wandteils, dessen +x-Seite (die Außenseite) in die Hausrichtung zeigt.
 ## Hausrichtungen: rechts = +x, vorn = +z, links = -x, hinten = -z. Herleitung: Drehung um Y
@@ -4242,12 +4362,28 @@ func build_house_cell(root: Node3D, house: Dictionary, i: int, j: int, center: V
 	else:
 		for edge in edges:
 			# Die Rückwand trägt das zweite Material (siehe setup_map_layout)
-			var parts = HOUSE_WALLS[house.accent if edge == "back" else house.main]
+			var material: String = house.accent if edge == "back" else house.main
+			var parts = HOUSE_WALLS[material]
 			var spec = specs[edge]
 			var model = parts.wall if HOUSE_BANNERS.has(spec) else parts[spec]
-			add_house_piece(root, model, center, house_edge_yaw(edge), collide, spec == "door")
-		if edges.size() == 2:
-			add_house_piece(root, HOUSE_CORNER_POST, center, deg_to_rad(CORNER_YAW[corner_key]), false)
+			var yaw = house_edge_yaw(edge)
+			var pos = center
+			# Die Steinwand mit Läden trägt ihre Läden auf der -x-Seite des Stücks, also INNEN
+			# (GEMESSEN: wall-window-shutters x 0,325...0,5 bei Wand 0,4...0,5; die Holzvariante
+			# hat gar keine abstehenden Läden). Nutzer 2026-10-06: "bei manchen Fenstern gehen
+			# die Fensterläden nach innen auf". Das Stück wird deshalb um 180 Grad gedreht und um
+			# 0,9 Zellen nach außen gesetzt, damit die Wand wieder auf 0,4...0,5 liegt und die
+			# Läden davor abstehen. Die Spiegelung stört nicht, das Stück ist links-rechts symmetrisch.
+			if spec == "shutters" and material == "stone":
+				pos = center + Vector3(cos(yaw), 0, -sin(yaw)) * 0.9 * s
+				yaw += PI
+			add_house_piece(root, model, pos, yaw, collide, spec == "door")
+	# Eckpfosten (Quader aus Stein) an JEDER Ecke, auch wo das fertige Eckstück sitzt. Nutzer
+	# 2026-10-06: "die Pfosten an den Seiten sind immer nur an einer Seite von der Ecke". Ursache:
+	# Das Eckstück hat nur Holzenden, den Steinpfosten (wall-corner-detail) gab es nur dort, wo
+	# eine Wand ein Fenster trug - also an manchen Ecken und an anderen nicht.
+	if edges.size() == 2:
+		add_house_piece(root, HOUSE_CORNER_POST, center, deg_to_rad(CORNER_YAW[corner_key]), false)
 
 	# Banner hängen AUSSEN: im Modell sitzt es bei x 0,375...0,425 (hinter der Wandaußenfläche
 	# 0,5), also eine Achtelzelle nach außen schieben, dann liegt es bündig davor.
@@ -4269,11 +4405,13 @@ func add_house_piece(parent: Node3D, model: PackedScene, local_pos: Vector3, yaw
 	parent.add_child(piece)
 	if with_collision:
 		for mesh_node in piece.find_children("*", "MeshInstance3D", true, false):
-			if mesh_node.name == "door":
+			if mesh_node.name == "door" or mesh_node.name == "gate":
 				continue
 			mesh_node.create_trimesh_collision()
 	if open_door:
 		var door = piece.find_child("door", true, false)
+		if door == null:
+			door = piece.find_child("gate", true, false)  # Gehegetor, gleiche Bauart wie das Türblatt
 		if door != null:
 			# Drehpunkt ist die Türkante, +90 schwenkt das Blatt nach außen (+x der Wand)
 			door.rotation.y = deg_to_rad(HOUSE_DOOR_OPEN_ANGLE)

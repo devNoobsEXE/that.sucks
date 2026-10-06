@@ -56,6 +56,63 @@ reinen Spiel-Branch, auf dem die drei Code-Branches zusammen lagen.
 offen ist, steht unter *Wartet auf Entscheidung* (Zahlen, die nur im Spiel zu beurteilen
 sind) und unter *Ungeprüft* (Randfälle, die niemand gesehen hat).
 
+## Aus dem Playtest mit dem Nutzer (2026-10-06) — Dorf
+
+Gespielt auf `test/dorf` (Häuser mit Vielfalt, Obergeschossen und Bodenfix). Gesamteindruck:
+„Die Häuser sehen auf jeden Fall viel besser aus. Richtig geil, auch schön, dass du es so
+modular gemacht hast." Die Befunde zu den Häusern, zum Gehege und zur Einsiedlerecke sind auf
+`feature/dorf-fantasy-town` umgesetzt, **noch nicht gespielt**; die Shop-Befunde bearbeitet ein
+zweiter `umsetzer` auf `feature/shop-dach-schild` (hier nur zur Herkunft).
+
+- [x] **Gras in der Mitte, Dielen außen sichtbar.** „Das Gras unter den Dielen ist jetzt
+      weitestgehend weg. Es ist nur in der Mitte — ich denke, da treffen zwei Planken
+      aufeinander … Und außen sieht man die Planken auch ein bisschen durch."
+      **Ursache (im Code und im Bild nachgesehen):** `build_house_floor()` legte je Zelle eine
+      Platte von 0,98 Zellen: zwischen zwei Zellen blieb eine 5-cm-Fuge, durch die man aufs Gras
+      sah. Die Bretter reichten bis zum Zellrand, also bündig mit der Wandaußenfläche, und
+      standen dort 3 cm über dem Gras (im Bild ein gestrichelter Streifen am Fuß jeder Wand).
+      **Behoben:** eine durchgehende Platte je Haus (`build_house_interior()`), Bretter enden an
+      den Außenkanten an der Wandinnenfläche.
+- [x] **Eckpfosten nur an einer Seite.** „Diese Pfosten an den Seiten, die sind immer nur an
+      einer Seite von der Ecke und nicht an beiden Seiten." **Ursache:** Das fertige Eckstück
+      `wall-corner` hat nur Holzenden. Der Steinpfosten (`wall-corner-detail`) kam nur an Ecken,
+      an denen eine Wand ein Fenster trug — an der Front also oft, hinten nie: vorn Stein,
+      hinten Holz. **Behoben:** Steinpfosten an **jeder** Ecke.
+- [x] **Obergeschoss: man kann durchschauen.** „Bei den Häusern mit zweiter Ebene sehe ich zwar
+      das Modul, aber da kann man irgendwie durchschauen." **Ursache:** Per Strahltest über alle
+      Häuser (Strahlen aus 36 Richtungen und mehreren Höhen) nachgewiesen: durch die Wandstücke
+      selbst geht kein Strahl, aber durch gegenüberliegende Öffnungen (Fenster vorn, Fenster
+      hinten), weil die Häuser innen leer waren; zusätzlich war das Dach von unten einseitig
+      (unsichtbar). **Behoben:** dunkler Kern in der hinteren Reihe und allen Obergeschossen, Decke
+      unter dem Dach bei jedem Haus; der Vorraum hinter der Tür bleibt begehbar. Danach null
+      Durchblicke in allen acht Häusern (Giebel ebenfalls dicht). Der Nutzer vermutete „nicht
+      richtig gecheckt, wie man das zusammensetzt": Die Stapelung selbst (Geschoss 2,6 m, gemessen)
+      war richtig, kaputt war die Leere dahinter.
+- [x] **Fensterläden nach innen.** „Bei manchen Fenstern scheinen die Fensterläden nach innen
+      aufzugehen." **Ursache:** `wall-window-shutters` (Stein) trägt die offenen Läden auf der
+      −x-Seite des Stücks (x 0,325…0,4, GEMESSEN), die Wand sitzt aber am +x-Rand = außen. Die
+      Holzvariante hat keine abstehenden Läden, deshalb „bei manchen". **Behoben:** Stück um 180°
+      gedreht und nach außen versetzt.
+- [x] **Kleine Fenster („Schießscharten") mal ja, mal nein.** „Check nochmal, wo es Sinn macht …
+      bei manchen Häusern hast du sie, bei manchen nicht." **Regel jetzt:** nur in Rück- und
+      Seitenwänden, nie in der Fassade; jede Rückwand trägt eines (DECISIONS.md).
+- [x] **Zweistöcker nur im Dorf, Einsiedlerecke einstöckig.** „Die zweistöckigen Häuser:
+      eigentlich gut, kann man so lassen. Bei der Einsiedlerecke würde ich nur einstöckige
+      Häuser nehmen. Nur im Dorf, wie jetzt, ein, zwei zweistöckige." Hof West ist jetzt
+      einstöckig; zwei Zweistöcker bleiben im Dorf (Südwest, Nordost). Die Einsiedlerhütte war
+      schon einstöckig.
+- [x] **Schweinegehege mit Kit-Zaun, ans Haus gelehnt (Nebenaufgabe).** Der Nutzer: „Kannst du
+      gerne auch dann an ein Haus ransetzen, das wirkt einfach ein bisschen schöner zusammen."
+      Der Pfostenring ohne Kollision ist ersetzt durch `fence`/`fence-curved`/`fence-gate`/
+      `fence-broken` des Kits, an der rechten Wand von Dorf Nord 2; Zaun mit Kollision, Tor
+      aufgeschwenkt ohne Kollision. Details: DECISIONS.md.
+- [x] **Kamine sitzen.** „Kamine sitzen, das passt." Bestätigt, nichts zu tun.
+- [x] **Zweistöcker nicht zu mächtig.** Bestätigt (siehe oben, „kann man so lassen").
+- [ ] **Shop: Dach eins runtersetzen.** „Das Dach vom Shop eins runtersetzen." Bearbeitet auf
+      `feature/shop-dach-schild` (zweiter `umsetzer`), nicht hier.
+- [ ] **Shop-Schild.** „Das Shop-Schild … sieht ein bisschen scheiße aus." Ebenfalls auf
+      `feature/shop-dach-schild`.
+
 ## Aus dem Playtest mit dem Nutzer (2026-10-04, spät) — Dorf
 
 Gespielt auf `test/dorf` (Dorf aus dem Fantasy Town Kit). Gesamteindruck: „Sieht schon mal gut
@@ -608,6 +665,8 @@ Größere, aber klar umrissene Bausteine. Nichts davon ist dringend, alles ist e
       nicht Grundlage. Auslegungen und Maße: DECISIONS.md, „Dorf aus dem Fantasy Town Kit".
       Die vier Befunde aus dem Playtest (Wände, Tür/Fenster, Stockwerke, Abstand/Weg) oben
       stehen hier im Spiel zur Abnahme; wenn bestätigt, dort auf `[x]`.
+      Stand 2026-10-06: Häuser „viel besser" (Playtest), Grundstruktur nachgebessert, siehe den
+      Abschnitt vom 2026-10-06.
 - [ ] **Shop im Stil der Dorfhäuser** — der Shop ist noch das Gerüstmodell
       (`BUILDING_STRUCTURE_MODEL`, `BUILDING_ROOF_MODEL`) und fällt neben den Kit-Häusern auf.
       Vom Nutzer als eigene spätere Aufgabe benannt (2026-10-04). Wartet auf die Abnahme der
@@ -1059,6 +1118,18 @@ gespielt, es war nur nie hier eingetragen.
       durch die Dachunterseite)? Sind die Laternen (0,45 maßstäblich, 1,8 m) neben der Tür
       stimmig? Hängen die Banner bündig an der Wand? Wirken die drei Zweistöcker (7,35 m hoch)
       neben der Figur zu mächtig? Ist die Zwischendecke von außen durch Fenster sichtbar?
+
+- [ ] **Hausgrundstruktur und Schweinegehege (2026-10-06, `feature/dorf-fantasy-town`)** — per
+      Strahltest (kein Durchblick, Giebel dicht) und Testkamera-Bildern geprüft, nie gespielt.
+      Im Spiel zu beurteilen: Gehen die Läden bei Steinhäusern jetzt nach außen auf und stehen
+      sie als Hindernis im Weg (sie haben Kollision, 0,2 m)? Sitzt an jeder Hausecke ein
+      Steinpfosten, auch an Holzhäusern? Sieht man durch kein Fenster mehr den Himmel hinter dem
+      Haus? Wirkt der dunkle Raum hinter den Fenstern stimmig oder zu schwarz? Ist der Vorraum
+      hinter der Tür (2,6 m tief, dann eine dunkle Wand) in Ordnung oder soll man gar nicht mehr
+      hinein können? Fehlt irgendwo der Boden an der Schwelle (Gras in der Türlaibung, die Bretter
+      enden an der Wandinnenfläche)? Schweinegehege: Kommt man durch das Tor (Lücke 1,04 m, die
+      Kapsel hat nur etwa ±0,2 m Spiel), laufen die Schweine nur innen, und sieht der Straßenbogen
+      im Dorf ohne Gehege leer aus (Gehege stand vorher bei (-22, -28), jetzt am Dorfrand)?
 
 - [ ] **Müll-Modelle und Shop-Deko (2026-10-04, gemergt)** — Aussehen, Fass-Kollision und leerer Tresen am selben Abend bestätigt; offen bleiben nur die Feinheiten — nur
       über Namen und gemessene Maße gewählt, nie angesehen. Im Spiel zu beurteilen: Liest

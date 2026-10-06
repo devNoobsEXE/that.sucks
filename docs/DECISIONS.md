@@ -1304,3 +1304,75 @@ Nutzer nach dem Playtest: Dach vom Shop "eins runtersetzen", Schild "sieht schei
   Emoji mehr), dazu zwei `banner-red` aus dem Fantasy Town Kit links und rechts.
 - Alternativen für den Nutzer: grüne Banner (`banner-green`), nur Brett ohne Banner, Markise vom
   `stall`, Schild auf eigenen `pillar-wood`-Pfosten vor dem Stand.
+
+## 2026-10-06 — Dorf: Grundstruktur der Häuser neu geprüft, Schweinegehege am Haus
+Anlass: Playtest des Nutzers („Die Häuser sehen auf jeden Fall viel besser aus" — aber Gras in der
+Mitte des Bodens, Planken außen sichtbar, Pfosten nur an einer Seite der Ecke, bei Zweistöckern
+durchschaubar, Fensterläden nach innen, kleine Fenster mal ja, mal nein). Statt zu flicken wurde
+das Kit systematisch gemessen und jedes Haus per Strahltest (Raycasts aus 36 Richtungen, mehreren
+Höhen, auch Obergeschoss) und Testkamera-Bildern geprüft. Das Zusammensetzen selbst war richtig
+(Zelle 1 x 1 x 1, Wand am +x-Rand, Geschosse 2,6 m übereinander, gemessen); kaputt waren Einzelheiten.
+- **Ursachen und Lösungen:**
+  - *Läden innen:* `wall-window-shutters` (Stein) trägt die offenen Läden auf der -x-Seite des
+    Stücks (x 0,325...0,4) und die Wand sitzt am +x-Rand = außen. Das Kit meint das so (nach innen
+    geöffnete Läden), uns gefällt es nicht. Stück um 180 Grad drehen und 0,9 Zellen nach außen setzen,
+    dann liegt die Wand wieder auf 0,4...0,5 und die Läden stehen davor. Das Läden-Stück ist
+    links-rechts symmetrisch, die Spiegelung ist unsichtbar. Alle anderen Fensterstücke sind
+    symmetrisch (Holz rund/klein 0,35...0,55) oder innerhalb der Wandstärke. Die Läden haben jetzt
+    (wie vorher innen) Kollision; sie stehen 0,2 m ab.
+  - *Eckpfosten:* Das Eckstück hat nur Holzenden, der Steinpfosten `wall-corner-detail` kam nur an
+    Ecken mit Fenster/Detail. Jetzt an jeder Ecke (Holzhäuser tragen ihn weiter in Steingrau, es gibt
+    kein Holz-Gegenstück; optisch ungeprüft).
+  - *Durchblick:* Wandstücke sind dicht (Strahltest), aber gegenüberliegende Öffnungen lassen
+    Strahlen durch das leere Haus. **Dunkler Kern** (sehr dunkles Braun, beidseitig sichtbar): hintere
+    Zellenreihe im Erdgeschoss (mit Kollision) und beide Reihen aller Obergeschosse (ohne Kollision).
+    Der Vorraum der vorderen Reihe bleibt begehbar, weil der Nutzer am 2026-10-04 die Tür als
+    durchgehbar abgenommen hat; dort liegen Öffnungen nur in der Fassade, also keine Gegenüberliegende.
+    Außerdem eine Decke unter dem Dach bei jedem Haus (das Dach ist von unten einseitig, also
+    unsichtbar). **Folge:** Man kommt 2,6 m ins Haus und steht vor einer dunklen Wand; der Raum
+    dahinter ist nicht begehbar. Alternative wäre ein völlig geschlossenes Haus (Tür nur Nische) -
+    Entscheidung beim Nutzer, falls der Vorraum stört. Ergebnis des Strahltests danach: 0 Durchblicke
+    in allen acht Häusern, bei Giebelstrahlen ebenfalls 0 (ein paar einzelne Strahlen knapp unter
+    dem Dachrand bei Hof West mit 10 Grad Neigung sind übrig, jeweils 1 von 15 000).
+  - *Boden:* Eine durchgehende Platte je Haus statt einer 0,98-Zellen-Platte je Zelle (die ließ eine
+    5-cm-Fuge, auf die man in der Hausmitte aufs Gras sah). Die Platte (und alle Decken) enden
+    0,05 Zellen hinter der Wandinnenfläche, also mitten in der Wandstärke. Die Bretter sind in der
+    Fläche je Zelle skaliert und enden an den Außenkanten an der Wandinnenfläche (statt bündig mit
+    der Wandaußenfläche) und stoßen innen ohne Lücke aneinander.
+    Offen: an der Türschwelle enden Platte und Bretter an der Wandmitte bzw. -innenfläche, in der
+    Türlaibung (0,26 m) liegt das Gelände frei (vom Stichweg 0,6 m entfernt, kein Gras sichtbar
+    im Testbild, aber nicht gezielt geprüft).
+- **Regel für kleine Fenster (Schießscharten):** nur in Rück- und Seitenwänden, **nie** in der
+  Fassade; jede Rückwand trägt genau eines, zweistöckige Häuser haben es in beiden Geschossen.
+  Warum: Das schmale Fenster liest sich als Nebenfenster/Luke; in der Fassade neben der Tür wirkte
+  es wie ein Fehlteil. Die Fassaden bekommen Glas, Läden und runde Fenster. Folge: Dorf Nord 1 hat
+  vorn jetzt Glas/Tür/rund statt klein/Tür/klein, Hof West im Obergeschoss (entfallen) usw.
+- **Geschosse:** Hof West einstöckig, Einsiedlerhütte einstöckig (war es schon). Zweistöcker nur im
+  Dorf: Dorf Südwest und Dorf Nordost (zwei, nach Nutzerwunsch „ein, zwei").
+- **Schweinegehege:** Pfostenring (10 selbstgebaute Zylinder, keine Kollision) ersetzt durch den Zaun
+  des Kits. **Maße (gemessen):** Stücke belegen eine Zelle (z -0,5...0,5), Zaun am +x-Rand 0,425...0,5,
+  0,38 hoch, Pfosten an beiden Enden; `fence-curved` ist ein Viertelbogen mit Armen zum +x- und -z-
+  Rand, `fence-gate` hat 0,4 Lücke und das Blatt als Node `gate` (Drehpunkt an der Kante, +90 Grad =
+  nach außen aufgeschwenkt, wie das Türblatt), `fence-broken` x 0,245...0,5. Maßstab 2,6
+  (`HOUSE_CELL`): 0,99 m hoch, 2,6 m lang - passt zum Zellraster der Häuser, sodass das Gehege
+  nahtlos an die Hauswand anschließt (3 x 2 Zellen, Hauswand als vierte Seite).
+  - **Lage:** an der rechten Wand von Dorf Nord 2 (`PIG_PEN_HOST_HOUSE` = 5, 2 breit, Tür links,
+    also rechte Seite frei), am Dorfrand, Fassadenlinie bündig mit dem Haus (4 m von der Straße).
+    Vorher bei (-22, -28) im Bogen der Dorfstraße. Die Straße ist **nicht** verändert und biegt
+    jetzt um leere Wiese (organisch, fällt kaum auf; zurückmelden, falls es stört). Mitte und Zone
+    werden aus dem Hausrahmen berechnet (`layout_pig_pen()`), `PIG_PEN_CENTER/RADIUS` entfallen.
+  - **Zaun:** hinten zwei Stücke, davon das mittlere kaputt (mit Kollision - die umgefallenen
+    Latten bleiben harmlos, die Rückseite liegt am Kartenrand), rechts und an den Außenecken
+    Viertelbögen, vorn ein Stück, Tor und ein Viertelbogen. **Kollision** als Trimesh wie bei den
+    Hauswänden. Tor aufgeschwenkt ohne Kollision: Kapsel-Probe per Skript, durch die Lücke geht es
+    bei |Versatz| < 0,2 m (Lücke 1,04 m - 0,64 m Kapsel), seitlich davon blockiert; hinten und vorn
+    neben dem Tor blockiert der Zaun. Das ist enger als die Haustür-Probe (0,4 m Schritte), nicht
+    schlimmer.
+  - **Schweine:** bleiben wie bisher über ihre Zone drin, nicht wegen des Zauns. Zonenradius 2,0 m
+    statt 3,6 m (Gehege innen etwa 7,5 x 4,9 m, Schwein ~0,5 m, 2,0 hält Luft zum Zaun). Der Zaun
+    ist für Spieler und Optik da.
+  - **Sperrflächen:** je Zelle ein Kreis wie bei Häusern (Platzierung halbe Diagonale + 2 m,
+    Laufhindernis halbe Diagonale + 0,35 m). Passanten, Müll, Bäume, Hügel und Büsche halten
+    Abstand zu Zaun und Innenraum; Tiere folgen der eigenen Zonenlogik und werden von der Liste
+    nicht beeinflusst (siehe 2026-09-23, Begleittier-Ausweichkraft). Begleittiere laufen nur ins
+    Gehege, wenn der Spieler drin steht.
