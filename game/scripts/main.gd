@@ -329,6 +329,117 @@ const PEN_FENCE_CURVED = preload(KIT_DIR + "fence-curved.glb")
 const PEN_FENCE_BROKEN = preload(KIT_DIR + "fence-broken.glb")
 const HOUSE_FLOOR = preload(KIT_DIR + "planks.glb")
 const HOUSE_FLOOR_THICKNESS = 0.06
+# --- Möbel aus dem Furniture Kit (Kenney, CC0) ---------------------------------------------
+# GEMESSEN: doorway.glb ist 1,01 hoch, unsere Tür 1,95 m -> Maßstab 2,0 (Tür 2,02 m). Dann ist
+# der Tisch 0,65 m hoch, der Stuhl 0,94 m, das Einzelbett 1,14 x 2,25 m, das Regal 1,7 m. Der
+# zweite Wert je Eintrag sagt, ob das Stück Kollision bekommt (große Stücke ja, Stühle,
+# Teppiche, Pflanzen und Kleinkram nicht - sonst bleibt die Kapsel an Stuhlbeinen hängen).
+const FURNITURE_DIR = "res://assets/kenney_furniture_kit/Models/GLB format/"
+const FURNITURE_SCALE = 2.0
+const FURNITURE = {
+	"bedSingle": [preload(FURNITURE_DIR + "bedSingle.glb"), true],
+	"bedDouble": [preload(FURNITURE_DIR + "bedDouble.glb"), true],
+	"table": [preload(FURNITURE_DIR + "table.glb"), true],
+	"tableRound": [preload(FURNITURE_DIR + "tableRound.glb"), true],
+	"desk": [preload(FURNITURE_DIR + "desk.glb"), true],
+	"sideTable": [preload(FURNITURE_DIR + "sideTable.glb"), true],
+	"sideTableDrawers": [preload(FURNITURE_DIR + "sideTableDrawers.glb"), true],
+	"cabinetBed": [preload(FURNITURE_DIR + "cabinetBedDrawer.glb"), true],
+	"bookcaseClosed": [preload(FURNITURE_DIR + "bookcaseClosed.glb"), true],
+	"bookcaseClosedWide": [preload(FURNITURE_DIR + "bookcaseClosedWide.glb"), true],
+	"bookcaseOpen": [preload(FURNITURE_DIR + "bookcaseOpen.glb"), true],
+	"chair": [preload(FURNITURE_DIR + "chair.glb"), false],
+	"stool": [preload(FURNITURE_DIR + "stoolBar.glb"), false],
+	"bench": [preload(FURNITURE_DIR + "bench.glb"), false],
+	"rugRect": [preload(FURNITURE_DIR + "rugRectangle.glb"), false],
+	"rugRound": [preload(FURNITURE_DIR + "rugRound.glb"), false],
+	"plant": [preload(FURNITURE_DIR + "pottedPlant.glb"), false],
+	"books": [preload(FURNITURE_DIR + "books.glb"), false],
+	"coatRack": [preload(FURNITURE_DIR + "coatRackStanding.glb"), false],
+	"box": [preload(FURNITURE_DIR + "cardboardBoxClosed.glb"), false],
+}
+# Geschlossene Platte für Unterboden und Zwischendecken (1 x 0,05 x 1, Ursprung an der Ecke)
+const HOUSE_SLAB = preload(FURNITURE_DIR + "floorFull.glb")
+# Möblierung je Haus, von Hand gelegt (gleiche Linie wie die Zuschnitte der Häuser: das Dorf soll
+# bei jedem Start gleich sein). Reihenfolge wie house_data, zuletzt die Einsiedlerhütte. Maße in m
+# ab Raummitte, Front = +z, Tür auf der +z-Seite; "wall"-Stücke stehen mit dem Rücken an der Wand
+# (a = Lage entlang der Wand), freie Stücke haben x/z/yaw. Der Streifen von der Tür bis etwa zur
+# Raummitte (Türbreite plus je 0,5 m) bleibt frei, damit der Vorraum begehbar ist. Hohe Stücke
+# (Regale) stehen nur an Wandzellen ohne Fenster: Fenster liegen in 1,4-1,9 m Höhe.
+const HOUSE_FURNITURE = [
+	# 0 Hof West (4 breit, Tür bei x = -1,3): Wohn- und Schlafstube
+	[
+		{"m": "bedDouble", "wall": "back", "a": -3.7}, {"m": "cabinetBed", "wall": "back", "a": -2.4},
+		{"m": "bookcaseClosed", "wall": "back", "a": -0.9}, {"m": "bookcaseClosedWide", "wall": "back", "a": 3.7},
+		{"m": "rugRect", "x": 3.0, "z": 0.5}, {"m": "table", "x": 3.0, "z": 0.5}, {"m": "books", "x": 3.0, "z": 0.5, "y": 0.65},
+		{"m": "chair", "x": 2.5, "z": -0.08}, {"m": "chair", "x": 3.5, "z": -0.08},
+		{"m": "chair", "x": 2.5, "z": 1.08, "yaw": 180.0}, {"m": "chair", "x": 3.5, "z": 1.08, "yaw": 180.0},
+		{"m": "bench", "wall": "left", "a": 0.9}, {"m": "sideTable", "wall": "front", "a": -3.3},
+		{"m": "plant", "x": 4.4, "z": 1.9}, {"m": "plant", "x": -4.5, "z": 1.9},
+	],
+	# 1 Hof Ost (3 breit, Tür bei x = 0): Schreibstube
+	[
+		{"m": "bedSingle", "wall": "back", "a": -3.0}, {"m": "cabinetBed", "wall": "back", "a": -1.95},
+		{"m": "bookcaseClosedWide", "wall": "back", "a": 2.7},
+		{"m": "desk", "wall": "right", "a": -0.6}, {"m": "books", "x": 3.2, "z": -0.6, "y": 0.77},
+		{"m": "stool", "x": 2.5, "z": -0.6, "yaw": 90.0},
+		{"m": "bookcaseClosed", "wall": "left", "a": 0.6}, {"m": "rugRound", "x": 0.0, "z": 0.6},
+		{"m": "coatRack", "x": -3.2, "z": 1.9}, {"m": "plant", "x": 3.2, "z": 1.9},
+	],
+	# 2 Dorf West (2 breit, Tür bei x = +1,3): Kammer
+	[
+		{"m": "bedSingle", "wall": "back", "a": -1.3}, {"m": "cabinetBed", "wall": "back", "a": -0.2},
+		{"m": "bookcaseClosed", "wall": "back", "a": 1.5},
+		{"m": "rugRound", "x": -1.0, "z": 0.9}, {"m": "table", "x": -1.0, "z": 0.9}, {"m": "books", "x": -1.0, "z": 0.9, "y": 0.65},
+		{"m": "chair", "x": -1.4, "z": 0.32}, {"m": "chair", "x": -0.6, "z": 0.32},
+		{"m": "chair", "x": -1.4, "z": 1.48, "yaw": 180.0}, {"m": "chair", "x": -0.6, "z": 1.48, "yaw": 180.0},
+		{"m": "plant", "x": -2.0, "z": 1.95},
+	],
+	# 3 Dorf Südwest (3 breit, 2 Geschosse): unten Stube, oben Schlafraum
+	[
+		{"m": "bedSingle", "wall": "back", "a": -3.0}, {"m": "cabinetBed", "wall": "back", "a": -1.95},
+		{"m": "bookcaseClosedWide", "wall": "back", "a": 2.8},
+		{"m": "table", "x": 2.4, "z": 0.5}, {"m": "chair", "x": 2.0, "z": -0.08}, {"m": "chair", "x": 2.8, "z": -0.08},
+		{"m": "chair", "x": 2.0, "z": 1.08, "yaw": 180.0}, {"m": "chair", "x": 2.8, "z": 1.08, "yaw": 180.0},
+		{"m": "bench", "wall": "left", "a": 0.8}, {"m": "coatRack", "x": -3.2, "z": 1.9}, {"m": "plant", "x": 3.3, "z": 1.95},
+		{"m": "bedDouble", "wall": "back", "a": 0.0, "level": 1}, {"m": "bookcaseClosed", "wall": "back", "a": 2.8, "level": 1},
+		{"m": "rugRect", "x": 0.0, "z": 0.3, "level": 1},
+	],
+	# 4 Dorf Nord 1 (3 breit, Tür bei x = 0): Arbeitsstube
+	[
+		{"m": "bedSingle", "wall": "back", "a": -3.0}, {"m": "cabinetBed", "wall": "back", "a": -1.95},
+		{"m": "desk", "wall": "back", "a": 0.0}, {"m": "stool", "x": 0.0, "z": -1.2, "yaw": 180.0},
+		{"m": "books", "x": 0.0, "z": -1.9, "y": 0.77}, {"m": "bookcaseClosedWide", "wall": "back", "a": 2.8},
+		{"m": "bench", "wall": "left", "a": 0.9},
+		{"m": "tableRound", "x": 2.5, "z": 0.6}, {"m": "chair", "x": 1.6, "z": 0.6, "yaw": 90.0},
+		{"m": "chair", "x": 3.4, "z": 0.6, "yaw": -90.0}, {"m": "plant", "x": -3.2, "z": 1.95},
+	],
+	# 5 Dorf Nord 2 (2 breit, Tür bei x = -1,3; Schweinegehege an der Wand): Stube
+	[
+		{"m": "bookcaseClosed", "wall": "back", "a": -1.5}, {"m": "bedSingle", "wall": "back", "a": 1.3},
+		{"m": "cabinetBed", "wall": "back", "a": 0.2},
+		{"m": "rugRound", "x": 1.4, "z": 0.9}, {"m": "table", "x": 1.4, "z": 0.9}, {"m": "books", "x": 1.4, "z": 0.9, "y": 0.65},
+		{"m": "chair", "x": 1.0, "z": 0.32}, {"m": "chair", "x": 1.8, "z": 0.32},
+		{"m": "chair", "x": 1.0, "z": 1.48, "yaw": 180.0}, {"m": "chair", "x": 1.8, "z": 1.48, "yaw": 180.0},
+	],
+	# 6 Dorf Nordost (3 breit, 2 Geschosse): unten Wohnstube, oben Schlafraum
+	[
+		{"m": "bedSingle", "wall": "back", "a": -3.0}, {"m": "cabinetBed", "wall": "back", "a": -1.95},
+		{"m": "bookcaseClosedWide", "wall": "back", "a": 2.8},
+		{"m": "rugRound", "x": -2.3, "z": 0.7}, {"m": "table", "x": -2.3, "z": 0.7},
+		{"m": "chair", "x": -2.8, "z": 0.12}, {"m": "chair", "x": -1.8, "z": 0.12},
+		{"m": "chair", "x": -2.8, "z": 1.28, "yaw": 180.0}, {"m": "chair", "x": -1.8, "z": 1.28, "yaw": 180.0},
+		{"m": "sideTableDrawers", "wall": "right", "a": 1.0}, {"m": "plant", "x": 3.3, "z": 1.95},
+		{"m": "bedSingle", "wall": "back", "a": -2.6, "level": 1}, {"m": "bookcaseOpen", "wall": "right", "a": 0.0, "level": 1},
+	],
+	# 7 Einsiedlerhütte (2 breit, Tür bei x = -1,3)
+	[
+		{"m": "bedSingle", "wall": "back", "a": 1.3}, {"m": "sideTableDrawers", "wall": "back", "a": -1.4},
+		{"m": "rugRound", "x": 1.3, "z": 0.8}, {"m": "tableRound", "x": 1.3, "z": 0.8}, {"m": "books", "x": 1.3, "z": 0.8, "y": 0.73},
+		{"m": "chair", "x": 0.5, "z": 0.8, "yaw": 90.0}, {"m": "chair", "x": 2.1, "z": 0.8, "yaw": -90.0},
+		{"m": "plant", "x": -2.0, "z": -0.9}, {"m": "box", "x": -2.0, "z": -1.9},
+	],
+]
 # Halbe Breite dessen, der um das Bauwerk herumläuft. Anhalt ist die Spielerkapsel (Radius
 # 0,32 in setup_player()); Tiere und Passanten liegen in derselben Größenordnung. Derselbe
 # Zuschlag steckt in BARREL_BLOCK_RADIUS - die beiden gehören gedanklich zusammen.
@@ -426,9 +537,6 @@ var house_data = []
 # Schweinegehege: {pos, facing} = Hausrahmen des Nachbarhauses, center = Mittelpunkt der Fläche,
 # zone_radius = Wanderkreis der Schweine
 var pig_pen = {}
-# Gemeinsames Material für Unterboden und Geschossdecken der Häuser (lazy, siehe add_house_slab)
-var house_slab_material: StandardMaterial3D
-var house_core_material: StandardMaterial3D
 var hermit_house = {}
 var hof_spine = []
 var dorf_spine = []
@@ -3693,6 +3801,10 @@ func setup_map_layout():
 		"lantern": {"cell": 0, "side": 1},
 	})
 	mark_house_occupied(hermit_house)
+	# Möblierung zuordnen: nach Reihenfolge, die Einsiedlerhütte steht am Ende der Liste
+	for i in range(house_data.size()):
+		house_data[i]["furniture"] = HOUSE_FURNITURE[i]
+	hermit_house["furniture"] = HOUSE_FURNITURE[house_data.size()]
 
 ## Ein Haus an einer geraden Straße (Strecke a->b): foot ist der Punkt auf der Straßenmitte, vor
 ## dem die Tür liegt; side wählt die Straßenseite. Das Haus wird so verschoben, dass seine
@@ -4200,80 +4312,137 @@ func build_house(house: Dictionary):
 			build_house_floor(root, w, i, j, center)
 
 	build_house_interior(root, w, floors)
+	for item in house.get("furniture", []):
+		add_house_furniture(root, item, w)
+	# Innenlicht: Im Haus kommt nur Umgebungslicht an (Dach und Wände halten die Sonne ab), mit
+	# dem kühlen Ambient-Blau wirken Möbel und Wände grau. Eine warme Lampe je Geschoss, ohne
+	# Schatten (billig). Die Reichweite endet knapp hinter der Wand, damit der Rasen draußen
+	# nicht leuchtet.
+	for level in range(floors):
+		var lamp = OmniLight3D.new()
+		lamp.position = Vector3(0, level * HOUSE_CELL + HOUSE_CELL * 0.75, 0)
+		lamp.light_color = Color(1.0, 0.82, 0.58)
+		lamp.light_energy = 1.5
+		lamp.omni_range = w * HOUSE_CELL / 2.0 + 0.6
+		lamp.omni_attenuation = 1.2
+		root.add_child(lamp)
 	build_house_roof(root, house)
 	build_house_extras(root, house)
 
-## Innenleben, das man von draußen sieht: Unterboden, Zwischendecken, oberste Decke und ein
-## dunkler Kern. Ursache für "da kann man durchschauen" (Nutzer 2026-10-06): Das Haus ist innen
-## leer, Fenster und Türloch liegen sich in Front-, Rück- und Seitenwand gegenüber - ein Strahl
-## geht durch beide und man sieht den Himmel durch das Haus (per Strahltest nachgewiesen:
-## Strahlen durch die Wandstücke selbst gehen NICHT durch, nur durch gegenüberliegende Öffnungen).
-## Dazu war das Dach von unten einseitig, also unsichtbar. Abhilfe:
-## - oberste Decke bei JEDEM Haus (nicht nur zwischen Geschossen) deckt die Dachunterseite ab
-## - Kern: die hintere Zellenreihe (Erdgeschoss) und beide Reihen aller Obergeschosse sind
-##   dunkel ausgefüllt. Die vordere Reihe im Erdgeschoss bleibt ein Vorraum, damit die Tür
-##   weiter begehbar ist (Entscheidung vom 2026-10-04); dort liegen Öffnungen nur in der
-##   Fassade, es gibt also keine Gegenüberliegende. Der Kern im Erdgeschoss hat Kollision, im
-##   Obergeschoss nicht (dorthin kommt niemand).
-## Alle Platten sind EINE Box je Haus statt je Zelle: Zwischen Zellplatten lag eine 5-cm-Fuge,
-## durch die man in der Hausmitte bis aufs Gras sah. Sie enden mitten in der Wandstärke
-## (0,05 Zellen hinter der Innenfläche), damit ihre Kanten weder an der Außenfläche flackern
-## noch als Spalt zur Wand stehen.
+## Innenraum: hohl und begehbar statt des früheren dunklen Kerns. Nutzer 2026-10-06: "Jetzt ist
+## eine schwarze Wand mitten in den Häusern? Warum? Ich will die ja eventuell auch von innen
+## nutzen, da können eventuell ja auch Treppen und so rein." Der Kern (Commit 301ca53) war die
+## Antwort auf "man sieht durch das Haus durch" und hat dafür den halben Raum zugemauert.
+## Jetzt bleiben Wände, Fenster und Türloch offen; gegenüberliegende Fenster dürfen Durchblick
+## geben, das ist bei einem echten Raum so. Der Raum bekommt:
+## - Unterboden und Zwischendecken aus floorFull.glb (Furniture Kit) statt aus Quadern: eine
+##   geschlossene Platte füllt die Fugen der Bretter (siehe build_house_floor) und deckt bei
+##   Zweistöckern das Obergeschoss von unten ab.
+## - Möbel aus dem Furniture Kit (add_house_furniture), je Haus von Hand gelegt.
+## Die Kit-Materialien sind alle doppelseitig (GEMESSEN: cull_mode DISABLED), Wandinnenseiten
+## und das Dach von unten sind also sichtbar - kein Ersatz nötig. Die Platte endet mitten in der
+## Wandstärke (0,05 Zellen hinter der Innenfläche), damit ihre Kanten weder an der Außenfläche
+## flackern noch als Spalt zur Wand stehen.
+## Für später (Treppe): stairsOpen.glb (Furniture Kit, 1,82 x 1,34 x 0,79 im Modellmaß) oder
+## stairs-wood.glb (Fantasy Kit) an eine Seitenwand; die Zwischendecke bräuchte dort ein Loch
+## (zwei Platten statt einer) und das Obergeschoss Kollision.
 func build_house_interior(root: Node3D, w: int, floors: int):
 	var s = HOUSE_CELL
 	var half_w = w * s / 2.0 - 0.05 * s
 	var half_d = HOUSE_DEPTH_CELLS * s / 2.0 - 0.05 * s
-	var slab_size = Vector3(half_w * 2.0, 0.05, half_d * 2.0)
-	add_house_box(root, Vector3(0, 0, 0), slab_size, house_slab_material_get(), false)
 	for level in range(floors):
-		add_house_box(root, Vector3(0, (level + 1) * s - 0.03, 0),
-				Vector3(slab_size.x, 0.06, slab_size.z), house_slab_material_get(), false)
-	# Kern bis zur Wandinnenfläche (0,4 Zellen von der Mitte der Randzelle), von Decke zu Boden
-	var core_half_w = w * s / 2.0 - 0.1 * s
-	var core_half_d = HOUSE_DEPTH_CELLS * s / 2.0 - 0.1 * s
-	var core_mat = house_core_material_get()
-	# Erdgeschoss: nur die hintere Reihe (z von Rückwandinnenfläche bis Reihenmitte)
-	var back_depth = core_half_d  # hinten bis z = 0
-	add_house_box(root, Vector3(0, 0.03 + (s - 0.09) / 2.0, -back_depth / 2.0),
-			Vector3(core_half_w * 2.0, s - 0.09, back_depth), core_mat, true)
-	# Obergeschosse: beide Reihen
-	for level in range(1, floors):
-		add_house_box(root, Vector3(0, level * s + (s - 0.06) / 2.0, 0),
-				Vector3(core_half_w * 2.0, s - 0.06, core_half_d * 2.0), core_mat, false)
+		# Ebene 0: Unterboden mit Oberkante +2,5 cm; höhere Ebenen: dieselbe Platte als
+		# Zwischendecke und Boden des Obergeschosses, mittig auf Geschosshöhe
+		add_house_slab(root, Vector3(0, level * s, 0), Vector2(half_w * 2.0, half_d * 2.0))
+		if level > 0:
+			for i in range(w):
+				for j in range(HOUSE_DEPTH_CELLS):
+					var center = Vector3((i + 0.5 - w / 2.0) * s, level * s,
+							(j + 0.5 - HOUSE_DEPTH_CELLS / 2.0) * s)
+					build_house_floor(root, w, i, j, center)
 
-func house_slab_material_get() -> StandardMaterial3D:
-	if house_slab_material == null:
-		house_slab_material = StandardMaterial3D.new()
-		house_slab_material.albedo_color = Color(0.38, 0.26, 0.15)
-		house_slab_material.roughness = 0.9
-	return house_slab_material
+## Eine geschlossene Platte aus floorFull.glb (1 x 0,05 x 1 im Modell, Ursprung an der Ecke,
+## GEMESSEN): in der Fläche auf size gestreckt, die Dicke bleibt 0,05 m. center ist die Mitte
+## der Platte, auch in der Höhe.
+func add_house_slab(root: Node3D, center: Vector3, size: Vector2):
+	var slab = HOUSE_SLAB.instantiate()
+	slab.scale = Vector3(size.x, 1.0, size.y)
+	# Das Modell liegt bei x 0...1 und z -1...0: auf die Mitte schieben
+	slab.position = center + Vector3(-size.x / 2.0, -0.025, size.y / 2.0)
+	root.add_child(slab)
 
-## Sehr dunkles, mattes Braun: hinter einem Fenster soll ein dunkler Innenraum wirken, kein
-## schwarzes Loch. Beidseitig sichtbar, damit es auch aus dem Vorraum von der Rückseite stimmt.
-func house_core_material_get() -> StandardMaterial3D:
-	if house_core_material == null:
-		house_core_material = StandardMaterial3D.new()
-		house_core_material.albedo_color = Color(0.13, 0.09, 0.07)
-		house_core_material.roughness = 1.0
-		house_core_material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	return house_core_material
+## Bounding-Box aller Meshes eines Knotens in dessen lokalem Raum, Transformkette
+## mitgerechnet (die Kit-Modelle haben ihre Teile in Unterknoten).
+func node_mesh_aabb(node: Node3D) -> AABB:
+	var box = AABB()
+	var first = true
+	for mesh_node in node.find_children("*", "MeshInstance3D", true, false):
+		var t = Transform3D.IDENTITY
+		var cur: Node = mesh_node
+		while cur != null and cur != node:
+			t = cur.transform * t
+			cur = cur.get_parent()
+		var bb = t * mesh_node.get_aabb()
+		box = bb if first else box.merge(bb)
+		first = false
+	return box
 
-func add_house_box(root: Node3D, center: Vector3, size: Vector3, mat: Material, with_collision: bool):
-	var box = MeshInstance3D.new()
-	var mesh = BoxMesh.new()
-	mesh.size = size
-	box.mesh = mesh
-	box.material_override = mat
-	box.position = center
-	root.add_child(box)
-	if with_collision:
+## Stellt ein Möbelstück in den Raum. Die Furniture-Kit-Modelle haben den Ursprung an einer
+## Ecke der Grundfläche (GEMESSEN, z. B. Stuhl x 0...0,2 / z -0,2...0), deshalb wird die
+## Bounding-Box zur Laufzeit gemessen und das Stück mit der Mitte seiner Grundfläche auf einen
+## Pivot gesetzt, Unterkante auf y = 0. Modellvorderseite ist +z, Rückseite -z (an Bettköpfen,
+## Stuhllehnen und Regalrücken zu sehen).
+## item: {m: Modellname, wall: "back"|"front"|"left"|"right", a: Lage entlang der Wand in m ab
+## Raummitte} für Stücke an der Wand (Rücken zur Wand, Blick in den Raum), oder
+## {m, x, z, yaw} für freistehende Stücke (yaw in Grad). Optional y (Höhe über dem Boden, für
+## Dinge auf einem Tisch) und level (Geschoss, Standard 0).
+func add_house_furniture(root: Node3D, item: Dictionary, w: int):
+	var def: Array = FURNITURE[item.m]
+	var piece = def[0].instantiate()
+	var bb = node_mesh_aabb(piece)
+	var k = FURNITURE_SCALE
+	var size = bb.size * k
+	piece.scale = Vector3.ONE * k
+	piece.position = -Vector3(bb.position.x + bb.size.x / 2.0, bb.position.y,
+			bb.position.z + bb.size.z / 2.0) * k
+	var hx = w * HOUSE_CELL / 2.0 - 0.1 * HOUSE_CELL
+	var hz = HOUSE_DEPTH_CELLS * HOUSE_CELL / 2.0 - 0.1 * HOUSE_CELL
+	var gap = 0.03
+	var pos = Vector3.ZERO
+	var yaw = 0.0
+	match item.get("wall", ""):
+		"back":
+			pos = Vector3(item.a, 0, -hz + size.z / 2.0 + gap)
+		"front":
+			pos = Vector3(item.a, 0, hz - size.z / 2.0 - gap)
+			yaw = 180.0
+		"left":
+			pos = Vector3(-hx + size.z / 2.0 + gap, 0, item.a)
+			yaw = 90.0
+		"right":
+			pos = Vector3(hx - size.z / 2.0 - gap, 0, item.a)
+			yaw = -90.0
+		_:
+			pos = Vector3(item.x, 0, item.z)
+			yaw = item.get("yaw", 0.0)
+	# Boden: Oberkante der höchsten Bretter (PATH_SURFACE_HEIGHT), je Geschoss eine Zelle höher
+	pos.y = item.get("level", 0) * HOUSE_CELL + PATH_SURFACE_HEIGHT + item.get("y", 0.0)
+	var pivot = Node3D.new()
+	pivot.position = pos
+	pivot.rotation.y = deg_to_rad(yaw)
+	root.add_child(pivot)
+	pivot.add_child(piece)
+	# Kollision nur für große Stücke, nur im Erdgeschoss (oben kommt niemand hin), nicht für
+	# Dinge auf einem Tisch
+	if def[1] and item.get("level", 0) == 0 and not item.has("y"):
 		var body = StaticBody3D.new()
 		var shape = CollisionShape3D.new()
-		var bshape = BoxShape3D.new()
-		bshape.size = size
-		shape.shape = bshape
+		var box = BoxShape3D.new()
+		box.size = size
+		shape.shape = box
+		shape.position = Vector3(0, size.y / 2.0, 0)
 		body.add_child(shape)
-		box.add_child(body)
+		pivot.add_child(body)
 
 ## Bretterboden einer Zelle. Ursache für "durch die Bodendielen sieht man das Gras" (Nutzer
 ## 2026-10-04, spät): planks.glb ist KEINE Platte, sondern einzelne Bretter (GEMESSEN: Oberseiten
