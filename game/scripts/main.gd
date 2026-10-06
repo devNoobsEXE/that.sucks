@@ -3436,6 +3436,7 @@ func setup_decorations():
 	setup_pond()
 	setup_pig_pen()
 	setup_hermit_hut()
+	setup_village_details()
 
 ## Auf Nutzerwunsch mehrere kleinere, organisch abgerundete Hügel statt eines einzelnen großen
 ## Doms - wirkt dynamischer/natürlicher (Feedback: "muss halt viel dynamischer sein") und lässt
@@ -3801,6 +3802,13 @@ func setup_map_layout():
 		"lantern": {"cell": 0, "side": 1},
 	})
 	mark_house_occupied(hermit_house)
+	# Brunnenplatz und Karren (setup_village_details): vor Hügeln und Bäumen reservieren, damit dort
+	# nichts wächst. Radius 6 m Platzierungssperre, der Brunnen samt Bänken (bis 3,3 m) ist Hindernis.
+	var plaza_spine_mid = dorf_spine[2].lerp(dorf_spine[3], 0.5)
+	village_plaza_pos = plaza_spine_mid + VILLAGE_PLAZA_OFFSET
+	mark_occupied(village_plaza_pos, 6.0, 3.4)
+	village_cart_pos = plaza_spine_mid + Vector3(6.5, 0, 3.7)
+	mark_occupied(village_cart_pos, 3.5, 1.9)
 	# Möblierung zuordnen: nach Reihenfolge, die Einsiedlerhütte steht am Ende der Liste
 	for i in range(house_data.size()):
 		house_data[i]["furniture"] = HOUSE_FURNITURE[i]
@@ -3952,6 +3960,9 @@ func setup_paths():
 	# Das Ende liegt 0,6 m VOR der Türschwelle: die Kachel (2 m) reicht so bis in die Türöffnung.
 	for house in house_data:
 		add_path_segment(house.foot, house.door_front + house.front * 0.6, HOUSE_STUB_TILE_SCALE)
+
+	# Stichweg zum Brunnenplatz (setup_village_details): wie die Hauswege, keine Route
+	add_path_segment(dorf_spine[2].lerp(dorf_spine[3], 0.5), village_plaza_pos + Vector3(0, 0, -1.9), HOUSE_STUB_TILE_SCALE)
 
 	build_route_connections()
 
@@ -4272,6 +4283,150 @@ func is_placement_free(pos: Vector3, path_clearance: float) -> bool:
 		if pos.distance_to(occupied.pos) < occupied.radius:
 			return false
 	return true
+
+# --- Dorfdetails aus dem Fantasy Town Kit --------------------------------------------------
+# Nutzer 2026-10-06: "Ist schön, aber Details fehlen." Alles aus Kit-Modellen, nichts aus
+# Grundkörpern. Maße GEMESSEN (Vertexdaten, Transformkette), Modellmaß -> Spielmaß:
+# stall-bench 0,26 x 0,23 x 0,94 (Länge entlang z), hedge 0,25 x 0,25 x 1,0 (Streifen am +x-Rand),
+# fountain-round-detail 2,0 x 0,48 x 2,0, cart-high 0,89 x 0,54 x 1,34 (Rad-Achse entlang x),
+# lantern 0,22 x 1,56 x 0,22, rock-wide 1,09 x 1,02 x 1,57, stall-stool 0,26 x 0,23 x 0,26.
+const VILLAGE_BENCH = preload(KIT_DIR + "stall-bench.glb")
+const VILLAGE_STOOL = preload(KIT_DIR + "stall-stool.glb")
+const VILLAGE_HEDGE = preload(KIT_DIR + "hedge.glb")
+const VILLAGE_FOUNTAIN = preload(KIT_DIR + "fountain-round-detail.glb")
+const VILLAGE_CART = preload(KIT_DIR + "cart-high.glb")
+const VILLAGE_ROCK_WIDE = preload(KIT_DIR + "rock-wide.glb")
+const VILLAGE_ROCK_SMALL = preload(KIT_DIR + "rock-small.glb")
+# Häuser (Index in house_data) mit Bank an der Fassade, mit Seite (+1/-1 von der Tür aus)
+const VILLAGE_BENCH_HOUSES = {0: 1.0, 3: 1.0, 4: -1.0}
+# Häuser mit niedriger Hecke zu beiden Seiten des Stichwegs
+const VILLAGE_HEDGE_HOUSES = [1, 2, 5, 6]
+# Brunnenplatz: 4,4 m südlich der Mitte der Dorfstraße zwischen dorf_spine[2] und [3] (auf der
+# Seite ohne Häuser), ein kurzer Stichweg führt hin. Der Karren steht daneben am Straßenrand.
+const VILLAGE_PLAZA_OFFSET = Vector3(0, 0, 4.4)
+const VILLAGE_FOUNTAIN_SCALE = 1.5
+var village_plaza_pos = Vector3.ZERO
+var village_cart_pos = Vector3.ZERO
+
+## Stellt ein Kit-Modell als Dekoration auf den Boden: Grundfläche mittig auf pos, Unterkante auf
+## dem Gelände, gedreht um yaw. solid: "" ohne Kollision, "box" mit Quader, "cylinder" mit
+## Zylinder (jeweils aus der gemessenen Bounding-Box, damit die Kollision zum Modell passt).
+func add_village_prop(model: PackedScene, pos: Vector3, prop_scale: Vector3, yaw: float,
+		solid: String = "") -> Node3D:
+	var piece = model.instantiate()
+	var bb = node_mesh_aabb(piece)
+	var size = bb.size * prop_scale
+	piece.scale = prop_scale
+	piece.position = -Vector3((bb.position.x + bb.size.x / 2.0) * prop_scale.x, bb.position.y * prop_scale.y,
+			(bb.position.z + bb.size.z / 2.0) * prop_scale.z)
+	var pivot = Node3D.new()
+	pivot.position = Vector3(pos.x, get_hill_height_at(pos), pos.z)
+	pivot.rotation.y = yaw
+	add_child(pivot)
+	pivot.add_child(piece)
+	if solid != "":
+		var body = StaticBody3D.new()
+		var shape = CollisionShape3D.new()
+		if solid == "cylinder":
+			var cyl = CylinderShape3D.new()
+			cyl.radius = max(size.x, size.z) / 2.0 * 0.95
+			cyl.height = size.y
+			shape.shape = cyl
+		else:
+			var box = BoxShape3D.new()
+			box.size = size
+			shape.shape = box
+		shape.position = Vector3(0, size.y / 2.0, 0)
+		body.add_child(shape)
+		pivot.add_child(body)
+	return pivot
+
+## Punkt in Hauskoordinaten (x entlang der Front, z nach vorn) in Weltkoordinaten.
+func house_local_to_world(house: Dictionary, local: Vector3) -> Vector3:
+	return house.pos + local.rotated(Vector3.UP, house.facing)
+
+## Frei für ein Dekostück am Weg: nicht auf Weg oder Rand, nicht in Hindernissen (Bäume, Häuser,
+## Teich), nicht an einem Hügel und nicht im Platz um den Shop.
+func village_spot_free(pos: Vector3, path_clear: float) -> bool:
+	if distance_to_path(pos) < path_clear:
+		return false
+	if is_inside_obstacle(pos) or is_in_shop_zone(pos):
+		return false
+	return get_hill_height_at(pos) < 0.02
+
+func setup_village_details():
+	# Laternen entlang der beiden geraden Straßen, abwechselnd links und rechts, 2,1 m neben der
+	# Mitte (Wegkachel 3 m breit, Rand bei 1,5). Maßstab wie die Fassadenlaternen (0,45 Zellen
+	# = 1,8 m). Feste Abstände statt Würfeln, damit das Dorf bei jedem Start gleich aussieht.
+	var lantern_scale = 0.45 * HOUSE_CELL
+	for spine in [hof_spine, dorf_spine]:
+		var index = 0
+		for s in range(spine.size() - 1):
+			var a: Vector3 = spine[s]
+			var b: Vector3 = spine[s + 1]
+			var length = a.distance_to(b)
+			var dir = (b - a).normalized()
+			var normal = Vector3(-dir.z, 0, dir.x)
+			var d = 3.5
+			while d < length - 2.0:
+				var side = 1.0 if index % 2 == 0 else -1.0
+				index += 1
+				var pos = a + dir * d + normal * side * 2.1
+				# 1,9 m: weiter als die halbe Stichwegbreite (1,0) plus Rand, die Laterne soll
+				# neben dem Weg stehen, nicht darauf
+				if village_spot_free(pos, 1.9):
+					add_village_prop(HOUSE_LANTERN, pos, Vector3.ONE * lantern_scale, 0.0, "cylinder")
+					mark_occupied(pos, 0.6, 0.45)
+				d += 8.0
+
+	# Bänke an der Fassade: neben der Tür, in der Nachbarzelle, mit 0,75 m Luft zur Wand (die
+	# Läden stehen 0,2 m ab). Länge 1,9 m entlang der Wand; der Stichweg (1 m Halbbreite) bleibt
+	# frei, weil die Bank erst 1,47 m neben der Türmitte beginnt.
+	for index in VILLAGE_BENCH_HOUSES:
+		var house = house_data[index]
+		var door_x = (house.door + 0.5 - house.w / 2.0) * HOUSE_CELL
+		var local = Vector3(door_x + VILLAGE_BENCH_HOUSES[index] * HOUSE_CELL, 0,
+				HOUSE_DEPTH_CELLS * HOUSE_CELL / 2.0 + 0.75)
+		add_village_prop(VILLAGE_BENCH, house_local_to_world(house, local),
+				Vector3.ONE * 2.0, house.facing + PI / 2.0, "box")
+
+	# Vorgärten: niedrige Hecken (0,43 m breit, 0,6 hoch, 1,7 lang) beidseits des Stichwegs, von
+	# 0,4 m vor der Wand bis 1,7 m vor die Straßenmitte - nicht auf den Weg.
+	for index in VILLAGE_HEDGE_HOUSES:
+		var house = house_data[index]
+		var door_x = (house.door + 0.5 - house.w / 2.0) * HOUSE_CELL
+		for side in [-1.0, 1.0]:
+			var local = Vector3(door_x + side * 1.5, 0, HOUSE_DEPTH_CELLS * HOUSE_CELL / 2.0 + 0.4 + 0.85)
+			add_village_prop(VILLAGE_HEDGE, house_local_to_world(house, local),
+					Vector3(1.7, 2.4, 1.7), house.facing, "box")
+
+	# Brunnenplatz am Dorf: Brunnen (3 m Durchmesser, 0,72 hoch), zwei Bänke seitlich mit Blick
+	# zum Brunnen, zwei Laternen am Wegansatz. Der Platz wurde in setup_map_layout reserviert.
+	var plaza = village_plaza_pos
+	add_village_prop(VILLAGE_FOUNTAIN, plaza, Vector3.ONE * VILLAGE_FOUNTAIN_SCALE, 0.0, "cylinder")
+	for side in [-1.0, 1.0]:
+		add_village_prop(VILLAGE_BENCH, plaza + Vector3(side * 2.9, 0, 0), Vector3.ONE * 2.0, 0.0, "box")
+		add_village_prop(HOUSE_LANTERN, plaza + Vector3(side * 1.7, 0, -2.4),
+				Vector3.ONE * lantern_scale, 0.0, "cylinder")
+	# Karren mit Heu am Straßenrand neben dem Platz, quer zur Straße
+	add_village_prop(VILLAGE_CART, village_cart_pos, Vector3.ONE * 2.0, PI / 2.0 + 0.2, "box")
+
+	# Einsiedlerhütte: Felsen am Rand und ein Hocker neben der Tür - die Hütte soll abgelegen
+	# und gewachsen wirken, nicht gepflegt. Prüfung wie bei den Laternen, weil dort Bäume stehen
+	# können (der Platz um die Hütte ist nicht reserviert).
+	var hermit = hermit_house
+	var rock_spots = [
+		[Vector3(4.6, 0, -0.6), VILLAGE_ROCK_WIDE, 0.9, 0.3],
+		[Vector3(-4.2, 0, -2.2), VILLAGE_ROCK_SMALL, 0.8, 1.9],
+		[Vector3(3.9, 0, 3.6), VILLAGE_ROCK_SMALL, 0.55, 0.7],
+	]
+	for spot in rock_spots:
+		var pos = house_local_to_world(hermit, spot[0])
+		if village_spot_free(pos, 0.0):
+			add_village_prop(spot[1], pos, Vector3.ONE * spot[2], spot[3], "box")
+	var stool_pos = house_local_to_world(hermit, Vector3(-3.1, 0, 3.0))
+	if village_spot_free(stool_pos, 0.0):
+		add_village_prop(VILLAGE_STOOL, stool_pos, Vector3.ONE * 2.0, hermit.facing + 0.5)
 
 ## Die Dorfhäuser, jeweils dort wo setup_map_layout() sie festgelegt hat.
 func setup_houses():
