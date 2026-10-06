@@ -56,6 +56,44 @@ reinen Spiel-Branch, auf dem die drei Code-Branches zusammen lagen.
 offen ist, steht unter *Wartet auf Entscheidung* (Zahlen, die nur im Spiel zu beurteilen
 sind) und unter *Ungeprüft* (Randfälle, die niemand gesehen hat).
 
+## Aus dem Playtest mit dem Nutzer (2026-10-06, Abend) — Dorf innen, Details, Schild
+
+Gespielt auf dem Stand mit Sperrzone, Dorf, Gehege und Shop (`feature/shop-dach-schild`). Der
+Nutzer wörtlich: „Schweinestall ist super. Jetzt ist eine schwarze Wand mitten in den Häusern?
+Warum? Ich will die ja eventuell auch von innen nutzen, da können eventuell ja auch Treppen und
+so rein. Ich komme schon in die Häuser. Shop-Schild ist ja auch irgendwie mit Grundkörpern
+gemacht, oder? Wir sollten von diesen Grundkörper-Dingern wegkommen. Ist schön, aber Details
+fehlen." Umgesetzt auf `feature/shop-dach-schild`, **noch nicht gespielt**.
+
+- [x] **Schweinestall.** „Schweinestall ist super." Bestätigt, nichts zu tun.
+- [x] **Schwarze Wand mitten im Haus.** **Ursache (im Code nachgesehen):** Der dunkle Kern kommt
+      aus Commit `301ca53` (`build_house_interior()`): Als Antwort auf „man kann durchschauen"
+      mauerte er die hintere Zellenreihe im Erdgeschoss und beide Reihen aller Obergeschosse mit
+      einer sehr dunklen Box zu. Ein Haus war damit kein Raum, sondern ein Gang mit Wand dahinter.
+      **Behoben:** Kern entfernt, die Häuser sind innen hohl. Unterboden und Zwischendecken aus
+      `floorFull.glb` (Furniture Kit) statt aus Quadern. Gemessen: Alle Kit-Materialien sind
+      doppelseitig (cull_mode DISABLED), Wandinnenseiten und Dach von unten sind sichtbar - das
+      frühere „Dach ist von unten unsichtbar" galt nur für den Strahltest, nicht fürs Auge. Die
+      oberste Decke entfällt deshalb. Durchsicht durch gegenüberliegende Fenster ist gewollt.
+      Im Testbild (Kamera im Haus) lesen sich alle Räume als Raum, Boden, Wände, Dachunterseite,
+      Zweistöcker mit sichtbarem Obergeschoss-Boden.
+- [x] **Möblierung.** Je Haus von Hand gelegte Stücke aus dem Furniture Kit (`HOUSE_FURNITURE`):
+      Betten, Nachttische, Tische mit Stühlen und Teppich, Regale, Bänke, Schreibtisch, Pflanzen.
+      Maßstab 2,0 (gemessen: `doorway.glb` 1,01 hoch = unsere Tür 1,95 m). Kollision nur für große
+      Stücke; Türweg per Kapsel-Probe in allen acht Häusern frei. Dazu eine warme Lampe je Geschoss
+      (ohne Lampe war der Raum blaugrau und dunkel). Zweistöcker haben oben Bett/Regal, ohne Kollision.
+- [x] **Shop-Schild aus Grundkörpern.** `add_sign_box()` ist weg: Schildfläche aus `planks.glb`,
+      Rahmen und Aufhängung aus `pillar-wood.glb`; nur die Schrift ist `Label3D`. Banner bleiben.
+- [x] **„Details fehlen" (außen).** Brunnenplatz im Dorf (Brunnen, zwei Bänke, zwei Laternen,
+      Stichweg), Heukarren daneben, Straßenlaternen an Hof- und Dorfstraße, Bänke an drei
+      Fassaden, Vorgarten-Hecken an vier Häusern, Felsen und Hocker an der Einsiedlerhütte.
+- [x] **Grundsatz „Sichtbares aus Modellen statt aus Grundkörpern"** in DECISIONS.md festgehalten.
+- [ ] **Offen aus dieser Runde:** Treppe und begehbares Obergeschoss (Nutzer: „eventuell") -
+      Obergeschoss-Boden liegt, es fehlt Treppe (`stairsOpen.glb`/`stairs-wood.glb`), ein Loch in
+      der Zwischendecke und Kollision oben. Verbleibende Grundkörper im Spiel: Kippen-Modell
+      (`CylinderMesh` x3 in `cigarette`-Bau), Funkenpartikel (`SphereMesh`), Bodenplatte
+      (`BoxMesh`, Absicht, siehe CLAUDE.md) sowie die selbst gebauten Hügel- und Teichnetze.
+
 ## Aus dem Playtest mit dem Nutzer (2026-10-06) — Dorf
 
 Gespielt auf `test/dorf` (Häuser mit Vielfalt, Obergeschossen und Bodenfix). Gesamteindruck:
@@ -85,7 +123,8 @@ zweiter `umsetzer` auf `feature/shop-dach-schild` (hier nur zur Herkunft).
       hinten), weil die Häuser innen leer waren; zusätzlich war das Dach von unten einseitig
       (unsichtbar). **Behoben:** dunkler Kern in der hinteren Reihe und allen Obergeschossen, Decke
       unter dem Dach bei jedem Haus; der Vorraum hinter der Tür bleibt begehbar. Danach null
-      Durchblicke in allen acht Häusern (Giebel ebenfalls dicht). Der Nutzer vermutete „nicht
+      Durchblicke in allen acht Häusern (Giebel ebenfalls dicht). **Später überholt:** Der Kern wurde
+      am Abend wieder entfernt (siehe oben, „Schwarze Wand"). Der Nutzer vermutete „nicht
       richtig gecheckt, wie man das zusammensetzt": Die Stapelung selbst (Geschoss 2,6 m, gemessen)
       war richtig, kaputt war die Leere dahinter.
 - [x] **Fensterläden nach innen.** „Bei manchen Fenstern scheinen die Fensterläden nach innen
@@ -1098,6 +1137,15 @@ Gebaut, aber im laufenden Spiel noch nicht angesehen. Der `playtest`-Agent arbei
 Liste ab. **Am 2026-09-20 deutlich geschrumpft:** Der Nutzer hatte den Großteil längst
 gespielt, es war nur nie hier eingetragen.
 
+- [ ] **Häuser innen, Dorfdetails, Shop-Schild (2026-10-06, Abend, `feature/shop-dach-schild`)** —
+      nur per Testkamera angesehen, nie gespielt. Im Spiel zu beurteilen: Wirken die Räume als
+      Räume (Möbelgröße neben der 1,4-m-Figur, Stühle/Tische nicht zu klein)? Kommt man durch die
+      Möbel nicht ins Hängen (Kollisionsboxen von Bett, Tisch, Regal)? Ist das Innenlicht zu
+      warm/hell, und leuchtet draußen der Rasen neben einer Wand (sollte nicht)? Zweistöcker von
+      außen durchs Fenster: Obergeschoss mit Boden und Möbeln lesbar? Brunnenplatz, Bänke,
+      Laternen, Karren, Hecken: zu viel, zu wenig, an der falschen Stelle (Passanten laufen
+      darum herum)? Schild: Bretter und Rahmen aus der Nähe in Ordnung (die Pfostenenden sind
+      grau, wirken wie Beschläge)? Möbel sind hell (Kit-Farbe) und etwas modern.
 - [ ] **Dorf aus dem Fantasy Town Kit (2026-10-04, `feature/dorf-fantasy-town`)** — nur per
       Screenshot aus einer Testkamera angesehen, nie gespielt. Im Spiel zu beurteilen: Passt
       die Größe (Geschoss 2,6 m, Tür 1,95 x 1,04 m) neben der Figur? Kommt man durch jede Tür

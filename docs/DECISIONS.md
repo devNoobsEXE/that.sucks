@@ -1376,3 +1376,53 @@ Höhen, auch Obergeschoss) und Testkamera-Bildern geprüft. Das Zusammensetzen s
     Abstand zu Zaun und Innenraum; Tiere folgen der eigenen Zonenlogik und werden von der Liste
     nicht beeinflusst (siehe 2026-09-23, Begleittier-Ausweichkraft). Begleittiere laufen nur ins
     Gehege, wenn der Spieler drin steht.
+
+## 2026-10-06 (Abend) — Grundsatz: Sichtbares aus Modellen statt aus Grundkörpern; Häuser innen hohl
+Anlass: Playtest des Nutzers („Shop-Schild ist ja auch irgendwie mit Grundkörpern gemacht, oder?
+Wir sollten von diesen Grundkörper-Dingern wegkommen. Ist schön, aber Details fehlen." und „Jetzt
+ist eine schwarze Wand mitten in den Häusern? Warum? Ich will die ja eventuell auch von innen
+nutzen ... Treppen").
+- **Grundsatz (Nutzer, 2026-10-06): Sichtbares kommt aus Modellen, nicht aus Grundkörpern**
+  (`BoxMesh`, `CylinderMesh`, `SphereMesh` ...). **Warum:** Quader sehen nach Platzhalter aus und
+  tragen nichts zur Welt bei; die Kits liefern passende Teile mit Farbpalette und Kanten, die
+  zusammenpassen. Ausgenommen sind **unsichtbare Kollisionsformen** (`BoxShape3D` usw.) und
+  Partikel. Bleibt ein Grundkörper nötig, braucht er einen Kommentar, warum.
+- **Dunklen Kern entfernt.** Er war am selben Tag (301ca53) die Antwort auf „man sieht durch das
+  Haus" und mauerte dafür den halben Raum zu. Gewichtung jetzt anders: Durchblick durch
+  gegenüberliegende Fenster ist bei einem echten Raum in Ordnung und wird in Kauf genommen,
+  dafür sind die Häuser innen nutzbar. **Warum jetzt:** Der Nutzer will sie eventuell von innen
+  nutzen (Treppen); mit Kern ginge das nicht, ohne ihn wieder herauszureißen.
+- **Keine oberste Decke.** Gemessen sind alle Kit-Materialien doppelseitig (cull_mode DISABLED):
+  Dach und Wandinnenseiten sind von innen sichtbar. Der Befund „Dach ist von unten unsichtbar"
+  von 301ca53 stammte aus dem Strahltest (Physik), nicht aus dem Bild.
+- **Platten aus `floorFull.glb`** (Furniture Kit, 1 x 0,05 x 1) statt Quadern: Unterboden unter
+  den Brettern und Zwischendecke bei Zweistöckern (zugleich Boden des Obergeschosses, darauf
+  Bretter wie unten). Das Obergeschoss bleibt **ohne Kollision**; es ist so angelegt, dass eine
+  Treppe später nur ein Loch in der Platte (zwei Platten statt einer), Kollision oben und eine
+  Treppe (`stairsOpen.glb`, Furniture Kit, oder `stairs-wood.glb`, Fantasy Kit) braucht. Nicht
+  gebaut: Der Nutzer sagt „eventuell".
+- **Möbel: Furniture Kit, Maßstab 2,0.** Gemessen: `doorway.glb` ist 1,01 hoch, unsere Tür
+  1,95 m; bei 2,0 ist der Tisch 0,65 m, der Stuhl 0,94 m, das Einzelbett 1,14 x 2,25 m hoch/lang.
+  Die Modelle haben den Ursprung an einer Ecke der Grundfläche; deshalb misst
+  `add_house_furniture()` die Bounding-Box zur Laufzeit und setzt die Mitte der Grundfläche auf
+  den Pivot. **Je Haus von Hand gelegt** (`HOUSE_FURNITURE`), nicht gewürfelt - gleiche Linie wie
+  die Hauszuschnitte: das Dorf soll bei jedem Start gleich sein. Der Streifen von der Tür zur
+  Raummitte bleibt frei, hohe Regale stehen nur vor Wandzellen ohne Fenster (Fenster in 1,4-1,9 m
+  Höhe). Kollision (Quader aus der Bounding-Box) nur für Betten, Tische, Regale, Kommoden;
+  Stühle, Hocker, Teppiche, Pflanzen, Bücher ohne - sonst bleibt die Kapsel an Stuhlbeinen hängen.
+  Möbel sind hell und etwas modern (Kit-Farben); Alternativen gibt es im Fantasy-Kit kaum
+  (`stall-bench`, `stall-stool`).
+- **Innenlicht:** eine warme `OmniLight3D` je Geschoss ohne Schatten. Ohne sie ist das Haus nur
+  vom kühlen Ambient-Blau (0,55) beleuchtet und wirkt grau. Reichweite endet 0,6 m hinter der
+  Wand, damit der Rasen draußen nicht leuchtet (im Testbild kein Leck zu sehen).
+- **Shop-Schild:** Schildfläche aus `planks.glb` (hochkant, Bretter waagerecht), Rahmen und
+  Aufhängung aus `pillar-wood.glb`; Schrift bleibt `Label3D`, Banner bleiben. Die Enden der
+  Holzpfosten sind im Kit steinfarben, sie wirken wie Beschläge.
+- **Dorfdetails außen** (`setup_village_details()`): feste Positionen statt Würfeln.
+  Brunnenplatz 4,4 m südlich der Dorfstraße (Seite ohne Häuser) mit Stichweg, Brunnen
+  (`fountain-round-detail`, 3 m Durchmesser), Bänken und Laternen, daneben ein Heukarren
+  (`cart-high`). Platz und Karren sind **vor Hügeln und Bäumen** in `setup_map_layout()`
+  reserviert, damit dort nichts wächst. Straßenlaternen alle 8 m abwechselnd 2,1 m neben der
+  Straßenmitte (mit Prüfung gegen Wege, Hindernisse, Hügel, Shop-Zone). Bänke (`stall-bench`) an
+  den Fassaden von Hof West, Dorf Südwest und Dorf Nord 1; niedrige Hecken (`hedge`) beidseits
+  des Stichwegs an vier Häusern; Felsen und ein Hocker an der Einsiedlerhütte. Bewusst sparsam.
