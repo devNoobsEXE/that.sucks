@@ -345,6 +345,18 @@ const FURNITURE_SCALE = 2.0
 # 0,85 (1,46 m, 72 % der Türhöhe von 2,02 m) bleibt deutlich unter dem Regal (1,7 m) und über
 # dem Bett (0,75 m).
 const FURNITURE_SCALE_FACTOR = {"lampTable": 0.7, "lampFloor": 0.85}
+# Lampenlicht und Schirmleuchten (Begründung bei add_house_lamp_light). Zahlen sind Vorschläge zum
+# Beurteilen im Spiel, nicht gemessen; abgeglichen an Testbildern der Lampenecke in Hof West: mittlere
+# Bildhelligkeit vorher 0,435, nachher 0,44, helles Perzentil (p99) 0,77 -> 0,75. Energie 1,5 -> 1,0
+# bei Abfall 1,2 -> 0,7 und Lichtquelle 0,3 m vor den Schirm gerückt (weg von der Wand).
+const LAMP_LIGHT_ENERGY = 1.0
+const LAMP_LIGHT_ATTENUATION = 0.7
+const LAMP_LIGHT_FORWARD = 0.3
+const LAMP_GLOW_COLOR = Color(1.0, 0.8, 0.5)
+const LAMP_GLOW_ENERGY = 1.4
+# Reichweite zum Schalten mit F, von der Spielerposition zur Schirmmitte (waagerecht)
+const LAMP_SWITCH_RANGE = 1.8
+const SOUND_LAMP_SWITCH = preload("res://assets/kenney_interface_sounds/Audio/toggle_001.ogg")
 const FURNITURE = {
 	"bedSingle": [preload(FURNITURE_DIR + "bedSingle.glb"), true],
 	"bedDouble": [preload(FURNITURE_DIR + "bedDouble.glb"), true],
@@ -857,7 +869,7 @@ func handle_escape_key():
 ## fünf Bedeutungen auf einer Taste "sehr verwirrend".
 ##
 ## Seit dem 2026-10-04 steht ein Eimer mit Inhalt zwischen Müll und Shop: Müll -> Eimer leeren
-## -> Shop (Begründung an der Stelle unten). G (Mülleimer aufstellen) liegt außerhalb dieser
+## -> Lampe im Haus schalten -> Shop (Begründung an der Stelle unten). G (Mülleimer aufstellen) liegt außerhalb dieser
 ## Kette, weil es nichts mit F konkurriert.
 ##
 ## Reviewer-Befund 4 (schwer, historisch): Die erste Fassung endete im Müll-Zweig mit einem
@@ -899,6 +911,11 @@ func handle_interaction():
 	var nearby_bucket = find_nearby_bucket()
 	# Nur ein Eimer mit Inhalt ist ein F-Ziel; ein leerer wird bloß angezeigt (siehe unten).
 	var bucket_to_empty = nearby_bucket if nearby_bucket != null and nearby_bucket.count > 0 else null
+	# Lampe im Haus: Rangfolge nach Müll und Eimer, vor dem Shop (Entscheidung 2026-10-14, siehe
+	# docs/DECISIONS.md). Müll neben einer Lampe gewinnt, weil Aufheben die häufigste Aktion ist
+	# und der Müll nicht warten soll; der Shop liegt weit von den Häusern, beide treffen sich
+	# praktisch nie.
+	var nearby_lamp = find_nearby_lamp()
 	var near_shop = player.global_position.distance_to(shop_position) <= SHOP_INTERACT_RANGE
 	var nearby_pet = find_nearby_pet() if followed_pet == null else null
 	# Wegschicken verlangt seit dem 2026-09-23 ebenfalls Blickkontakt (Nutzer: "dass man da
@@ -932,6 +949,13 @@ func handle_interaction():
 		prompt_lines.append("🗑️ F drücken zum Leeren (%d/%d)%s" % [bucket_to_empty.count, BUCKET_CAPACITY, bucket_suffix])
 	elif nearby_bucket != null:
 		prompt_lines.append("🗑️ Mülleimer ist leer (0/%d)" % BUCKET_CAPACITY)
+	if nearby_lamp != null:
+		var lamp_suffix = ""
+		if nearby_litter != null:
+			lamp_suffix = " (zuerst Müll aufheben)"
+		elif bucket_to_empty != null:
+			lamp_suffix = " (zuerst Eimer leeren)"
+		prompt_lines.append("💡 F drücken: Lampe %s%s" % ["ausschalten" if nearby_lamp.visible else "einschalten", lamp_suffix])
 	if near_shop:
 		prompt_lines.append("🏪 F drücken zum Einkaufen%s" % secondary_suffix)
 	if pet_to_release != null:
@@ -950,6 +974,9 @@ func handle_interaction():
 			nearby_litter.collect()
 		elif bucket_to_empty != null:
 			empty_bucket(bucket_to_empty)
+		elif nearby_lamp != null:
+			set_lamp_on(nearby_lamp, not nearby_lamp.visible)
+			play_sound(SOUND_LAMP_SWITCH, 0.03)
 		elif near_shop:
 			open_shop()
 
@@ -1894,7 +1921,7 @@ const CONTROL_BINDINGS = [
 	["Sprinten", "Shift halten"],
 	["Ducken", "Strg halten"],
 	["Ansicht wechseln", "V"],
-	["Aufheben, Leeren, Shop", "F"],
+	["Aufheben, Leeren, Lampe, Shop", "F"],
 	["Mülleimer aufstellen", "G"],
 	["Tier rufen / wegschicken", "B"],
 	["Menü / zurück", "ESC"],
@@ -4611,7 +4638,7 @@ func add_house_furniture(root: Node3D, item: Dictionary, w: int):
 	pivot.add_child(piece)
 	add_to_house_light_layer(piece)
 	if String(item.m).begins_with("lamp"):
-		add_house_lamp_light(pivot, Vector3(0, size.y * 0.9, 0), w)
+		add_house_lamp_light(pivot, piece, w)
 	# Kollision nur für große Stücke, nur im Erdgeschoss (oben kommt niemand hin), nicht für
 	# Dinge auf einem Tisch
 	if def[1] and item.get("level", 0) == 0 and not item.has("y"):
@@ -4645,14 +4672,60 @@ func add_to_house_light_layer(node: Node):
 ## sonst stünde der Spieler im hellen Raum unbeleuchtet da) und die Layer ihres Hauses -
 ## Wände, Böden, Möbel (add_to_house_light_layer). Gelände, Dach und Nachbarhäuser liegen auf
 ## anderen Layern. Schatten wären die physikalische Lösung, kosten aber je Lampe eine Tiefenkarte.
-func add_house_lamp_light(lamp_node: Node3D, local_pos: Vector3, w: int):
+##
+## Schirm und Lichtquelle (Nutzer, zweiter Durchgang 2026-10-14: "das Licht kommt oben und unten
+## raus, und der Schirm ist nicht wirklich erleuchtet, aber das Licht geht durch den Schirm
+## durch"). Ursachen: (1) Die Lichtquelle saß bei 90 % der Modellhöhe, also am oberen Schirmrand
+## statt in seiner Mitte. (2) Das Schirmmaterial "lamp" ist ein gewöhnliches graues Material,
+## das von innen beleuchtet wird: Die Außenseite des Schirms liegt vom Licht abgewandt und bleibt
+## dunkel, obwohl das Licht ohne Schatten ungehindert hindurchgeht. Jetzt sitzt das Licht in der
+## GEMESSENEN Mitte der "lamp"-Flächen des Modells (Tischlampe Schirm 0,14...0,29, Stehlampe
+## 0,14...0,86), und der Schirm bekommt ein eigenes, warm leuchtendes Material - ein Schirm, der
+## selbst leuchtet, darf das Licht auch durchlassen. Beim Ausschalten (set_lamp_on) erlischt
+## beides. Das Material wird je Lampe kopiert, damit nicht alle Lampen gemeinsam schalten.
+## Lichtfleck an der Wand (Nutzer: "übelster Lichtfleck"): Die Nachttischlampe steht 0,15 m vor
+## der Rückwand. Eine Lichtquelle so nah an einer Fläche erzeugt dort einen kleinen sehr hellen
+## Fleck mit steilem Abfall. Dagegen: die Lichtquelle sitzt 0,3 m vor dem Schirm (LAMP_LIGHT_FORWARD, die Lampen stehen
+## alle mit dem Rücken an der Wand, +z des Pivots zeigt in den Raum), der Abfall ist flacher
+## (omni_attenuation) bei geringerer Energie, damit die mittlere Raumhelligkeit gleich bleibt
+## (Nutzer: "drinnen so hell wie vorher, passt"), und es gibt kein Glanzlicht (light_specular).
+func add_house_lamp_light(lamp_node: Node3D, piece: Node3D, w: int):
+	var shade_center = Vector3.ZERO
+	var glow_materials = []
+	var shade_box = AABB()
+	var first = true
+	for mesh_node in piece.find_children("*", "MeshInstance3D", true, false):
+		var mesh: Mesh = mesh_node.mesh
+		for s in range(mesh.get_surface_count()):
+			var mat = mesh.surface_get_material(s)
+			if mat == null or mat.resource_name != "lamp":
+				continue
+			# Schirm: Eckpunkte über die Transformkette in den Raum des Lampenpivots rechnen
+			var t = Transform3D.IDENTITY
+			var cur: Node = mesh_node
+			while cur != null and cur != lamp_node:
+				t = cur.transform * t
+				cur = cur.get_parent()
+			for p in mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]:
+				var q = t * p
+				shade_box = AABB(q, Vector3.ZERO) if first else shade_box.expand(q)
+				first = false
+			var glow = mat.duplicate()
+			glow.emission_enabled = true
+			glow.emission = LAMP_GLOW_COLOR
+			glow.emission_energy_multiplier = LAMP_GLOW_ENERGY
+			mesh_node.set_surface_override_material(s, glow)
+			glow_materials.append(glow)
+	shade_center = shade_box.get_center()
 	var light = OmniLight3D.new()
-	light.position = local_pos
+	light.position = shade_center + Vector3(0, 0, LAMP_LIGHT_FORWARD)
 	light.light_color = Color(1.0, 0.82, 0.58)
-	light.light_energy = 1.5
+	light.light_energy = LAMP_LIGHT_ENERGY
 	light.omni_range = w * HOUSE_CELL / 2.0 + 0.6 + absf(lamp_node.position.x) * 0.5
-	light.omni_attenuation = 1.2
+	light.omni_attenuation = LAMP_LIGHT_ATTENUATION
+	light.light_specular = 0.0
 	light.light_cull_mask = 2 | house_light_bit
+	light.set_meta("glow_materials", glow_materials)
 	register_village_light(light, "indoor")
 	lamp_node.add_child(light)
 
@@ -4663,11 +4736,48 @@ func register_village_light(light: Light3D, kind: String):
 	light.add_to_group("village_lights")
 	light.set_meta("kind", kind)
 
-## Schaltet alle Dorflichter einer Art ein oder aus. kind "" = alle.
+## Schaltet alle Dorflichter einer Art ein oder aus. kind "" = alle. Gruppen- und Handschalter
+## (F an der Lampe, siehe handle_interaction) sind absichtlich gleichrangig: Wer zuletzt schaltet,
+## gewinnt. Ein Tag-Nacht-Rhythmus schaltet also auch eine von Hand ausgeknipste Lampe wieder an.
+## Das ist das Einfachere - ein "Spieler hat aus"-Merker bräuchte eine Regel, wann er verfällt.
 func set_village_lights(on: bool, kind: String = ""):
 	for light in get_tree().get_nodes_in_group("village_lights"):
 		if kind == "" or light.get_meta("kind", "") == kind:
-			light.visible = on
+			set_lamp_on(light, on)
+
+## Eine Lampe ein- oder ausschalten: Licht und, falls vorhanden, das Leuchten des Schirms.
+func set_lamp_on(light: Light3D, on: bool):
+	light.visible = on
+	for glow in light.get_meta("glow_materials", []):
+		glow.emission_enabled = on
+
+## Nächste Hauslampe, die der Spieler ansehen, erreichen und "sehen" kann (F zum Schalten).
+## Nur Lampen im Haus (kind "indoor"). Gleiche Regeln wie beim Aufheben (Blickkegel, Reichweite)
+## plus: Höhenunterschied unter 2 m (die Lampen im Obergeschoss liegen 2,6 m höher und sind nicht
+## erreichbar) und freie Sicht per Strahl - sonst ließe sich die Nachttischlampe von außen durch
+## die Rückwand schalten (sie steht 0,15 m dahinter).
+func find_nearby_lamp():
+	if player == null:
+		return null
+	var closest = null
+	var closest_dist = LAMP_SWITCH_RANGE
+	var eye = player.global_position + Vector3(0, 1.0, 0)
+	for light in get_tree().get_nodes_in_group("village_lights"):
+		if not is_instance_valid(light) or light.get_meta("kind", "") != "indoor":
+			continue
+		var pos: Vector3 = light.global_position
+		if absf(pos.y - player.global_position.y) > 2.0:
+			continue
+		var dist = Vector2(pos.x - player.global_position.x, pos.z - player.global_position.z).length()
+		if dist > closest_dist or not player_is_looking_at(pos):
+			continue
+		var query = PhysicsRayQueryParameters3D.create(eye, pos)
+		query.exclude = [player.get_rid()]
+		if not get_world_3d().direct_space_state.intersect_ray(query).is_empty():
+			continue
+		closest = light
+		closest_dist = dist
+	return closest
 
 ## Straßenlaternen-Licht: nur VORBEREITET, standardmäßig aus (visible = false), bis es einen
 ## Tag-Nacht-Rhythmus gibt, der set_village_lights(true, "street") ruft. parent ist das Laternen-
