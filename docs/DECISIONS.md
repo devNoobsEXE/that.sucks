@@ -1456,3 +1456,68 @@ nutzen ... Treppen").
     Lampe erfasst, weil er auf einer festen Layer liegt, die die Lampe sehen muss. Das Dach liegt
     bewusst nicht auf der Haus-Layer. Die Layer-Belegung (1 Welt, 2 eigener Charakter, 3 ff. je
     ein Haus) steht bei `house_light_bit`; wer eine weitere Layer braucht, nimmt ab 12.
+
+## 2026-10-14 (dritter Durchgang) — Eckpfosten als ein Netz, Lampen mit leuchtendem Schirm, F schaltet Lampen, Möblierung neu
+Anlass: Playtest des Nutzers nach dem zweiten Durchgang (Ecksteine „leckt, hell und dunkel",
+Lampenschirm „nicht durchlässig / Licht geht durch", „übelster Lichtfleck", Wunsch Lampen mit F
+schalten, „Betten stecken in den Fensterbänken", „Tisch mit Stühlen am Fuß des Bettes").
+- **Eckpfosten: ein zusammengeführtes Netz statt zweier Instanzen.** Die gespiegelte Kopie
+  (Entscheidung vom zweiten Durchgang, oben) lag an den Fasen, den Blöcken und den Außenflächen
+  deckungsgleich über dem Original; die Zeile „die negative Skalierung schadet nicht" war falsch:
+  Die Tiefenprüfung kann koplanare Flächen nicht trennen, und die gespiegelte Instanz wird mit
+  umgekehrter Dreiecksrichtung anders beleuchtet. Vertexdaten gemessen (`wall-corner-detail`):
+  lange Seite x 0,4...0,5 an z = 0,53, Stummel z 0,475...0,5 an x = 0,53, dazwischen eine Fase
+  (0,5/0,53 - 0,53/0,5), innen ein Pfosten x 0,37...0,425. Gewählt: `corner_post_mesh()` baut zur
+  Laufzeit EIN `ArrayMesh` aus Original und gespiegelter Hälfte (x <-> z, zwei Ecken vertauscht,
+  weil eine Spiegelung die Dreiecksrichtung umkehrt) und wirft je Dreieck weg, was die andere
+  Hälfte in derselben Ebene und Richtung an vier Stützpunkten schon abdeckt (bei Gleichstand bleibt
+  das Original, Stummel gegen lange Seite: die lange bleibt). Nicht ausprobiert: die Kopie um 1 mm nach
+  außen versetzen (hilft nur gegen die Tiefenprüfung, die abweichende Beleuchtung der gespiegelten
+  Instanz bliebe) und die Kopie teilweise ausblenden (das Modell ist ein einziges Mesh, einzelne
+  Teile lassen sich nicht ausblenden). Ergebnis: 216 statt 352 Dreiecken je Ecke, einmalig etwa
+  10 ms beim Start (gemessen), danach gecacht. Der Pfosten liegt
+  jetzt auch auf der Haus-Layer, die Innenpfosten bekommen damit Lampenlicht wie die Wände.
+  Andere koplanare Überlappungen gemessen (Skript über alle Flächen eines Hauses): Dielen und
+  Platten an Wandinnenseiten, Zwischendecke, Dachkanten, Wand gegen Wand an Zellgrenzen - alle
+  entgegengesetzt gerichtet in einem Volumen oder verdeckt, nicht sichtbar, nichts geändert.
+- **Lampe: Licht in die Schirmmitte, Schirm leuchtet, Lichtfleck weicher.** Gemessen: Der Schirm
+  (Material `lamp`) ist ein Kasten (Tischlampe y 0,14...0,29, Stehlampe 0,14...0,86 im Modell);
+  das Licht saß bei 90 % der Lampenhöhe. Ein ungedimmtes, schattenloses Omni-Licht lässt den
+  Schirm durchlässig wirken, aber sein Material war grau und von innen beleuchtet, die
+  Außenseite also dunkel. Gewählt: das Schirmmaterial je Lampe duplizieren und emissiv machen
+  (warm, Energie 1,4) - ein leuchtender Schirm darf Licht hindurchlassen; das Licht sitzt in der
+  gemessenen Schirmmitte plus 0,3 m in den Raum (Lampen stehen alle mit dem Rücken an der Wand,
+  das Licht bekommt damit Abstand zur Wand). Lichtfleck: kein Wandfleck durch flacheren Abfall
+  (0,7 statt 1,2) bei Energie 1,0 statt 1,5 und `light_specular = 0`. Zahlen sind Vorschläge,
+  abgeglichen an Testbildern (mittlere Helligkeit 0,435 -> 0,44), nicht am Spiel. Verworfen:
+  Schatten (je Lampe eine Tiefenkarte, in Compatibility bei Omni eingeschränkt, siehe oben).
+- **F an der Lampe: Rangfolge und Gruppenschalter.** `F` steht heute (Tiere liegen seit
+  2026-09-23 auf `B`) in der Kette Shop schließen -> Müll aufheben -> Eimer leeren -> **Lampe
+  schalten** -> Shop öffnen. Begründung: Müll hat Vorrang (häufigste Aktion, soll nie wegen einer
+  Lampe in der Nähe liegenbleiben), die Lampe gewinnt gegen den Shop, weil beides praktisch nie
+  zusammenfällt (Häuser und Shop liegen weit auseinander) und dann die nähere Sache gemeint
+  ist. Der Hinweistext nennt wie beim Shop den Vorrang („zuerst Müll aufheben" / „zuerst Eimer
+  leeren"). Nur Hauslampen (kind `indoor`), nur Erdgeschoss: Obergeschoss-Lampen liegen 2,6 m
+  höher (Höhenunterschied-Grenze 2 m). Reichweite 1,8 m waagerecht, Blickkegel wie beim
+  Aufheben, freie Sicht per Strahl (sonst Schalten durch die Rückwand von außen).
+  **Gruppen- und Handschalter sind gleichrangig, „wer zuletzt schaltet, gewinnt"**: beide laufen
+  über `set_lamp_on()`; `set_village_lights()` schaltet auch eine von Hand ausgeknipste Lampe
+  wieder an. Das Einfachere: ein „Spieler hat aus"-Merker bräuchte eine Regel, wann er wieder
+  verfällt (nächster Abend? nächster Raumbesuch?), die niemand verlangt hat. Wenn der Tag-Nacht-
+  Rhythmus kommt und das stört, ist der Merker eine kleine Ergänzung. Zustand nicht im
+  Spielstand (Start: alle an wie bisher).
+- **Möblierung: Regeln statt Einzelverschiebungen.** Gemessen an den Wandteilen: Alle
+  Fensteröffnungen beginnen bei 0,65 m (Modell 0,25...0,3 mal 2,6) und reichen bis 1,95 m; die
+  Holzwand-Fenster `small`/`round` haben innen eine 0,13 m tiefe Fensterbank (0,65...0,78 bzw.
+  0,52...0,65 m hoch). Regeln, im Kopf von `HOUSE_FURNITURE`: Betten, Regale, Beistelltische
+  nie vor einer Fensterzelle (Zellmitte +-0,45 m); Tisch mit Stühlen mindestens 1 m vom Bett,
+  Bänke 0,8 m; Weg von der Tür frei. Pflanzen und Lampen vor Fenstern sind in Ordnung (niedrig
+  bzw. dünn). Bewusste Abweichung: In der Einsiedlerhütte liegt das Bett mit dem Kopf an der
+  linken Wand, nicht an der Rückwand, weil beide Rückwand-Fenster die Fläche zerschneiden und
+  der Raum (4,68 x 4,68 m) Bett und Tisch sonst nicht trennt. Die Möblierung ist jetzt in zwei
+  Fällen nicht mehr „Bett hinten, Tisch davor": Dorf West/Nord 2 haben Bett und Tisch nebeneinander.
+  Hof Ost blieb unverändert, die Prüfung fand nichts.
+- **Prüfwerkzeuge in `tools/`:** Testkamera (Bilder aus beliebiger Position in Hauskoordinaten,
+  mit Bildhelligkeit) und Möbelprüfung (Fenster, Überlappung, Abstände, Kapselweg) lagen als
+  Wegwerfskripte; sie liegen jetzt als `testkamera.gd` und `moebel-pruefung.gd` in `tools/`,
+  weil „im Skript geprüft" sonst nicht reproduzierbar wäre.

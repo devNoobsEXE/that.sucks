@@ -140,6 +140,85 @@ die sollen immer in den Ecken sein, das sind zwei Kanten und die sind irgendwie 
       einem beleuchteten Fenster ist das gewollt, nicht entfernt. Einen Lichtkegel auf dem Rasen
       vor dem Fenster gibt es dadurch nicht mehr.
 
+**Dritter Durchgang am selben Tag** (nach den Änderungen des zweiten). Der Nutzer wörtlich
+(Auszüge): „Die Steine sitzen an jeder Kante. Aber an den Kanten, wo vor allem Sonnenlicht drauf
+fällt, leckt das so rum, weil jetzt die Modelle ineinander stecken. Das sieht grausam aus. Das
+wird nur so hell und dunkel - man sieht richtig, dass die Modelle übereinander liegen und
+klitschen. Die Lampen wirken stimmiger, die sind auch an, das finde ich sehr toll. Ich glaube,
+der Lampenschirm ist nicht wirklich durchlässig. Das Licht kommt oben und unten raus, und der
+Schirm ist nicht wirklich erleuchtet, aber das Licht geht irgendwie durch den Schirm durch - die
+Physik stimmt nicht ganz. Es ist sehr hell an der Wand, da ist so ein übelster Lichtfleck. Von
+außen sieht es voll schön aus, wie das Licht durch [die Fenster] kommt, das ist eigentlich ganz
+schön. Drinnen ist es so hell wie vorher, passt. Aber mit den Lampen: guck, dass das Licht ein
+bisschen besser ist. Und richtig geil wäre: man geht an die Lampen ran und kann sie mit F an- und
+ausschalten. Ach ja, die Betten stecken oft in den Fensterbänken. Und oft steht am Fuß des Bettes
+ein Tisch mit Stühlen - das würde niemand so direkt hinstellen, sehr eng."
+
+- [x] **„Steine an jeder Kante", „Lampen stimmiger und an", „Licht von außen durchs Fenster
+      schön", „drinnen so hell wie vorher"** - vom Nutzer bestätigt, nichts zu tun.
+- [x] **Ecksteine flimmern bei Sonne („Modelle liegen übereinander").** Ursache: Die in
+      `852b772` ergänzte gespiegelte Kopie von `wall-corner-detail` lag als zweite Instanz an
+      Fasen, Blöcken und Kanten **koplanar** über dem Original (Vertexdaten gemessen, siehe
+      DECISIONS). Die Tiefenprüfung kann das nicht entscheiden; dazu kehrt die negative
+      Skalierung die Dreiecksrichtung um, die gespiegelte Hälfte wird anders beleuchtet - das
+      „hell und dunkel". Beleg per Testkamera (Haus 0, Ecke vorn rechts, Sonne): mit beiden
+      Instanzen Zähne und Streifen an der Sonnenkante, ohne die Spiegelkopie sauber, mit dem neuen
+      Netz sauber und die Steinquader weiterhin auf beiden Kanten. **Behoben:** `corner_post_mesh()`
+      baut einmal ein Netz aus Original und Spiegelhälfte (Spiegelung in die Vertexdaten
+      gerechnet) und lässt je Dreieck weg, was die andere Hälfte in derselben Ebene abdeckt.
+      Geprüft an allen vier Ecken von Haus 0 und Haus 3, unten und oben, auch an Ecken mit
+      Fenster/Läden. **Andere koplanare Überlappungen** (Skript über alle Flächen eines Hauses):
+      Dielen/Platten an Wandinnenseiten, Zwischendecke, Dachkanten und Pfosten gegen Wände
+      überlappen zwar, liegen aber entgegengesetzt gerichtet innerhalb eines Volumens oder
+      hinter einer vorstehenden Fläche und sind aus keiner Sicht sichtbar - nichts zu tun.
+- [x] **Lampe „physikalisch unstimmig", „übelster Lichtfleck".** Ursachen im Code
+      (`add_house_lamp_light`): (1) das Licht saß bei 90 % der Lampenhöhe, am oberen Schirmrand
+      statt in der Schirmmitte; (2) der Schirm war ein graues Material, von innen angestrahlt -
+      seine Außenseite liegt vom Licht abgewandt und blieb dunkel, obwohl das Licht ohne Schatten
+      ungehindert hindurchging; (3) die Nachttischlampe steht 0,15 m vor der Wand, eine
+      Lichtquelle so nah an einer Fläche macht dort einen kleinen sehr hellen Fleck.
+      **Behoben:** Licht in der gemessenen Mitte der `lamp`-Flächen (Tischlampe Schirm
+      0,14...0,29 im Modell, Stehlampe 0,14...0,86), 0,3 m vor den Schirm gerückt (weg von der
+      Wand), Schirm mit eigenem warm leuchtendem Material je Lampe, flacherer Abfall
+      (`omni_attenuation` 1,2 -> 0,7) bei Energie 1,5 -> 1,0, kein Glanzlicht. Vorher/Nachher
+      derselben Ansicht: mittlere Bildhelligkeit 0,435 -> 0,44, hellstes Prozent 0,77 -> 0,75,
+      Fleck an der Wand deutlich weicher (Testkamera, gl_compatibility).
+- [x] **Lampen mit F schalten.** `F` an einer Hauslampe (kind `indoor`, im Erdgeschoss) schaltet
+      sie, mit Hinweiszeile „F drücken: Lampe ausschalten/einschalten" und Klickgeräusch. Reichweite
+      1,8 m (waagerecht), Blickkegel wie beim Aufheben, freie Sicht per Strahl (sonst ließe sich die
+      Lampe von außen durch die Wand schalten). Rangfolge und Verhältnis zum Gruppenschalter:
+      siehe DECISIONS. Zustand wird nicht gespeichert, Start immer alle an. Beleg per Skript
+      (Spieler gestellt, `find_nearby_lamp()`): davor mit Blick ja, hinter der Wand nein, zu weit
+      nein, abgewandt nein; Aus: Licht und Schirmleuchten erlöschen; `set_village_lights` schaltet
+      weiterhin alle.
+- [x] **„Betten stecken in den Fensterbänken".** Ursache (Wandteile gemessen): Bei Holzwänden mit
+      Fenster `small`/`round` ragt die Fensterbank 0,13 m in den Raum (Höhe 0,65...0,78 bzw.
+      0,52...0,65 m); alle Fensteröffnungen beginnen bei 0,65 m. Das Bett (0,78 m) stand in sechs
+      Häusern (Dorf West, Südwest unten und oben, Nord 1, Nord 2, Nordost unten und oben,
+      Einsiedlerhütte) direkt vor einem Fenster der Rückwand; in der Einsiedlerhütte auch der
+      Beistelltisch vor dem runden Fenster, in Hof West der Beistelltisch vor einem Fenster der
+      Vorderwand.
+- [x] **„Tisch mit Stühlen am Fuß des Bettes".** Ursache: Das Bett steht mit dem Kopf an der
+      Rückwand und ragt 2,25 m in den Raum (Fußende z = -0,06); in den 2 breiten Häusern, in
+      Nordost und in der Einsiedlerhütte lag der Esstisch mit Stühlen 0,0...0,5 m dahinter (in Nordost
+      überlappte ein Stuhl das Bettfußende). **Alle
+      acht Häuser neu gelegt**, siehe DECISIONS für die Regeln. Belegt mit einem Prüfskript:
+      keine Möbel vor Fensterzellen (Pflanzen ausgenommen), Tisch/Stühle mindestens 1 m vom Bett,
+      Bänke mindestens 0,8 m, Weg von der Tür zu Raummitte und zu allen großen Möbeln frei
+      (Kapsel 0,32 m). Pro Haus kurz: Hof West Bank 0,3 m weiter weg, Beistelltisch von vor dem
+      Fenster an die rechte Wand; Dorf West Bett rechts hinten, Tisch links vorn, Regal an die
+      linke Wand; Südwest unten Bett an die rechte Wand, Regal in die Fensterlücke, Tisch links,
+      oben Bett nach rechts, Regal und Stehlampe zur Lücke; Nord 1 Bett neben das Fenster, Schreibtisch
+      nach rechts; Nord 2 Bett links, Regal rechte Wand, Tisch rechts; Nordost unten und oben Bett
+      neben das Fenster, Tisch auf die andere Seite; Einsiedlerhütte Bett mit dem Kopf an die linke
+      Wand, Tisch rechts. Hof Ost war unauffällig und blieb. Per Testkamera von innen gesehen
+      (alle acht Häuser, Tür- und Gegenansicht).
+- [ ] **Lampen im Obergeschoss lassen sich nicht schalten**, weil man dort nicht hinkommt (keine
+      Treppe, siehe *Treppenhaus*). Bis dahin brennen sie dauerhaft, außer ein Tag-Nacht-Rhythmus
+      schaltet sie über `set_village_lights`.
+- [ ] **Prüfwerkzeuge liegen jetzt in `tools/`** (`testkamera.gd`, `moebel-pruefung.gd`,
+      Aufruf im Dateikopf). Falls sie im Alltag gebraucht werden: einen Wrapper (`bash`) dazu.
+
 ## Aus dem Playtest mit dem Nutzer (2026-10-06, Abend) — Dorf innen, Details, Schild
 
 Gespielt auf dem Stand mit Sperrzone, Dorf, Gehege und Shop (`feature/shop-dach-schild`). Der
@@ -1201,7 +1280,9 @@ Nicht anfangen, bevor der Nutzer entschieden hat. Ergebnis gehört nach
       - **`F`-Rangfolge:** Shop schließen → Müll aufheben → Tier loslassen → Shop öffnen →
         Tier rufen. Begründung: Aufheben ist die häufigste Aktion, sonst lässt man aus
         Versehen sein Tier los, nur weil zufällig Müll danebenliegt.
-- [x] **Was fehlt der Wegwerf-Inszenierung? Benannt am 2026-10-04:** Rauchen vor dem
+        *Nachtrag 2026-10-14:* Tiere liegen seit 2026-09-23 auf `B`, die Kette für `F` ist heute
+        Shop schließen -> Müll aufheben -> Eimer leeren -> **Lampe schalten** -> Shop öffnen
+        (Begründung bei der Lampe in DECISIONS).- [x] **Was fehlt der Wegwerf-Inszenierung? Benannt am 2026-10-04:** Rauchen vor dem
       Wegwerfen, Essensreste statt ganzer Lebensmittel, erst benutzen, dann wegwerfen —
       Einzelheiten unter *Tiere und NPCs → Wegwerf-Inszenierung ausbauen*.
 - [x] **Was genau klemmt am Charakterwechsel? Nichts mehr (2026-10-04):** „Ich finde das an
@@ -1220,6 +1301,21 @@ Nicht anfangen, bevor der Nutzer entschieden hat. Ergebnis gehört nach
 Gebaut, aber im laufenden Spiel noch nicht angesehen. Der `playtest`-Agent arbeitet diese
 Liste ab. **Am 2026-09-20 deutlich geschrumpft:** Der Nutzer hatte den Großteil längst
 gespielt, es war nur nie hier eingetragen.
+
+- [ ] **Ecksteine ohne Flimmern, Lampen mit leuchtendem Schirm, F schaltet Lampen, neue
+      Möblierung (2026-10-14, dritter Durchgang, `feature/shop-dach-schild`)** - nur per
+      Testkamera gesehen und per Skript geprüft (Fenstertreffer, Abstände, Kapselweg), nie
+      gespielt. Im Spiel: Flimmern die Ecksteine bei Sonne noch irgendwo (alle Ecken, unten und
+      oben, auch mit Laufen vorbei und Kamerawinkel)? Wirkt der Lichtfleck neben der Nachttischlampe
+      jetzt weich, ohne dass der Raum dunkler wirkt? Leuchtet der Schirm glaubwürdig, auch von der
+      Seite und von oben (die Stehlampe im Obergeschoss ist ein langer leuchtender Kasten, das
+      Modell hat einen 0,72 m hohen „Schirm")? F an der Lampe: Reichweite 1,8 m und Blickkegel
+      angenehm, Hinweiszeile lesbar, Klick passt (nur der Dateiname `toggle_001.ogg` aus dem
+      Interface-Sounds-Pack ist ausgewählt, nie gehört)? Lampe von außen durch die Wand nicht
+      schaltbar? Bett nirgends in einer Fensterbank, Tisch nirgends am Bettfuß, kein Möbelstück
+      im Weg von der Tür, auch nicht mit dem Sprint? Wirkt die Einsiedlerhütte mit dem Bett an der
+      linken Wand stimmig? Was **nicht** geprüft ist: ob F ein Aufhebe-Ziel in einem Haus (Müll
+      neben der Lampe) wirklich zuerst bedient - nur aus dem Code abgeleitet.
 
 - [ ] **Eckpfosten an beiden Kanten, Lampengröße, Lichtleck (2026-10-14, zweiter Durchgang,
       `feature/shop-dach-schild`)** - nur per Testkamera gesehen. Im Spiel: Sitzen die Steinquader
