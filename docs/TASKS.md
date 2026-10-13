@@ -411,6 +411,24 @@ Größere, aber klar umrissene Bausteine. Nichts davon ist dringend, alles ist e
 
 ### Welt und Karte
 
+- [ ] [auto] **Schild „Automatik läuft" auf einem Hügel.** Auf einem zufällig gewählten
+      der Hügel steht ein Pfosten mit einem Schild, auf dem „Automatik läuft" steht. Erste
+      Probeaufgabe für die autonomen Läufe ([AUTONOM.md](AUTONOM.md)) — absichtlich klein,
+      es geht darum, ob die Kette (Routine → `umsetzer` → Entwurfs-PR → Testsammlung) steht,
+      nicht um das Schild.
+      Vorgaben des Nutzers: ein Pfosten (oder Stock) mit Schild, Text „Automatik läuft",
+      Hügel zufällig. Mehr nicht.
+      Hinweise fürs Umsetzen, damit nichts davon geraten werden muss: Alles entsteht
+      prozedural in `main.gd` (Konvention), ohne neue Assets und ohne Szene (Arbeitsregel 7) —
+      Pfosten und Schild aus `BoxMesh`/`CylinderMesh`, der Text als `Label3D`. Hügel kommen
+      aus `hill_terrain_data` (gefüllt in `setup_hill()`), die Höhe am Standort aus
+      `get_hill_height_at()` — der Fuß des Pfostens muss auf dem Gelände stehen, nicht auf
+      y = 0. Aufruf **nach** `setup_hill()`. Fällt kein Hügel an (Liste leer): einfach kein
+      Schild, kein Fehler — so verhält sich `setup_hill()` selbst. Das Schild soll lesbar
+      sein, auch von der Rückseite (zweiseitig oder `Label3D` doppelseitig).
+      Erledigt, wenn: Spiel startet headless, das Schild steht bei jedem Start auf einem
+      Hügel, und die Hügel-Kollision bleibt unangetastet.
+
 - [x] **`occupied_positions` trug zwei Bedeutungen in einem Wert — am 2026-09-23 ganz
       aufgelöst.** `mark_occupied(pos, radius)` hieß ursprünglich „hier darf keine Deko
       stehen": ein **Platzierungs**-Abstand, pauschal vergeben, jedes Haus bekam 6,0
