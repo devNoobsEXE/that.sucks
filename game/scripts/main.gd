@@ -388,8 +388,16 @@ const HOUSE_SLAB = preload(FURNITURE_DIR + "floorFull.glb")
 # bei jedem Start gleich sein). Reihenfolge wie house_data, zuletzt die Einsiedlerhütte. Maße in m
 # ab Raummitte, Front = +z, Tür auf der +z-Seite; "wall"-Stücke stehen mit dem Rücken an der Wand
 # (a = Lage entlang der Wand), freie Stücke haben x/z/yaw. Der Streifen von der Tür bis etwa zur
-# Raummitte (Türbreite plus je 0,5 m) bleibt frei, damit der Vorraum begehbar ist. Hohe Stücke
-# (Regale) stehen nur an Wandzellen ohne Fenster: Fenster liegen in 1,4-1,9 m Höhe.
+# Raummitte (Türbreite plus je 0,5 m) bleibt frei, damit der Vorraum begehbar ist.
+# Regeln aus dem zweiten Playtest (Nutzer 2026-10-14: "die Betten stecken oft in den Fensterbänken",
+# "am Fuß des Bettes ein Tisch mit Stühlen - sehr eng"), GEMESSEN an den Wandteilen: Die
+# Fensteröffnungen reichen von 0,65 bis 1,95 m Höhe (Modell 0,25...0,75 mal 2,6), die Fensterbank der
+# Holzwände mit Fenster "small"/"round" ragt 0,13 m in den Raum (Höhe 0,65...0,78 bzw. 0,52...0,65,
+# Breite 0,68 bzw. 0,57 m um die Zellmitte). Deshalb: Betten, Regale und Beistelltische nie vor
+# einer Fensterzelle (Zellmitte plus/minus 0,45 m an der Wand); Tisch mit Stühlen mindestens
+# 1 m vom Bett, Bänke mindestens 0,8 m. In den engen Häusern (2 breit) liegt das Bett dafür neben
+# dem Tisch statt davor. Geprüft mit einem Skript, das Fenstertreffer, Überlappungen, Abstände und
+# die Begehbarkeit (Kapsel 0,32 m) von der Tür zu Raummitte und Möbeln durchrechnet.
 const HOUSE_FURNITURE = [
 	# 0 Hof West (4 breit, Tür bei x = -1,3): Wohn- und Schlafstube
 	[
@@ -398,7 +406,7 @@ const HOUSE_FURNITURE = [
 		{"m": "rugRect", "x": 3.0, "z": 0.5}, {"m": "table", "x": 3.0, "z": 0.5}, {"m": "books", "x": 3.0, "z": 0.5, "y": 0.65},
 		{"m": "chair", "x": 2.5, "z": -0.08}, {"m": "chair", "x": 3.5, "z": -0.08},
 		{"m": "chair", "x": 2.5, "z": 1.08, "yaw": 180.0}, {"m": "chair", "x": 3.5, "z": 1.08, "yaw": 180.0},
-		{"m": "bench", "wall": "left", "a": 0.9}, {"m": "sideTable", "wall": "front", "a": -3.3},
+		{"m": "bench", "wall": "left", "a": 1.2}, {"m": "sideTable", "wall": "right", "a": -0.9},
 		{"m": "plant", "x": 4.4, "z": 1.9}, {"m": "plant", "x": -4.5, "z": 1.9},
 	],
 	# 1 Hof Ost (3 breit, Tür bei x = 0): Schreibstube
@@ -410,58 +418,64 @@ const HOUSE_FURNITURE = [
 		{"m": "bookcaseClosed", "wall": "left", "a": 0.6}, {"m": "rugRound", "x": 0.0, "z": 0.6},
 		{"m": "coatRack", "x": -3.2, "z": 1.9}, {"m": "plant", "x": 3.2, "z": 1.9},
 	],
-	# 2 Dorf West (2 breit, Tür bei x = +1,3): Kammer
+	# 2 Dorf West (2 breit, Tür bei x = +1,3): Kammer. Bett rechts hinten (Fenster hinten links, auf
+	# der rechten Seite eins in der Wand), Tisch links vorn: 1,5 m Luft zwischen beiden.
 	[
-		{"m": "bedSingle", "wall": "back", "a": -1.3}, {"m": "cabinetBed", "wall": "back", "a": -0.2}, {"m": "lampTable", "wall": "back", "a": -0.2, "y": 0.53},
-		{"m": "bookcaseClosed", "wall": "back", "a": 1.5},
-		{"m": "rugRound", "x": -1.0, "z": 0.9}, {"m": "table", "x": -1.0, "z": 0.9}, {"m": "books", "x": -1.0, "z": 0.9, "y": 0.65},
-		{"m": "chair", "x": -1.4, "z": 0.32}, {"m": "chair", "x": -0.6, "z": 0.32},
-		{"m": "chair", "x": -1.4, "z": 1.48, "yaw": 180.0}, {"m": "chair", "x": -0.6, "z": 1.48, "yaw": 180.0},
+		{"m": "bedSingle", "wall": "back", "a": 1.5}, {"m": "cabinetBed", "wall": "back", "a": 0.45}, {"m": "lampTable", "wall": "back", "a": 0.45, "y": 0.53},
+		{"m": "bookcaseClosed", "wall": "left", "a": -1.3},
+		{"m": "rugRound", "x": -0.9, "z": 1.0}, {"m": "table", "x": -0.9, "z": 1.0}, {"m": "books", "x": -0.9, "z": 1.0, "y": 0.65},
+		{"m": "chair", "x": -1.3, "z": 0.42}, {"m": "chair", "x": -0.5, "z": 0.42},
+		{"m": "chair", "x": -1.3, "z": 1.58, "yaw": 180.0}, {"m": "chair", "x": -0.5, "z": 1.58, "yaw": 180.0},
 		{"m": "plant", "x": -2.0, "z": 1.95},
 	],
-	# 3 Dorf Südwest (3 breit, 2 Geschosse): unten Stube, oben Schlafraum
+	# 3 Dorf Südwest (3 breit, 2 Geschosse): unten Stube, oben Schlafraum. Hinten sitzen Fenster bei
+	# x -2,6 und 0 (beide Geschosse): Regal in die Lücke dazwischen, Bett an die rechte Wand ohne Fenster.
 	[
-		{"m": "bedSingle", "wall": "back", "a": -3.0}, {"m": "cabinetBed", "wall": "back", "a": -1.95}, {"m": "lampTable", "wall": "back", "a": -1.95, "y": 0.53},
-		{"m": "bookcaseClosedWide", "wall": "back", "a": 2.8},
-		{"m": "table", "x": 2.4, "z": 0.5}, {"m": "chair", "x": 2.0, "z": -0.08}, {"m": "chair", "x": 2.8, "z": -0.08},
-		{"m": "chair", "x": 2.0, "z": 1.08, "yaw": 180.0}, {"m": "chair", "x": 2.8, "z": 1.08, "yaw": 180.0},
-		{"m": "bench", "wall": "left", "a": 0.8}, {"m": "coatRack", "x": -3.2, "z": 1.9}, {"m": "plant", "x": 3.3, "z": 1.95},
-		{"m": "bedDouble", "wall": "back", "a": 0.0, "level": 1}, {"m": "bookcaseClosed", "wall": "back", "a": 2.8, "level": 1},
-		{"m": "rugRect", "x": 0.0, "z": 0.3, "level": 1}, {"m": "lampFloor", "wall": "back", "a": -1.5, "level": 1},
+		{"m": "bedSingle", "wall": "back", "a": 2.9}, {"m": "cabinetBed", "wall": "back", "a": 1.8}, {"m": "lampTable", "wall": "back", "a": 1.8, "y": 0.53},
+		{"m": "bookcaseClosedWide", "wall": "back", "a": -1.3},
+		{"m": "table", "x": -2.2, "z": 1.0}, {"m": "chair", "x": -2.6, "z": 0.42}, {"m": "chair", "x": -1.8, "z": 0.42},
+		{"m": "chair", "x": -2.6, "z": 1.58, "yaw": 180.0}, {"m": "chair", "x": -1.8, "z": 1.58, "yaw": 180.0},
+		{"m": "bench", "wall": "right", "a": 1.2}, {"m": "coatRack", "x": 3.35, "z": 2.0}, {"m": "plant", "x": -3.3, "z": 1.95},
+		{"m": "bedDouble", "wall": "back", "a": 2.4, "level": 1}, {"m": "bookcaseClosed", "wall": "back", "a": -1.3, "level": 1},
+		{"m": "rugRect", "x": 0.0, "z": 0.3, "level": 1}, {"m": "lampFloor", "wall": "back", "a": 1.0, "level": 1},
 	],
-	# 4 Dorf Nord 1 (3 breit, Tür bei x = 0): Arbeitsstube
+	# 4 Dorf Nord 1 (3 breit, Tür bei x = 0): Arbeitsstube. Fenster hinten bei x -2,6: Bett daneben.
 	[
-		{"m": "bedSingle", "wall": "back", "a": -3.0}, {"m": "cabinetBed", "wall": "back", "a": -1.95}, {"m": "lampTable", "wall": "back", "a": -1.95, "y": 0.53},
-		{"m": "desk", "wall": "back", "a": 0.0}, {"m": "deskChair", "x": 0.0, "z": -1.15, "yaw": 180.0},
-		{"m": "books", "x": 0.0, "z": -1.9, "y": 0.77}, {"m": "bookcaseClosedWide", "wall": "back", "a": 2.8},
+		{"m": "bedSingle", "wall": "back", "a": -1.4}, {"m": "cabinetBed", "wall": "back", "a": -0.35}, {"m": "lampTable", "wall": "back", "a": -0.35, "y": 0.53},
+		{"m": "desk", "wall": "back", "a": 0.9}, {"m": "deskChair", "x": 0.9, "z": -1.15, "yaw": 180.0},
+		{"m": "books", "x": 0.9, "z": -1.9, "y": 0.77}, {"m": "bookcaseClosedWide", "wall": "back", "a": 2.8},
 		{"m": "bench", "wall": "left", "a": 0.9},
 		{"m": "tableRound", "x": 2.5, "z": 0.6}, {"m": "chair", "x": 1.6, "z": 0.6, "yaw": 90.0},
 		{"m": "chair", "x": 3.4, "z": 0.6, "yaw": -90.0}, {"m": "plant", "x": -3.2, "z": 1.95},
 	],
-	# 5 Dorf Nord 2 (2 breit, Tür bei x = -1,3; Schweinegehege an der Wand): Stube
+	# 5 Dorf Nord 2 (2 breit, Tür bei x = -1,3; Schweinegehege an der Wand): Stube. Fenster hinten
+	# rechts: Bett links, Regal an die rechte Wand, Tisch rechts vorn (mehr als 1,5 m vom Bett).
 	[
-		{"m": "bookcaseClosed", "wall": "back", "a": -1.5}, {"m": "bedSingle", "wall": "back", "a": 1.3},
-		{"m": "cabinetBed", "wall": "back", "a": 0.2}, {"m": "lampTable", "wall": "back", "a": 0.2, "y": 0.53},
+		{"m": "bedSingle", "wall": "back", "a": -1.7}, {"m": "cabinetBed", "wall": "back", "a": -0.65}, {"m": "lampTable", "wall": "back", "a": -0.65, "y": 0.53},
+		{"m": "bookcaseClosed", "wall": "right", "a": -1.4},
 		{"m": "rugRound", "x": 1.4, "z": 0.9}, {"m": "table", "x": 1.4, "z": 0.9}, {"m": "books", "x": 1.4, "z": 0.9, "y": 0.65},
 		{"m": "chair", "x": 1.0, "z": 0.32}, {"m": "chair", "x": 1.8, "z": 0.32},
 		{"m": "chair", "x": 1.0, "z": 1.48, "yaw": 180.0}, {"m": "chair", "x": 1.8, "z": 1.48, "yaw": 180.0},
 	],
-	# 6 Dorf Nordost (3 breit, 2 Geschosse): unten Wohnstube, oben Schlafraum
+	# 6 Dorf Nordost (3 breit, 2 Geschosse): unten Wohnstube, oben Schlafraum. Fenster hinten bei
+	# x -2,6 in beiden Geschossen: Betten daneben, Tisch auf die andere Seite.
 	[
-		{"m": "bedSingle", "wall": "back", "a": -3.0}, {"m": "cabinetBed", "wall": "back", "a": -1.95}, {"m": "lampTable", "wall": "back", "a": -1.95, "y": 0.53},
+		{"m": "bedSingle", "wall": "back", "a": -1.4}, {"m": "cabinetBed", "wall": "back", "a": -0.35}, {"m": "lampTable", "wall": "back", "a": -0.35, "y": 0.53},
 		{"m": "bookcaseClosedWide", "wall": "back", "a": 2.8},
-		{"m": "rugRound", "x": -2.3, "z": 0.7}, {"m": "table", "x": -2.3, "z": 0.7},
-		{"m": "chair", "x": -2.8, "z": 0.12}, {"m": "chair", "x": -1.8, "z": 0.12},
-		{"m": "chair", "x": -2.8, "z": 1.28, "yaw": 180.0}, {"m": "chair", "x": -1.8, "z": 1.28, "yaw": 180.0},
-		{"m": "sideTableDrawers", "wall": "right", "a": 1.0}, {"m": "plant", "x": 3.3, "z": 1.95},
-		{"m": "bedSingle", "wall": "back", "a": -2.6, "level": 1}, {"m": "bookcaseOpen", "wall": "right", "a": 0.0, "level": 1}, {"m": "lampFloor", "wall": "back", "a": -1.5, "level": 1},
+		{"m": "rugRound", "x": 2.2, "z": 0.8}, {"m": "table", "x": 2.2, "z": 0.8},
+		{"m": "chair", "x": 1.8, "z": 0.22}, {"m": "chair", "x": 2.6, "z": 0.22},
+		{"m": "chair", "x": 1.8, "z": 1.38, "yaw": 180.0}, {"m": "chair", "x": 2.6, "z": 1.38, "yaw": 180.0},
+		{"m": "sideTableDrawers", "wall": "right", "a": -0.8}, {"m": "plant", "x": 3.3, "z": 1.95},
+		{"m": "bedSingle", "wall": "back", "a": -1.4, "level": 1}, {"m": "bookcaseOpen", "wall": "right", "a": 0.0, "level": 1}, {"m": "lampFloor", "wall": "back", "a": -0.4, "level": 1},
 	],
-	# 7 Einsiedlerhütte (2 breit, Tür bei x = -1,3)
+	# 7 Einsiedlerhütte (2 breit, Tür bei x = -1,3): Hinten zwei Fenster (x -1,3 und 1,3), deshalb
+	# liegt das Bett mit dem Kopf an der linken Wand; Tisch rechts vorn.
 	[
-		{"m": "bedSingle", "wall": "back", "a": 1.3}, {"m": "sideTableDrawers", "wall": "back", "a": -1.4}, {"m": "lampTable", "wall": "back", "a": -1.4, "y": 0.77},
+		{"m": "bedSingle", "wall": "left", "a": -1.5}, {"m": "cabinetBed", "wall": "left", "a": -0.55}, {"m": "lampTable", "wall": "left", "a": -0.55, "y": 0.53},
+		{"m": "sideTableDrawers", "wall": "right", "a": -0.9},
 		{"m": "rugRound", "x": 1.3, "z": 0.8}, {"m": "tableRound", "x": 1.3, "z": 0.8}, {"m": "books", "x": 1.3, "z": 0.8, "y": 0.73},
 		{"m": "chair", "x": 0.5, "z": 0.8, "yaw": 90.0}, {"m": "chair", "x": 2.1, "z": 0.8, "yaw": -90.0},
-		{"m": "plant", "x": -2.0, "z": -0.9}, {"m": "box", "x": -2.0, "z": -1.9},
+		{"m": "plant", "x": 2.0, "z": 1.95}, {"m": "box", "x": 2.0, "z": -2.0},
 	],
 ]
 # Halbe Breite dessen, der um das Bauwerk herumläuft. Anhalt ist die Spielerkapsel (Radius
