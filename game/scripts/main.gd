@@ -834,7 +834,8 @@ func _ready():
 	setup_decorations()
 	# Erst NACH der Weltgenerierung: Hügel (get_hill_height_at) und die Hindernisliste müssen
 	# stehen, sonst säße ein Eimer auf Höhe 0 in einem Hügel. Bäume/Hügel sind pro Start neu
-	# gewürfelt, ein gespeicherter Eimer wird deshalb ungeprüft an seinen Platz gestellt.
+	# gewürfelt, ein gespeicherter Eimer wird deshalb nicht gegen Bäume geprüft; steht er in einem
+	# Gebäude, Gehege oder Shop, wandert er stattdessen in den Vorrat (restore_saved_buckets()).
 	restore_saved_buckets()
 	setup_walking_npcs()
 	setup_pets()
@@ -1194,7 +1195,7 @@ func show_notice(text: String):
 ## (Hügel mit 0.0 und damit außen vor - auf einem Hügel darf ein Eimer stehen, er bekommt seine
 ## Höhe aus get_hill_height_at()). Die eigenen Eimer stehen dort ebenfalls, werden aber vorher
 ## mit eigener Meldung geprüft.
-func get_bucket_block_reason(pos: Vector3) -> String:
+func get_bucket_block_reason(pos: Vector3, check_trees: bool = true) -> String:
 	var half = WORLD_SIZE / 2.0 - 2.0
 	if abs(pos.x) > half or abs(pos.z) > half:
 		return "Hier ist die Welt zu Ende."
@@ -1208,6 +1209,8 @@ func get_bucket_block_reason(pos: Vector3) -> String:
 		offset.y = 0
 		if offset.length() < occupied.block_radius + BUCKET_HALF_DIAGONAL * BUCKET_SCALE:
 			return "Nicht auf Gebäuden, Shop, Teich oder Gehege."
+	if not check_trees:
+		return ""
 	for tree in tree_positions:
 		var offset = pos - tree.pos
 		offset.y = 0
@@ -1273,6 +1276,13 @@ func restore_saved_buckets():
 			continue
 		# JSON liefert Zahlen als float (CLAUDE.md, "Spielstand lädt, dann crasht das Spiel").
 		var pos = Vector3(float(entry.get("x", 0.0)), 0.0, float(entry.get("z", 0.0)))
+		# Seit dem Dorf-Umbau (2026-10-06) können alte Eimer in einem Haus, im Gehege oder im Shop
+		# stehen. Der Nutzer (2026-10-14): ab damit ins Inventar. Der Inhalt wird gutgeschrieben, damit
+		# nichts verloren geht. Bäume zählen hier nicht - sie sind pro Start neu gewürfelt.
+		if get_bucket_block_reason(pos, false) != "":
+			bucket_stock += 1
+			cigarette_collected += maxi(int(entry.get("value", 0)), 0)
+			continue
 		spawn_bucket(pos, float(entry.get("rot", 0.0)),
 				clampi(int(entry.get("count", 0)), 0, BUCKET_CAPACITY), maxi(int(entry.get("value", 0)), 0))
 	pending_buckets = []
