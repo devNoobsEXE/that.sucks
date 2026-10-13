@@ -4752,8 +4752,18 @@ func build_house_cell(root: Node3D, house: Dictionary, i: int, j: int, center: V
 	# 2026-10-06: "die Pfosten an den Seiten sind immer nur an einer Seite von der Ecke". Ursache:
 	# Das Eckstück hat nur Holzenden, den Steinpfosten (wall-corner-detail) gab es nur dort, wo
 	# eine Wand ein Fenster trug - also an manchen Ecken und an anderen nicht.
+	# Zweite Kante (Nutzer 2026-10-14: "das sind zwei Kanten und die sind irgendwie nur an einer"):
+	# wall-corner-detail ist NICHT symmetrisch. GEMESSEN (Vertexdaten, Draufsicht): Die Eckquader
+	# laufen voll an der +z-Außenfläche (x 0,37...0,5, 3 cm vorstehend), an der +x-Außenfläche
+	# gibt es nur einen 2,5-cm-Stummel (z 0,475...0,5). Das Teil trägt den Pfosten also nur an
+	# einer der beiden Kanten. Eine an der Diagonale x=z gespiegelte Kopie (scale.x = -1, dazu
+	# +90 Grad) legt die lange Seite auf die +x-Fläche. Die Kit-Materialien sind doppelseitig
+	# (siehe build_house_interior), die negative Skalierung dreht also nichts ins Unsichtbare.
 	if edges.size() == 2:
-		add_house_piece(root, HOUSE_CORNER_POST, center, deg_to_rad(CORNER_YAW[corner_key]), false)
+		var yaw_post = deg_to_rad(CORNER_YAW[corner_key])
+		add_house_piece(root, HOUSE_CORNER_POST, center, yaw_post, false)
+		var post_mirrored = add_house_piece(root, HOUSE_CORNER_POST, center, yaw_post + PI / 2.0, false)
+		post_mirrored.scale = Vector3(-1.0, 1.0, 1.0) * HOUSE_CELL
 
 	# Banner hängen AUSSEN: im Modell sitzt es bei x 0,375...0,425 (hinter der Wandaußenfläche
 	# 0,5), also eine Achtelzelle nach außen schieben, dann liegt es bündig davor.
