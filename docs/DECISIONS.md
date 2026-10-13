@@ -9,6 +9,41 @@ Offene, noch nicht entschiedene Fragen stehen dagegen in [TASKS.md](TASKS.md).
 
 ---
 
+## 2026-10-14 — Autonome Läufe: freigegebene Aufgaben ohne Zutun bauen lassen
+
+Der Nutzer will sein Kontingent nicht verfallen lassen: Eine Automatik soll Aufgaben
+abarbeiten, „die dann quasi einfach nur meiner Kontrolle irgendwann bedürfen" — gesammelt,
+„ich habe jetzt hier schon mal sieben Aufgaben gemacht, die kannst du jetzt mal testen".
+Sein PC läuft nicht immer, deshalb in der Cloud.
+
+**Festgelegt vom Nutzer:**
+- **Grenzen: 70 % weich, 80 % hart**, für das 5-Stunden- und für das Wochenkontingent.
+  Weich heißt: laufende Aufgabe fertig, keine neue. Hart heißt: aus. Ausdrücklich gewollt,
+  dass es *nicht* knallhart mitten in einer Aufgabe abbricht, weil das Wiedereinlesen Tokens
+  kostet. Die Zahlen sind ein Anfang: „lasse ich mich auch ein bisschen spielen".
+- **Welche Aufgaben, entscheidet er** — durch die Markierung `[auto]` in TASKS.md.
+
+**Vorschläge, beim Bau so umgesetzt** (nicht vom Nutzer im Einzelnen festgelegt):
+- Ablauf als Datei im Repo (`docs/AUTONOM.md`), die Routine bekommt nur einen Verweis.
+- Ein Branch `claude/auto-<kurzname>` und ein Entwurfs-PR je Aufgabe; dazu ein Sammel-Branch
+  `claude/auto-testsammlung` zum Spielen, und je Lauf ein Kommentar an ein Bericht-Issue.
+- Höchstens drei Aufgaben pro Lauf; eine, wenn der Kontingent-Stand unbekannt ist.
+
+**Warum ein Hook und nicht nur eine Anweisung:** Ein Agent, der mitten in einer Aufgabe
+steckt, achtet nicht verlässlich auf Prozentzahlen. Der Hook sperrt ab der weichen Grenze das
+Starten neuer `umsetzer`, ab der harten alles außer git.
+
+**Der unsichere Teil:** Claude Code reicht die Kontingentwerte nur an die Statuszeile weiter.
+Ob die in einer Cloud-Sitzung überhaupt läuft, ist nirgends dokumentiert. Tut sie es nicht,
+meldet `tools/limit-stand.sh` `UNBEKANNT`, der Hook sperrt nichts, und es bleibt nur die
+Obergrenze von einer Aufgabe pro Lauf. Der erste Lauf klärt das; sein Bericht nennt den Stand.
+
+**Verworfen:** Den Kontingentstand über eine nicht dokumentierte Schnittstelle mit dem
+Anmelde-Token abzufragen — das Token außerhalb von Claude Code zu verwenden, verstößt gegen
+die Nutzungsbedingungen.
+
+---
+
 ## 2026-10-04 — Mülleimer: kaufen, aufstellen, und der Spieler leert sie
 
 Der Nutzer am 2026-10-04: Mülleimer kauft man im Shop, stellt sie in der Gegend auf, und
