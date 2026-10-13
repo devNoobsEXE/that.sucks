@@ -25,6 +25,14 @@ Rückfrage gebaut werden, ich schaue es mir hinterher an. Nie eine Aufgabe anfas
 
 ## Ablauf
 
+0. **Gibt es überhaupt etwas zu tun?** Die Routine läuft nach Zeitplan, auch wenn nichts
+   freigegeben ist. Deshalb zuerst und **ohne CLAUDE.md oder main.gd zu lesen**:
+   ```bash
+   grep -n '^\s*- \[ \] \[auto\]' docs/TASKS.md
+   gh api 'repos/devNoobsEXE/that.sucks/pulls?state=open&per_page=100' -q '.[].title' | grep '^\[auto\]'
+   ```
+   Bleibt nach Abzug der Aufgaben mit offenem PR nichts übrig: **sofort aufhören**, kein
+   Bericht. Ein leerer Lauf soll fast nichts kosten.
 1. **Schalter an:** `touch .claude/autonom.aktiv`. Erst damit greift der Hook
    `tools/limit-sperre.sh`, der die Grenzen durchsetzt.
 2. **Stand prüfen:** `bash tools/limit-stand.sh`.
@@ -88,8 +96,8 @@ welche Aufgabe halbfertig ist. Ein Entwurfs-PR für Halbfertiges ist in Ordnung,
 ## Prompt der Routine
 
 ```
-Autonomer Lauf im Repo that.sucks. Lies CLAUDE.md, dann docs/AUTONOM.md, und arbeite
-den Ablauf dort Schritt für Schritt ab. Antworte auf Deutsch. Du triffst keine
-Entscheidungen, die der Nutzer nicht schon getroffen hat: Im Zweifel Rückfrage in den
-Bericht, nicht raten.
+Autonomer Lauf im Repo devNoobsEXE/that.sucks (Branch main). Lies zuerst
+docs/AUTONOM.md und arbeite den Ablauf dort Schritt für Schritt ab — Schritt 0 vor allem
+anderen, CLAUDE.md erst danach. Antworte auf Deutsch. Du triffst keine Entscheidungen,
+die der Nutzer nicht schon getroffen hat: Im Zweifel Rückfrage in den Bericht, nicht raten.
 ```
