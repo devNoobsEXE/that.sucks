@@ -4795,14 +4795,23 @@ func build_house_cell(root: Node3D, house: Dictionary, i: int, j: int, center: V
 	# wall-corner-detail ist NICHT symmetrisch. GEMESSEN (Vertexdaten, Draufsicht): Die Eckquader
 	# laufen voll an der +z-Außenfläche (x 0,37...0,5, 3 cm vorstehend), an der +x-Außenfläche
 	# gibt es nur einen 2,5-cm-Stummel (z 0,475...0,5). Das Teil trägt den Pfosten also nur an
-	# einer der beiden Kanten. Eine an der Diagonale x=z gespiegelte Kopie (scale.x = -1, dazu
-	# +90 Grad) legt die lange Seite auf die +x-Fläche. Die Kit-Materialien sind doppelseitig
-	# (siehe build_house_interior), die negative Skalierung dreht also nichts ins Unsichtbare.
+	# einer der beiden Kanten. Eine an der Diagonale x=z gespiegelte Hälfte legt die lange
+	# Seite auch auf die +x-Fläche.
+	# Flimmern an den Ecken (Nutzer 2026-10-14, zweiter Durchgang: "man sieht richtig, dass die
+	# Modelle übereinander liegen und klitschen"): Original und gespiegelte Kopie als zwei
+	# Instanzen liegen an Fasen, Blöcken und Kanten deckungsgleich übereinander (koplanar). Die
+	# Tiefenprüfung kann das nicht entscheiden, und die gespiegelte Instanz (negative
+	# Skalierung kehrt die Dreiecksrichtung um) wird zudem anders beleuchtet - hell/dunkel im
+	# Wechsel. Deshalb jetzt EIN Netz aus beiden Hälften ohne die doppelten Flächen
+	# (corner_post_mesh(), einmal gebaut).
 	if edges.size() == 2:
-		var yaw_post = deg_to_rad(CORNER_YAW[corner_key])
-		add_house_piece(root, HOUSE_CORNER_POST, center, yaw_post, false)
-		var post_mirrored = add_house_piece(root, HOUSE_CORNER_POST, center, yaw_post + PI / 2.0, false)
-		post_mirrored.scale = Vector3(-1.0, 1.0, 1.0) * HOUSE_CELL
+		var post = MeshInstance3D.new()
+		post.mesh = corner_post_mesh()
+		post.scale = Vector3.ONE * HOUSE_CELL
+		post.position = center
+		post.rotation.y = deg_to_rad(CORNER_YAW[corner_key])
+		root.add_child(post)
+		add_to_house_light_layer(post)
 
 	# Banner hängen AUSSEN: im Modell sitzt es bei x 0,375...0,425 (hinter der Wandaußenfläche
 	# 0,5), also eine Achtelzelle nach außen schieben, dann liegt es bündig davor.
@@ -4811,6 +4820,119 @@ func build_house_cell(root: Node3D, house: Dictionary, i: int, j: int, center: V
 			var yaw = house_edge_yaw(edge)
 			var outward = Vector3(cos(yaw), 0, -sin(yaw))
 			add_house_piece(root, HOUSE_BANNERS[specs[edge]], center + outward * 0.125 * s, yaw, false)
+
+var corner_post_cache: ArrayMesh = null
+
+## Der Eckpfosten für die +x/+z-Ecke als ein Netz: wall-corner-detail PLUS seine an der Diagonale
+## x = z gespiegelte Hälfte, ohne die Flächen, die beide gemeinsam haben. GEMESSEN (Vertexdaten):
+## Das Modell ist nicht symmetrisch (lange Fläche an +z, nur ein 2,5-cm-Stummel an +x), Original
+## und Spiegelbild decken sich aber in den Fasen (Abschrägungen zwischen den Seiten), im
+## Stummel/Langseiten-Paar und an Teilen der Innenpfosten. Ein Dreieck der einen Hälfte entfällt,
+## wenn die andere Hälfte dieselbe Ebene (gleiche Richtung) an allen geprüften Stützpunkten des
+## Dreiecks schon abdeckt. Bei identischen Flächen bleibt die des Originals, bei Stummel gegen
+## Langseite die lange. Das Spiegelbild wird hier in die Vertexdaten gerechnet (x <-> z, zwei
+## Ecken vertauscht, damit die Dreiecksrichtung stimmt), nicht über negative Skalierung.
+func corner_post_mesh() -> ArrayMesh:
+	if corner_post_cache != null:
+		return corner_post_cache
+	var template: Node = HOUSE_CORNER_POST.instantiate()
+	var found = template.find_children("*", "MeshInstance3D", true, false)
+	var src: MeshInstance3D = found[0] if found.size() > 0 else template
+	var src_mesh: Mesh = src.mesh
+	var arr = src_mesh.surface_get_arrays(0)
+	var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var norms: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+	var uvs: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV]
+	var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+	var tris_a = []
+	var tris_b = []
+	for k in range(idx.size() / 3):
+		var i0 = idx[k * 3]
+		var i1 = idx[k * 3 + 1]
+		var i2 = idx[k * 3 + 2]
+		var cross = (verts[i1] - verts[i0]).cross(verts[i2] - verts[i0])
+		if cross.length() < 1e-7:
+			continue  # Sliver ohne Fläche
+		tris_a.append(corner_post_tri([verts[i0], verts[i1], verts[i2]],
+				[norms[i0], norms[i1], norms[i2]], [uvs[i0], uvs[i1], uvs[i2]]))
+		tris_b.append(corner_post_tri(
+				[corner_post_swap(verts[i0]), corner_post_swap(verts[i2]), corner_post_swap(verts[i1])],
+				[corner_post_swap(norms[i0]), corner_post_swap(norms[i2]), corner_post_swap(norms[i1])],
+				[uvs[i0], uvs[i2], uvs[i1]]))
+	var keep_b = []
+	for tri in tris_b:
+		if not corner_post_covered(tri, tris_a):
+			keep_b.append(tri)
+	var keep = []
+	for tri in tris_a:
+		if not corner_post_covered(tri, keep_b):
+			keep.append(tri)
+	keep.append_array(keep_b)
+	var out_v = PackedVector3Array()
+	var out_n = PackedVector3Array()
+	var out_uv = PackedVector2Array()
+	for tri in keep:
+		for c in range(3):
+			out_v.append(tri.p[c])
+			out_n.append(tri.n[c])
+			out_uv.append(tri.uv[c])
+	var out = []
+	out.resize(Mesh.ARRAY_MAX)
+	out[Mesh.ARRAY_VERTEX] = out_v
+	out[Mesh.ARRAY_NORMAL] = out_n
+	out[Mesh.ARRAY_TEX_UV] = out_uv
+	corner_post_cache = ArrayMesh.new()
+	corner_post_cache.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out)
+	corner_post_cache.surface_set_material(0, src_mesh.surface_get_material(0))
+	template.free()
+	return corner_post_cache
+
+func corner_post_swap(v: Vector3) -> Vector3:
+	return Vector3(v.z, v.y, v.x)
+
+func corner_post_tri(p: Array, n: Array, uv: Array) -> Dictionary:
+	var fn = (p[1] - p[0]).cross(p[2] - p[0]).normalized()
+	return {"p": p, "n": n, "uv": uv, "fn": fn}
+
+## Liegt das Dreieck (an vier Stützpunkten im Inneren) vollständig auf Dreiecken der Liste, die
+## in derselben Ebene und Richtung liegen?
+func corner_post_covered(tri: Dictionary, others: Array) -> bool:
+	var p: Array = tri.p
+	var samples = [
+		(p[0] + p[1] + p[2]) / 3.0,
+		p[0] * 0.8 + p[1] * 0.1 + p[2] * 0.1,
+		p[0] * 0.1 + p[1] * 0.8 + p[2] * 0.1,
+		p[0] * 0.1 + p[1] * 0.1 + p[2] * 0.8,
+	]
+	for sample in samples:
+		var hit = false
+		for other in others:
+			if tri.fn.dot(other.fn) < 0.999:
+				continue
+			if absf(other.fn.dot(sample - other.p[0])) > 0.0001:
+				continue
+			if corner_post_inside(sample, other.p):
+				hit = true
+				break
+		if not hit:
+			return false
+	return true
+
+func corner_post_inside(pt: Vector3, p: Array) -> bool:
+	var v0: Vector3 = p[1] - p[0]
+	var v1: Vector3 = p[2] - p[0]
+	var v2: Vector3 = pt - p[0]
+	var d00 = v0.dot(v0)
+	var d01 = v0.dot(v1)
+	var d11 = v1.dot(v1)
+	var d20 = v2.dot(v0)
+	var d21 = v2.dot(v1)
+	var denom = d00 * d11 - d01 * d01
+	if absf(denom) < 1e-12:
+		return false
+	var v = (d11 * d20 - d01 * d21) / denom
+	var w = (d00 * d21 - d01 * d20) / denom
+	return v >= -1e-5 and w >= -1e-5 and v + w <= 1.0 + 1e-5
 
 ## Ein Kit-Teil in Hauskoordinaten. Das Türblatt (Node "door" im Modell) wird aufgeschwenkt und
 ## bekommt KEINE Kollision: aufgeschwenkt ragt es 1 m in den Weg, und eine dünne Platte an der
