@@ -1426,3 +1426,13 @@ nutzen ... Treppen").
   Straßenmitte (mit Prüfung gegen Wege, Hindernisse, Hügel, Shop-Zone). Bänke (`stall-bench`) an
   den Fassaden von Hof West, Dorf Südwest und Dorf Nord 1; niedrige Hecken (`hedge`) beidseits
   des Stichwegs an vier Häusern; Felsen und ein Hocker an der Einsiedlerhütte. Bewusst sparsam.
+- **2026-10-14: Decke als Platte unter dem Dach, Lampen als Modelle, Laternenlicht vorbereitet.**
+  Die Schlitze in den Decken (Nutzer) sind die Dachunterseite am First; statt das Dach zu ändern
+  (Kit-Teile, gemessen) schließt eine `floorFull`-Platte 3 cm unter der Wandoberkante jedes Haus
+  oben ab. Damit sieht man von innen kein Dach mehr (Preis: keine Dachbalken-Optik, dafür sauber).
+  Lampen: Tischlampe auf dem Nachttisch neben dem Bett, Stehlampe in den Obergeschossen - nicht
+  die Deckenlampe, weil ihre Einbaurichtung im Modell nicht eindeutig ist (Mesh 0,23 hoch, Schirm
+  unten, Birne oben). Das Licht sitzt an der Lampe; Farbe und Energie wie zuvor. Straßenlaternen
+  hatten keine Lichter; sie haben jetzt ausgeschaltete `OmniLight3D` in der Gruppe
+  `village_lights`, geschaltet über `set_village_lights()`, damit ein Tag-Nacht-Rhythmus nur noch
+  umschalten muss. Der Rhythmus und ein Entwicklermodus sind nur in TASKS.md eingetragen.

@@ -56,6 +56,54 @@ reinen Spiel-Branch, auf dem die drei Code-Branches zusammen lagen.
 offen ist, steht unter *Wartet auf Entscheidung* (Zahlen, die nur im Spiel zu beurteilen
 sind) und unter *Ungeprüft* (Randfälle, die niemand gesehen hat).
 
+## Aus dem Playtest mit dem Nutzer (2026-10-14) — Dorf innen
+
+Gespielt auf dem Stand mit Häusern innen und Dorfdetails (`feature/shop-dach-schild`). Der Nutzer
+wörtlich (Auszüge): „Die Möbel haben eine gute Größe. Das Licht drinnen finde ich auch toll. Das
+hat auch keine Lampe, das könnte man vielleicht bemängeln. Draußen die Details passen auch, es ist
+sehr schön, die Hecken sind nicht zu klein, stimmig. Das Einzige: da steht immer ein hoher Hocker
+an Schreibtischen. Man sitzt normalerweise auf einem normalen Stuhl. Die Decken, da sind
+tatsächlich Schlitze drin in den Mitten immer. Bei den großen Häusern sieht das ganz gut aus, bei
+den kleineren ein bisschen weird. Bei den großen Häusern fehlt ein Treppenhaus, da kommt man nicht
+in den zweiten Stock — nicht tragisch, als To-Do aufschreiben. Vielleicht sollte man noch Lampen
+reinstellen. Die Straßenlaternen könnte man, falls man einen Tag-Nacht-Rhythmus reinbringt, angehen
+lassen — vielleicht schon mal Lichter reinbauen, die angehen, wenn es dunkel wird. Und vielleicht
+provisorisch eine Art Test-Account, den ich aktivieren kann, wo ich Parameter wie Tag-Nacht
+einstellen kann."
+
+- [x] **Möbelgröße, Innenlicht, Außendetails, Hecken** - vom Nutzer bestätigt, nichts zu tun.
+- [x] **„Hoher Hocker an Schreibtischen".** Ursache im Code: `HOUSE_FURNITURE` stellte an beide
+      Schreibtische (Hof Ost, Dorf Nord 1) `stoolBar.glb`, einen Barhocker. Jetzt `chairDesk.glb`
+      (Schreibtischstuhl, gemessen 0,33 x 0,61 x 0,31, mit Maßstab 2 passend zur Schreibtischhöhe).
+      Der Hocker ist als Modell `stool` noch in `FURNITURE`, aber unbenutzt.
+- [x] **„Schlitze in den Decken".** Ursache: Bei einstöckigen Häusern sieht man von innen die
+      Unterseite des Dachs; die beiden Dachhälften stoßen am First in der Hausmitte aneinander
+      (`build_house_roof`, je Spalte ein Stück mit `+x`-Rand auf z = 0), dort und im offenen
+      Dachgeschoss darüber entstand der Spalt. Bei Zweistöckern war es dasselbe über dem
+      Obergeschoss. Jetzt schließt eine `floorFull`-Platte knapp unter der Wandoberkante
+      (`build_house_interior`) jedes Haus nach oben ab; das Dach bleibt unverändert. **Die Ursache
+      ist aus Modellmaßen und Code abgeleitet, nicht im Spiel gesehen** - siehe *Ungeprüft*.
+- [x] **„Keine Lampe".** Je Raum ein Lampenmodell aus dem Furniture Kit: Tischlampe
+      (`lampSquareTable`) auf dem Nachttisch neben dem Bett bzw. auf der Kommode in der
+      Einsiedlerhütte, Stehlampe (`lampSquareFloor`) in den Obergeschossen. Das bisherige warme
+      Raumlicht (Farbe, Energie 1,5) hängt jetzt an der Lampe statt frei im Raum.
+- [ ] **Treppenhaus in den Zweistöckern** (Nutzer: „Bei den großen Häusern fehlt ein Treppenhaus,
+      da kommt man nicht in den zweiten Stock — nicht tragisch, als To-Do aufschreiben"). Gehört
+      zum Punkt *Treppe und begehbares Obergeschoss* im Abschnitt vom 2026-10-06 (Abend): Treppe
+      (`stairsOpen.glb` / `stairs-wood.glb`), Loch in der Zwischendecke (zwei Platten statt einer,
+      siehe `build_house_interior`), Kollision oben. Nicht gebaut.
+- [ ] **Tag-Nacht-Rhythmus** (Nutzer: „falls man einen Tag-Nacht-Rhythmus reinbringt, angehen
+      lassen"). Straßenlaternen und Hauslampen sollen angehen, wenn es dunkel wird. **Vorbereitet:**
+      alle Lichter sind in der Gruppe `village_lights` (Meta `kind` = `indoor`/`street`),
+      `set_village_lights(on, kind)` schaltet sie. Die Straßenlaternen hatten bisher **kein** Licht;
+      jetzt hat jede (Straße, Brunnenplatz, Fassade) eine `OmniLight3D`, **ausgeschaltet**. Der
+      Rhythmus selbst (Sonne, Himmel, Uhr) ist nicht gebaut und braucht eine Entscheidung zu Länge
+      des Tages und Optik.
+- [ ] **Test-/Entwicklermodus** (Nutzer: „provisorisch eine Art Test-Account, den ich aktivieren
+      kann, wo ich Parameter wie Tag-Nacht einstellen kann"). Einstellbare Parameter, zuerst die
+      Tageszeit. Anknüpfungspunkt: das F3-Debug-Overlay gibt es schon (FPS, Position, Zähler);
+      ein aktivierbarer Modus könnte dort andocken. Nicht gebaut.
+
 ## Aus dem Playtest mit dem Nutzer (2026-10-06, Abend) — Dorf innen, Details, Schild
 
 Gespielt auf dem Stand mit Sperrzone, Dorf, Gehege und Shop (`feature/shop-dach-schild`). Der
@@ -1137,6 +1185,12 @@ Gebaut, aber im laufenden Spiel noch nicht angesehen. Der `playtest`-Agent arbei
 Liste ab. **Am 2026-09-20 deutlich geschrumpft:** Der Nutzer hatte den Großteil längst
 gespielt, es war nur nie hier eingetragen.
 
+- [ ] **Decke, Schreibtischstuhl, Lampen (2026-10-14, `feature/shop-dach-schild`)** - Schlitz in der
+      Decke verschwunden (Ursache vermutet: Dachfirst, nicht im Spiel gesehen)? Decke zu niedrig
+      oder störend bei Zweistöckern? Schreibtischstuhl steht passend am Schreibtisch (Hof Ost,
+      Dorf Nord 1)? Tischlampen auf dem Nachttisch sichtbar und nicht im Bett/Regal; Raum
+      ähnlich hell wie vorher (Licht sitzt jetzt neben der Wand, Reichweite +0,5 x Wandabstand)?
+      Leckt Licht draußen auf den Rasen? Straßenlaternen unverändert (Licht ist aus)?
 - [ ] **Häuser innen, Dorfdetails, Shop-Schild (2026-10-06, Abend, `feature/shop-dach-schild`)** —
       nur per Testkamera angesehen, nie gespielt. Im Spiel zu beurteilen: Wirken die Räume als
       Räume (Möbelgröße neben der 1,4-m-Figur, Stühle/Tische nicht zu klein)? Kommt man durch die
