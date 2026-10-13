@@ -3206,6 +3206,7 @@ func setup_decorations():
 	setup_map_layout()
 	setup_paths()
 	setup_hill()
+	setup_automatik_schild()
 	setup_fence()
 	setup_trees()
 	setup_bushes()
@@ -3254,6 +3255,67 @@ func setup_hill():
 		hill_terrain_data.append({
 			"pos": hill_pos, "radius": spec.radius, "peak": spec.peak, "seed_offset": seed_offset,
 		})
+
+## Probeschild für die autonomen Läufe: Pfosten mit Brett und "Automatik läuft" auf einem
+## zufällig gewählten Hügel. Muss NACH setup_hill() laufen (braucht hill_terrain_data). Ohne
+## Hügel passiert nichts. Bewusst ohne Kollision, damit die Hügel-Trimesh unangetastet bleibt.
+func setup_automatik_schild():
+	if hill_terrain_data.is_empty():
+		return
+	var hill = hill_terrain_data[randi() % hill_terrain_data.size()]
+	# Nicht auf den Gipfel, sondern ein Stück davon weg (45 % des Radius, innerhalb des
+	# wabbelnden Rands, der bis mind. 0.92 * radius reicht).
+	var angle = randf_range(0, TAU)
+	var spot = hill.pos + Vector3(cos(angle), 0, sin(angle)) * hill.radius * 0.45
+	# Fuß auf Geländehöhe; die Höhe kommt aus derselben Formel wie für Tiere.
+	spot.y = get_hill_height_at(spot)
+
+	var root = Node3D.new()
+	root.position = spot
+	# Brett zeigt zufällig in eine Richtung; Text steht auf beiden Seiten.
+	root.rotation.y = randf_range(0, TAU)
+	add_child(root)
+
+	var wood = StandardMaterial3D.new()
+	wood.albedo_color = Color(0.45, 0.30, 0.16)
+	wood.roughness = 0.9
+
+	const POLE_HEIGHT := 1.6
+	var pole = MeshInstance3D.new()
+	var pole_mesh = CylinderMesh.new()
+	pole_mesh.top_radius = 0.05
+	pole_mesh.bottom_radius = 0.05
+	pole_mesh.height = POLE_HEIGHT
+	pole.mesh = pole_mesh
+	pole.material_override = wood
+	# Etwas im Boden versenkt, damit am Hang kein Spalt unter dem Pfosten klafft.
+	pole.position.y = POLE_HEIGHT / 2.0 - 0.2
+	root.add_child(pole)
+
+	const BOARD_SIZE := Vector3(1.2, 0.4, 0.06)
+	var board = MeshInstance3D.new()
+	var board_mesh = BoxMesh.new()
+	board_mesh.size = BOARD_SIZE
+	board.mesh = board_mesh
+	var board_mat = StandardMaterial3D.new()
+	board_mat.albedo_color = Color(0.85, 0.75, 0.55)
+	board_mat.roughness = 0.9
+	board.material_override = board_mat
+	board.position.y = POLE_HEIGHT - 0.4
+	root.add_child(board)
+
+	# Zwei Labels Rücken an Rücken statt double_sided: von hinten wäre der Text sonst gespiegelt.
+	for side in [1.0, -1.0]:
+		var label = Label3D.new()
+		label.text = "Automatik läuft"
+		label.pixel_size = 0.004
+		label.font_size = 64
+		label.modulate = Color(0.1, 0.07, 0.03)
+		label.outline_size = 0
+		label.position = Vector3(0, board.position.y, side * (BOARD_SIZE.z / 2.0 + 0.005))
+		if side < 0.0:
+			label.rotation.y = PI
+		root.add_child(label)
 
 ## is_placement_free() ist für punktförmige Deko (Bäume, Büsche) gedacht und prüft nur den
 ## Mittelpunkt gegen den Radius des JEWEILS ANDEREN Objekts - die eigene Ausdehnung des
