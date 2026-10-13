@@ -104,6 +104,42 @@ einstellen kann."
       Tageszeit. Anknüpfungspunkt: das F3-Debug-Overlay gibt es schon (FPS, Position, Zähler);
       ein aktivierbarer Modus könnte dort andocken. Nicht gebaut.
 
+**Zweiter Durchgang am selben Tag** (nach dem Gespielten mit den Änderungen oben). Der Nutzer
+wörtlich (Auszüge): „Die Schlitze in der Decke sind weg, das ist perfekt. Die Stühle sind okay. Die
+Lampen sitzen auf den Nachttischen, die sind vielleicht ein bisschen groß, ich bin mir nicht ganz
+sicher. Das Licht leckt leider auch nach draußen — das erkennt man so ein bisschen an diesen
+Vertiefungen, glaube ich; ich kann es nicht ganz sehen, weil ich keinen Tag-Nacht-Rhythmus habe.
+Und diese Zierleisten an den Häuserwänden, die gehen nicht ganz um die Ecke: diese Steinleisten,
+die sollen immer in den Ecken sein, das sind zwei Kanten und die sind irgendwie nur an einer."
+
+- [x] **Schlitze in der Decke weg, Stühle okay** - vom Nutzer bestätigt, nichts zu tun.
+- [x] **„Steinleisten gehen nicht um die Ecke - zwei Kanten, nur an einer".** Der Eintrag vom
+      2026-10-06 (Abend, „Eckpfosten nur an einer Seite") war **nur halb diagnostiziert**: Dass
+      der Pfosten an jeder Ecke steht, stimmte nach 301ca53, half aber nicht. **Ursache im
+      Modell** (Vertexdaten, Draufsicht): `wall-corner-detail` ist nicht spiegelsymmetrisch. Die
+      Eckquader laufen voll an der +z-Außenfläche (x 0,37...0,5, 3 cm vorstehend); an der
+      +x-Außenfläche ist nur ein 2,5-cm-Stummel (z 0,475...0,5). Von den zwei sichtbaren Kanten
+      der Ecke trug also immer nur eine den Pfosten. **Behoben:** eine an der Diagonale x=z
+      gespiegelte Kopie (`scale.x = -1`, +90 Grad) an jeder Ecke, in jedem Geschoss
+      (`build_house_cell`). Beleg: Schnitt in 0,4 m Höhe von oben und Außenansicht aus allen vier
+      Ecken von Haus 3 (Zweistöcker) - der Eckring umschließt jetzt beide Kanten.
+- [x] **Lampen „vielleicht ein bisschen groß".** Gemessen (Modell, im Spiel mal 2,0): Tischlampe
+      0,24 x 0,58 x 0,24 m, Nachttisch 0,53 m hoch, Kissenoberkante 0,57 m - die Lampe war so hoch
+      wie der Nachttisch. Jetzt Faktor 0,7 (0,41 m hoch, 0,17 m breit) für die Tischlampe und 0,85
+      (1,46 m, 72 % der Türhöhe) für die Stehlampe, `FURNITURE_SCALE_FACTOR`. Der Faktor ist eine
+      Auslegung, siehe DECISIONS.
+- [x] **Licht leckt nach draußen.** Ohne Schatten beleuchtet eine Omni-Lampe alles in Reichweite;
+      mit abgedunkeltem Test-Ambient war es als warmer Fleck auf dem Rasen neben den Wänden zu
+      sehen (Befund vor der Änderung, Testkamera). Die Reichweite zu kürzen reicht nicht (Lampe an
+      der Rückwand braucht fast die Hausbreite). **Behoben** über `light_cull_mask`: jedes Haus
+      bekommt eine eigene Render-Layer (ab 3), Wände, Böden, Platten und Möbel liegen darauf, die
+      Lampe beleuchtet nur diese Layer und Layer 2 (eigener Charakter). Gelände, Dach, Zierde und
+      Nachbarhäuser sind für die Lampe unsichtbar. Dieselbe Ansicht danach: kein Fleck mehr.
+      **Bleibt:** Die Fensterlaibungen leuchten von innen (die Innenfläche der Laibung ist Teil der
+      Wand, sie liegt in Lampenrichtung) - das sind vermutlich die „Vertiefungen" des Nutzers; bei
+      einem beleuchteten Fenster ist das gewollt, nicht entfernt. Einen Lichtkegel auf dem Rasen
+      vor dem Fenster gibt es dadurch nicht mehr.
+
 ## Aus dem Playtest mit dem Nutzer (2026-10-06, Abend) — Dorf innen, Details, Schild
 
 Gespielt auf dem Stand mit Sperrzone, Dorf, Gehege und Shop (`feature/shop-dach-schild`). Der
@@ -1184,6 +1220,15 @@ Nicht anfangen, bevor der Nutzer entschieden hat. Ergebnis gehört nach
 Gebaut, aber im laufenden Spiel noch nicht angesehen. Der `playtest`-Agent arbeitet diese
 Liste ab. **Am 2026-09-20 deutlich geschrumpft:** Der Nutzer hatte den Großteil längst
 gespielt, es war nur nie hier eingetragen.
+
+- [ ] **Eckpfosten an beiden Kanten, Lampengröße, Lichtleck (2026-10-14, zweiter Durchgang,
+      `feature/shop-dach-schild`)** - nur per Testkamera gesehen. Im Spiel: Sitzen die Steinquader
+      an jeder Hausecke auf beiden Kanten, auch im Obergeschoss und an Ecken mit Fenster? Wirkt
+      die Tischlampe (0,41 m) neben dem Nachttisch jetzt stimmig, die Stehlampe (1,46 m) im
+      Obergeschoss? Innen genauso hell wie vorher? Der Spieler (Layer 2) steht im Raum beleuchtet
+      da? Bekannt: Der Spieler wird auch draußen von der Lampe erfasst, wenn er nah am Fenster
+      steht. Ob der Rasen nachts noch leuchtet, ist erst mit Tag-Nacht-Rhythmus sichtbar -
+      bis dahin nur mit abgedunkeltem Ambient geprüft.
 
 - [ ] **Decke, Schreibtischstuhl, Lampen (2026-10-14, `feature/shop-dach-schild`)** - Schlitz in der
       Decke verschwunden (Ursache vermutet: Dachfirst, nicht im Spiel gesehen)? Decke zu niedrig

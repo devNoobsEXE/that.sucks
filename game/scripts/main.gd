@@ -336,6 +336,15 @@ const HOUSE_FLOOR_THICKNESS = 0.06
 # Teppiche, Pflanzen und Kleinkram nicht - sonst bleibt die Kapsel an Stuhlbeinen hängen).
 const FURNITURE_DIR = "res://assets/kenney_furniture_kit/Models/GLB format/"
 const FURNITURE_SCALE = 2.0
+# Lampen sind kleiner als der allgemeine Maßstab (Nutzer 2026-10-14: "die sind vielleicht ein
+# bisschen groß"). GEMESSEN im Modell (mal 2,0 = im Spiel): Tischlampe 0,12 x 0,29 x 0,12 (0,24 x 0,58
+# x 0,24 m), Stehlampe 0,86 hoch (1,72 m); Nachttisch cabinetBedDrawer 0,53 m hoch und breit,
+# Kissenoberkante 0,57 m. Die Tischlampe war damit so hoch wie der Nachttisch selbst, ihr Fuß
+# fast halb so breit. Mit 0,7 (Faktor auf 1,4) ist sie 0,41 m hoch und 0,17 m breit: Nachttisch-
+# höhe minus ein Viertel, im Rahmen einer echten Nachttischlampe (30-45 cm). Die Stehlampe mit
+# 0,85 (1,46 m, 72 % der Türhöhe von 2,02 m) bleibt deutlich unter dem Regal (1,7 m) und über
+# dem Bett (0,75 m).
+const FURNITURE_SCALE_FACTOR = {"lampTable": 0.7, "lampFloor": 0.85}
 const FURNITURE = {
 	"bedSingle": [preload(FURNITURE_DIR + "bedSingle.glb"), true],
 	"bedDouble": [preload(FURNITURE_DIR + "bedDouble.glb"), true],
@@ -541,6 +550,12 @@ var house_data = []
 # zone_radius = Wanderkreis der Schweine
 var pig_pen = {}
 var hermit_house = {}
+# Innenlicht der Häuser: jedes Haus bekommt eine eigene Render-Layer (ab 3; 1 = Welt, 2 = eigener
+# Charakter, siehe CULL_MASK_FIRST_PERSON), damit die Lampe nur ihr eigenes Haus beleuchtet.
+# build_house() zählt hoch; house_light_bit ist die Layer-Maske des Hauses, das gerade gebaut wird.
+const HOUSE_LIGHT_FIRST_LAYER = 3
+var houses_built = 0
+var house_light_bit = 0
 var hof_spine = []
 var dorf_spine = []
 var tree_positions = []
@@ -4450,6 +4465,10 @@ func setup_houses():
 ## Zwischen den Geschossen liegt eine geschlossene Decke, damit man von unten durch ein
 ## Fenster nicht in das offene Dachgeschoss schaut. Innen begehbar ist es nicht (keine Treppe).
 func build_house(house: Dictionary):
+	# Eigene Layer für dieses Haus (Begründung bei house_light_bit); es gibt 20 Layer, bei 8 Häusern
+	# bleibt reichlich übrig
+	house_light_bit = 1 << (HOUSE_LIGHT_FIRST_LAYER - 1 + houses_built)
+	houses_built += 1
 	var root = Node3D.new()
 	root.position = house.pos
 	root.rotation.y = house.facing
@@ -4527,6 +4546,7 @@ func add_house_slab(root: Node3D, center: Vector3, size: Vector2):
 	# Das Modell liegt bei x 0...1 und z -1...0: auf die Mitte schieben
 	slab.position = center + Vector3(-size.x / 2.0, -0.025, size.y / 2.0)
 	root.add_child(slab)
+	add_to_house_light_layer(slab)
 
 ## Bounding-Box aller Meshes eines Knotens in dessen lokalem Raum, Transformkette
 ## mitgerechnet (die Kit-Modelle haben ihre Teile in Unterknoten).
@@ -4557,7 +4577,7 @@ func add_house_furniture(root: Node3D, item: Dictionary, w: int):
 	var def: Array = FURNITURE[item.m]
 	var piece = def[0].instantiate()
 	var bb = node_mesh_aabb(piece)
-	var k = FURNITURE_SCALE
+	var k = FURNITURE_SCALE * FURNITURE_SCALE_FACTOR.get(item.m, 1.0)
 	var size = bb.size * k
 	piece.scale = Vector3.ONE * k
 	piece.position = -Vector3(bb.position.x + bb.size.x / 2.0, bb.position.y,
@@ -4589,6 +4609,7 @@ func add_house_furniture(root: Node3D, item: Dictionary, w: int):
 	pivot.rotation.y = deg_to_rad(yaw)
 	root.add_child(pivot)
 	pivot.add_child(piece)
+	add_to_house_light_layer(piece)
 	if String(item.m).begins_with("lamp"):
 		add_house_lamp_light(pivot, Vector3(0, size.y * 0.9, 0), w)
 	# Kollision nur für große Stücke, nur im Erdgeschoss (oben kommt niemand hin), nicht für
@@ -4603,11 +4624,27 @@ func add_house_furniture(root: Node3D, item: Dictionary, w: int):
 		body.add_child(shape)
 		pivot.add_child(body)
 
+## Setzt die Layer des Hauses zusätzlich zu Layer 1 auf alle Meshes des Knotens (Wände, Böden,
+## Platten, Möbel - alles, was die Lampe beleuchten soll). Gelände, Dach und Zierde bleiben auf
+## Layer 1 und sind damit für die Lampe unsichtbar (siehe add_house_lamp_light).
+func add_to_house_light_layer(node: Node):
+	for mesh_node in node.find_children("*", "MeshInstance3D", true, false):
+		mesh_node.layers |= house_light_bit
+
 ## Innenlicht: Im Haus kommt nur Umgebungslicht an (Dach und Wände halten die Sonne ab), mit dem
 ## kühlen Ambient-Blau wirken Möbel und Wände grau. Eine warme Lampe ohne Schatten (billig) je
 ## Lampenmodell. Farbe und Helligkeit stammen aus dem früheren freien Raumlicht, das dem Nutzer
-## gefiel (2026-10-14). Die Reichweite endet knapp hinter der Wand, damit der Rasen draußen nicht
-## leuchtet; weil die Lampe nicht mehr in der Raummitte steht, kommt ein Teil ihres Abstands dazu.
+## gefiel (2026-10-14). Die Reichweite endet knapp hinter der Wand; weil die Lampe nicht mehr in
+## der Raummitte steht, kommt ein Teil ihres Abstands dazu.
+##
+## Lichtleck (Nutzer 2026-10-14: "Das Licht leckt leider auch nach draußen"): Ohne Schatten
+## beleuchtet eine Omni-Lampe alles in Reichweite, auch den Rasen vor dem Haus (mit dunklem
+## Test-Ambient als warmer Fleck an den Wänden zu sehen) und die Nachbarhäuser. Die Reichweite
+## allein hilft nicht: Eine Lampe an der Rückwand braucht bis zur Vorderwand fast die ganze
+## Hausbreite. Deshalb light_cull_mask: Die Lampe beleuchtet nur Layer 2 (der eigene Charakter,
+## sonst stünde der Spieler im hellen Raum unbeleuchtet da) und die Layer ihres Hauses -
+## Wände, Böden, Möbel (add_to_house_light_layer). Gelände, Dach und Nachbarhäuser liegen auf
+## anderen Layern. Schatten wären die physikalische Lösung, kosten aber je Lampe eine Tiefenkarte.
 func add_house_lamp_light(lamp_node: Node3D, local_pos: Vector3, w: int):
 	var light = OmniLight3D.new()
 	light.position = local_pos
@@ -4615,6 +4652,7 @@ func add_house_lamp_light(lamp_node: Node3D, local_pos: Vector3, w: int):
 	light.light_energy = 1.5
 	light.omni_range = w * HOUSE_CELL / 2.0 + 0.6 + absf(lamp_node.position.x) * 0.5
 	light.omni_attenuation = 1.2
+	light.light_cull_mask = 2 | house_light_bit
 	register_village_light(light, "indoor")
 	lamp_node.add_child(light)
 
@@ -4664,6 +4702,7 @@ func build_house_floor(root: Node3D, w: int, i: int, j: int, center: Vector3):
 	var planks = add_house_piece(root, HOUSE_FLOOR,
 			center + mid + Vector3(0, PATH_SURFACE_HEIGHT - HOUSE_FLOOR_THICKNESS, 0), 0.0, false)
 	planks.scale = Vector3((hi_x - lo_x) * s, 1.0, (hi_z - lo_z) * s)
+	add_to_house_light_layer(planks)
 
 ## Gierwinkel eines Wandteils, dessen +x-Seite (die Außenseite) in die Hausrichtung zeigt.
 ## Hausrichtungen: rechts = +x, vorn = +z, links = -x, hinten = -z. Herleitung: Drehung um Y
@@ -4727,8 +4766,8 @@ func build_house_cell(root: Node3D, house: Dictionary, i: int, j: int, center: V
 		if not CORNER_YAW.has(corner_key):
 			corner_key = ",".join([edges[1], edges[0]])
 	if edges.size() == 2 and plain:
-		add_house_piece(root, HOUSE_WALLS[house.main].corner, center,
-				deg_to_rad(CORNER_YAW[corner_key]), collide)
+		add_to_house_light_layer(add_house_piece(root, HOUSE_WALLS[house.main].corner, center,
+				deg_to_rad(CORNER_YAW[corner_key]), collide))
 	else:
 		for edge in edges:
 			# Die Rückwand trägt das zweite Material (siehe setup_map_layout)
@@ -4747,7 +4786,7 @@ func build_house_cell(root: Node3D, house: Dictionary, i: int, j: int, center: V
 			if spec == "shutters" and material == "stone":
 				pos = center + Vector3(cos(yaw), 0, -sin(yaw)) * 0.9 * s
 				yaw += PI
-			add_house_piece(root, model, pos, yaw, collide, spec == "door")
+			add_to_house_light_layer(add_house_piece(root, model, pos, yaw, collide, spec == "door"))
 	# Eckpfosten (Quader aus Stein) an JEDER Ecke, auch wo das fertige Eckstück sitzt. Nutzer
 	# 2026-10-06: "die Pfosten an den Seiten sind immer nur an einer Seite von der Ecke". Ursache:
 	# Das Eckstück hat nur Holzenden, den Steinpfosten (wall-corner-detail) gab es nur dort, wo

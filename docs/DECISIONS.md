@@ -1436,3 +1436,23 @@ nutzen ... Treppen").
   hatten keine Lichter; sie haben jetzt ausgeschaltete `OmniLight3D` in der Gruppe
   `village_lights`, geschaltet über `set_village_lights()`, damit ein Tag-Nacht-Rhythmus nur noch
   umschalten muss. Der Rhythmus und ein Entwicklermodus sind nur in TASKS.md eingetragen.
+- **2026-10-14 (zweiter Durchgang): Eckpfosten gespiegelt, Lampen verkleinert, Innenlicht per
+  Render-Layer begrenzt.**
+  - Eckpfosten: `wall-corner-detail` trägt die Quader nur an einer der beiden Kanten (Vertexdaten
+    gemessen, siehe TASKS.md). Gewählt: eine gespiegelte Kopie desselben Teils (negative
+    Skalierung) statt eines anderen Kit-Teils - `wall-corner-edge` ist eine Abschrägung und
+    keine Pfostenvariante. Beide Kopien überlappen auf der langen Seite deckungsgleich; die
+    Kit-Materialien sind doppelseitig, die Spiegelung (negative Determinante) schadet nicht.
+  - Lampengröße ist eine **Auslegung**: Der Nutzer war „nicht ganz sicher" und nannte keinen Wert.
+    Tischlampe 0,7 (0,41 m), Stehlampe 0,85 (1,46 m), begründet mit Nachttisch-/Kissenhöhe und
+    Türhöhe, nicht mit einer Vorgabe. Zwei Faktoren statt einem, weil ein gemeinsamer Wert die
+    Stehlampe (0,7: 1,2 m) zu klein gemacht hätte. Ein Faktor in `FURNITURE_SCALE_FACTOR`, leicht
+    zu ändern.
+  - Lichtleck: `light_cull_mask` mit einer Layer je Haus (ab 3) statt Schatten oder kürzerer
+    Reichweite. Schatten kosten je Lampe eine Tiefenkarte und wirken in Compatibility bei Omni
+    nur eingeschränkt; Reichweite allein reicht nicht, weil die Lampe an der Rückwand steht.
+    Preis: Der Rasen vor einem Fenster bekommt keinen Lichtschein mehr (gewollt: lieber kein
+    Leck als ein falsches), und der Spieler (Layer 2) wird auch draußen nah am Haus von der
+    Lampe erfasst, weil er auf einer festen Layer liegt, die die Lampe sehen muss. Das Dach liegt
+    bewusst nicht auf der Haus-Layer. Die Layer-Belegung (1 Welt, 2 eigener Charakter, 3 ff. je
+    ein Haus) steht bei `house_light_bit`; wer eine weitere Layer braucht, nimmt ab 12.
