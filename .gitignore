@@ -47,6 +47,13 @@ docs/playtests/*.webm
 # ein "git add -A" wuerde sonst eine komplette zweite Checkout-Kopie mit einchecken.
 .claude/worktrees/
 
+# Laufzeitdateien der autonomen Läufe (docs/AUTONOM.md): der zuletzt gesehene
+# Kontingentstand und der Schalter, der die Grenzen scharf macht. Beides gilt nur für
+# die Maschine, auf der es entstanden ist.
+.claude/limit-stand.json
+.claude/limit-stand.json.tmp
+.claude/autonom.aktiv
+
 
 # --- Betriebssystem / Editor ---
 
