@@ -350,6 +350,9 @@ const FURNITURE = {
 	"bookcaseOpen": [preload(FURNITURE_DIR + "bookcaseOpen.glb"), true],
 	"chair": [preload(FURNITURE_DIR + "chair.glb"), false],
 	"stool": [preload(FURNITURE_DIR + "stoolBar.glb"), false],
+	"deskChair": [preload(FURNITURE_DIR + "chairDesk.glb"), false],
+	"lampTable": [preload(FURNITURE_DIR + "lampSquareTable.glb"), false],
+	"lampFloor": [preload(FURNITURE_DIR + "lampSquareFloor.glb"), false],
 	"bench": [preload(FURNITURE_DIR + "bench.glb"), false],
 	"rugRect": [preload(FURNITURE_DIR + "rugRectangle.glb"), false],
 	"rugRound": [preload(FURNITURE_DIR + "rugRound.glb"), false],
@@ -369,7 +372,7 @@ const HOUSE_SLAB = preload(FURNITURE_DIR + "floorFull.glb")
 const HOUSE_FURNITURE = [
 	# 0 Hof West (4 breit, Tür bei x = -1,3): Wohn- und Schlafstube
 	[
-		{"m": "bedDouble", "wall": "back", "a": -3.7}, {"m": "cabinetBed", "wall": "back", "a": -2.4},
+		{"m": "bedDouble", "wall": "back", "a": -3.7}, {"m": "cabinetBed", "wall": "back", "a": -2.4}, {"m": "lampTable", "wall": "back", "a": -2.4, "y": 0.53},
 		{"m": "bookcaseClosed", "wall": "back", "a": -0.9}, {"m": "bookcaseClosedWide", "wall": "back", "a": 3.7},
 		{"m": "rugRect", "x": 3.0, "z": 0.5}, {"m": "table", "x": 3.0, "z": 0.5}, {"m": "books", "x": 3.0, "z": 0.5, "y": 0.65},
 		{"m": "chair", "x": 2.5, "z": -0.08}, {"m": "chair", "x": 3.5, "z": -0.08},
@@ -379,16 +382,16 @@ const HOUSE_FURNITURE = [
 	],
 	# 1 Hof Ost (3 breit, Tür bei x = 0): Schreibstube
 	[
-		{"m": "bedSingle", "wall": "back", "a": -3.0}, {"m": "cabinetBed", "wall": "back", "a": -1.95},
+		{"m": "bedSingle", "wall": "back", "a": -3.0}, {"m": "cabinetBed", "wall": "back", "a": -1.95}, {"m": "lampTable", "wall": "back", "a": -1.95, "y": 0.53},
 		{"m": "bookcaseClosedWide", "wall": "back", "a": 2.7},
 		{"m": "desk", "wall": "right", "a": -0.6}, {"m": "books", "x": 3.2, "z": -0.6, "y": 0.77},
-		{"m": "stool", "x": 2.5, "z": -0.6, "yaw": 90.0},
+		{"m": "deskChair", "x": 2.45, "z": -0.6, "yaw": 90.0},
 		{"m": "bookcaseClosed", "wall": "left", "a": 0.6}, {"m": "rugRound", "x": 0.0, "z": 0.6},
 		{"m": "coatRack", "x": -3.2, "z": 1.9}, {"m": "plant", "x": 3.2, "z": 1.9},
 	],
 	# 2 Dorf West (2 breit, Tür bei x = +1,3): Kammer
 	[
-		{"m": "bedSingle", "wall": "back", "a": -1.3}, {"m": "cabinetBed", "wall": "back", "a": -0.2},
+		{"m": "bedSingle", "wall": "back", "a": -1.3}, {"m": "cabinetBed", "wall": "back", "a": -0.2}, {"m": "lampTable", "wall": "back", "a": -0.2, "y": 0.53},
 		{"m": "bookcaseClosed", "wall": "back", "a": 1.5},
 		{"m": "rugRound", "x": -1.0, "z": 0.9}, {"m": "table", "x": -1.0, "z": 0.9}, {"m": "books", "x": -1.0, "z": 0.9, "y": 0.65},
 		{"m": "chair", "x": -1.4, "z": 0.32}, {"m": "chair", "x": -0.6, "z": 0.32},
@@ -397,18 +400,18 @@ const HOUSE_FURNITURE = [
 	],
 	# 3 Dorf Südwest (3 breit, 2 Geschosse): unten Stube, oben Schlafraum
 	[
-		{"m": "bedSingle", "wall": "back", "a": -3.0}, {"m": "cabinetBed", "wall": "back", "a": -1.95},
+		{"m": "bedSingle", "wall": "back", "a": -3.0}, {"m": "cabinetBed", "wall": "back", "a": -1.95}, {"m": "lampTable", "wall": "back", "a": -1.95, "y": 0.53},
 		{"m": "bookcaseClosedWide", "wall": "back", "a": 2.8},
 		{"m": "table", "x": 2.4, "z": 0.5}, {"m": "chair", "x": 2.0, "z": -0.08}, {"m": "chair", "x": 2.8, "z": -0.08},
 		{"m": "chair", "x": 2.0, "z": 1.08, "yaw": 180.0}, {"m": "chair", "x": 2.8, "z": 1.08, "yaw": 180.0},
 		{"m": "bench", "wall": "left", "a": 0.8}, {"m": "coatRack", "x": -3.2, "z": 1.9}, {"m": "plant", "x": 3.3, "z": 1.95},
 		{"m": "bedDouble", "wall": "back", "a": 0.0, "level": 1}, {"m": "bookcaseClosed", "wall": "back", "a": 2.8, "level": 1},
-		{"m": "rugRect", "x": 0.0, "z": 0.3, "level": 1},
+		{"m": "rugRect", "x": 0.0, "z": 0.3, "level": 1}, {"m": "lampFloor", "wall": "back", "a": -1.5, "level": 1},
 	],
 	# 4 Dorf Nord 1 (3 breit, Tür bei x = 0): Arbeitsstube
 	[
-		{"m": "bedSingle", "wall": "back", "a": -3.0}, {"m": "cabinetBed", "wall": "back", "a": -1.95},
-		{"m": "desk", "wall": "back", "a": 0.0}, {"m": "stool", "x": 0.0, "z": -1.2, "yaw": 180.0},
+		{"m": "bedSingle", "wall": "back", "a": -3.0}, {"m": "cabinetBed", "wall": "back", "a": -1.95}, {"m": "lampTable", "wall": "back", "a": -1.95, "y": 0.53},
+		{"m": "desk", "wall": "back", "a": 0.0}, {"m": "deskChair", "x": 0.0, "z": -1.15, "yaw": 180.0},
 		{"m": "books", "x": 0.0, "z": -1.9, "y": 0.77}, {"m": "bookcaseClosedWide", "wall": "back", "a": 2.8},
 		{"m": "bench", "wall": "left", "a": 0.9},
 		{"m": "tableRound", "x": 2.5, "z": 0.6}, {"m": "chair", "x": 1.6, "z": 0.6, "yaw": 90.0},
@@ -417,24 +420,24 @@ const HOUSE_FURNITURE = [
 	# 5 Dorf Nord 2 (2 breit, Tür bei x = -1,3; Schweinegehege an der Wand): Stube
 	[
 		{"m": "bookcaseClosed", "wall": "back", "a": -1.5}, {"m": "bedSingle", "wall": "back", "a": 1.3},
-		{"m": "cabinetBed", "wall": "back", "a": 0.2},
+		{"m": "cabinetBed", "wall": "back", "a": 0.2}, {"m": "lampTable", "wall": "back", "a": 0.2, "y": 0.53},
 		{"m": "rugRound", "x": 1.4, "z": 0.9}, {"m": "table", "x": 1.4, "z": 0.9}, {"m": "books", "x": 1.4, "z": 0.9, "y": 0.65},
 		{"m": "chair", "x": 1.0, "z": 0.32}, {"m": "chair", "x": 1.8, "z": 0.32},
 		{"m": "chair", "x": 1.0, "z": 1.48, "yaw": 180.0}, {"m": "chair", "x": 1.8, "z": 1.48, "yaw": 180.0},
 	],
 	# 6 Dorf Nordost (3 breit, 2 Geschosse): unten Wohnstube, oben Schlafraum
 	[
-		{"m": "bedSingle", "wall": "back", "a": -3.0}, {"m": "cabinetBed", "wall": "back", "a": -1.95},
+		{"m": "bedSingle", "wall": "back", "a": -3.0}, {"m": "cabinetBed", "wall": "back", "a": -1.95}, {"m": "lampTable", "wall": "back", "a": -1.95, "y": 0.53},
 		{"m": "bookcaseClosedWide", "wall": "back", "a": 2.8},
 		{"m": "rugRound", "x": -2.3, "z": 0.7}, {"m": "table", "x": -2.3, "z": 0.7},
 		{"m": "chair", "x": -2.8, "z": 0.12}, {"m": "chair", "x": -1.8, "z": 0.12},
 		{"m": "chair", "x": -2.8, "z": 1.28, "yaw": 180.0}, {"m": "chair", "x": -1.8, "z": 1.28, "yaw": 180.0},
 		{"m": "sideTableDrawers", "wall": "right", "a": 1.0}, {"m": "plant", "x": 3.3, "z": 1.95},
-		{"m": "bedSingle", "wall": "back", "a": -2.6, "level": 1}, {"m": "bookcaseOpen", "wall": "right", "a": 0.0, "level": 1},
+		{"m": "bedSingle", "wall": "back", "a": -2.6, "level": 1}, {"m": "bookcaseOpen", "wall": "right", "a": 0.0, "level": 1}, {"m": "lampFloor", "wall": "back", "a": -1.5, "level": 1},
 	],
 	# 7 Einsiedlerhütte (2 breit, Tür bei x = -1,3)
 	[
-		{"m": "bedSingle", "wall": "back", "a": 1.3}, {"m": "sideTableDrawers", "wall": "back", "a": -1.4},
+		{"m": "bedSingle", "wall": "back", "a": 1.3}, {"m": "sideTableDrawers", "wall": "back", "a": -1.4}, {"m": "lampTable", "wall": "back", "a": -1.4, "y": 0.77},
 		{"m": "rugRound", "x": 1.3, "z": 0.8}, {"m": "tableRound", "x": 1.3, "z": 0.8}, {"m": "books", "x": 1.3, "z": 0.8, "y": 0.73},
 		{"m": "chair", "x": 0.5, "z": 0.8, "yaw": 90.0}, {"m": "chair", "x": 2.1, "z": 0.8, "yaw": -90.0},
 		{"m": "plant", "x": -2.0, "z": -0.9}, {"m": "box", "x": -2.0, "z": -1.9},
@@ -4375,7 +4378,8 @@ func setup_village_details():
 				# 1,9 m: weiter als die halbe Stichwegbreite (1,0) plus Rand, die Laterne soll
 				# neben dem Weg stehen, nicht darauf
 				if village_spot_free(pos, 1.9):
-					add_village_prop(HOUSE_LANTERN, pos, Vector3.ONE * lantern_scale, 0.0, "cylinder")
+					var street_lantern = add_village_prop(HOUSE_LANTERN, pos, Vector3.ONE * lantern_scale, 0.0, "cylinder")
+					add_lantern_light(street_lantern, Vector3(0, 1.5, 0))
 					mark_occupied(pos, 0.6, 0.45)
 				d += 8.0
 
@@ -4406,8 +4410,9 @@ func setup_village_details():
 	add_village_prop(VILLAGE_FOUNTAIN, plaza, Vector3.ONE * VILLAGE_FOUNTAIN_SCALE, 0.0, "cylinder")
 	for side in [-1.0, 1.0]:
 		add_village_prop(VILLAGE_BENCH, plaza + Vector3(side * 2.9, 0, 0), Vector3.ONE * 2.0, 0.0, "box")
-		add_village_prop(HOUSE_LANTERN, plaza + Vector3(side * 1.7, 0, -2.4),
+		var plaza_lantern = add_village_prop(HOUSE_LANTERN, plaza + Vector3(side * 1.7, 0, -2.4),
 				Vector3.ONE * lantern_scale, 0.0, "cylinder")
+		add_lantern_light(plaza_lantern, Vector3(0, 1.5, 0))
 	# Karren mit Heu am Straßenrand neben dem Platz, quer zur Straße
 	add_village_prop(VILLAGE_CART, village_cart_pos, Vector3.ONE * 2.0, PI / 2.0 + 0.2, "box")
 
@@ -4469,18 +4474,8 @@ func build_house(house: Dictionary):
 	build_house_interior(root, w, floors)
 	for item in house.get("furniture", []):
 		add_house_furniture(root, item, w)
-	# Innenlicht: Im Haus kommt nur Umgebungslicht an (Dach und Wände halten die Sonne ab), mit
-	# dem kühlen Ambient-Blau wirken Möbel und Wände grau. Eine warme Lampe je Geschoss, ohne
-	# Schatten (billig). Die Reichweite endet knapp hinter der Wand, damit der Rasen draußen
-	# nicht leuchtet.
-	for level in range(floors):
-		var lamp = OmniLight3D.new()
-		lamp.position = Vector3(0, level * HOUSE_CELL + HOUSE_CELL * 0.75, 0)
-		lamp.light_color = Color(1.0, 0.82, 0.58)
-		lamp.light_energy = 1.5
-		lamp.omni_range = w * HOUSE_CELL / 2.0 + 0.6
-		lamp.omni_attenuation = 1.2
-		root.add_child(lamp)
+	# Innenlicht: siehe add_house_lamp_light() - das Licht hängt an den Lampenmodellen in der
+	# Möblierung (HOUSE_FURNITURE, "lampTable"/"lampFloor"), nicht mehr frei im Raum.
 	build_house_roof(root, house)
 	build_house_extras(root, house)
 
@@ -4509,6 +4504,13 @@ func build_house_interior(root: Node3D, w: int, floors: int):
 		# Ebene 0: Unterboden mit Oberkante +2,5 cm; höhere Ebenen: dieselbe Platte als
 		# Zwischendecke und Boden des Obergeschosses, mittig auf Geschosshöhe
 		add_house_slab(root, Vector3(0, level * s, 0), Vector2(half_w * 2.0, half_d * 2.0))
+		if level == floors - 1:
+			# Decke unter dem Dach. Nutzer 2026-10-14: "Die Decken, da sind tatsächlich Schlitze
+			# drin in den Mitten immer." Das war die Dachunterseite: Die beiden Dachhälften
+			# stoßen am First in der Hausmitte aneinander und lassen von innen einen Spalt (und
+			# das offene Dachgeschoss) sehen. Eine Platte knapp unter der Wandoberkante schließt
+			# das Geschoss oben ab; die Dachhälften bleiben unverändert.
+			add_house_slab(root, Vector3(0, (level + 1) * s - 0.03, 0), Vector2(half_w * 2.0, half_d * 2.0))
 		if level > 0:
 			for i in range(w):
 				for j in range(HOUSE_DEPTH_CELLS):
@@ -4587,6 +4589,8 @@ func add_house_furniture(root: Node3D, item: Dictionary, w: int):
 	pivot.rotation.y = deg_to_rad(yaw)
 	root.add_child(pivot)
 	pivot.add_child(piece)
+	if String(item.m).begins_with("lamp"):
+		add_house_lamp_light(pivot, Vector3(0, size.y * 0.9, 0), w)
 	# Kollision nur für große Stücke, nur im Erdgeschoss (oben kommt niemand hin), nicht für
 	# Dinge auf einem Tisch
 	if def[1] and item.get("level", 0) == 0 and not item.has("y"):
@@ -4598,6 +4602,48 @@ func add_house_furniture(root: Node3D, item: Dictionary, w: int):
 		shape.position = Vector3(0, size.y / 2.0, 0)
 		body.add_child(shape)
 		pivot.add_child(body)
+
+## Innenlicht: Im Haus kommt nur Umgebungslicht an (Dach und Wände halten die Sonne ab), mit dem
+## kühlen Ambient-Blau wirken Möbel und Wände grau. Eine warme Lampe ohne Schatten (billig) je
+## Lampenmodell. Farbe und Helligkeit stammen aus dem früheren freien Raumlicht, das dem Nutzer
+## gefiel (2026-10-14). Die Reichweite endet knapp hinter der Wand, damit der Rasen draußen nicht
+## leuchtet; weil die Lampe nicht mehr in der Raummitte steht, kommt ein Teil ihres Abstands dazu.
+func add_house_lamp_light(lamp_node: Node3D, local_pos: Vector3, w: int):
+	var light = OmniLight3D.new()
+	light.position = local_pos
+	light.light_color = Color(1.0, 0.82, 0.58)
+	light.light_energy = 1.5
+	light.omni_range = w * HOUSE_CELL / 2.0 + 0.6 + absf(lamp_node.position.x) * 0.5
+	light.omni_attenuation = 1.2
+	register_village_light(light, "indoor")
+	lamp_node.add_child(light)
+
+## Alle Lichter im Dorf (Hauslampen, Straßenlaternen) hängen in der Gruppe "village_lights" und
+## tragen in der Meta "kind" ihre Art ("indoor" / "street"). Ein späterer Tag-Nacht-Rhythmus
+## schaltet sie über set_village_lights(); den Rhythmus selbst gibt es noch nicht.
+func register_village_light(light: Light3D, kind: String):
+	light.add_to_group("village_lights")
+	light.set_meta("kind", kind)
+
+## Schaltet alle Dorflichter einer Art ein oder aus. kind "" = alle.
+func set_village_lights(on: bool, kind: String = ""):
+	for light in get_tree().get_nodes_in_group("village_lights"):
+		if kind == "" or light.get_meta("kind", "") == kind:
+			light.visible = on
+
+## Straßenlaternen-Licht: nur VORBEREITET, standardmäßig aus (visible = false), bis es einen
+## Tag-Nacht-Rhythmus gibt, der set_village_lights(true, "street") ruft. parent ist das Laternen-
+## Modell (Pivot) oder, bei den Fassadenlaternen, das Haus.
+func add_lantern_light(parent: Node3D, local_pos: Vector3):
+	var light = OmniLight3D.new()
+	light.position = local_pos
+	light.light_color = Color(1.0, 0.8, 0.5)
+	light.light_energy = 1.2
+	light.omni_range = 6.0
+	light.omni_attenuation = 1.2
+	light.visible = false
+	register_village_light(light, "street")
+	parent.add_child(light)
 
 ## Bretterboden einer Zelle. Ursache für "durch die Bodendielen sieht man das Gras" (Nutzer
 ## 2026-10-04, spät): planks.glb ist KEINE Platte, sondern einzelne Bretter (GEMESSEN: Oberseiten
@@ -4798,6 +4844,7 @@ func build_house_extras(root: Node3D, house: Dictionary):
 				HOUSE_DEPTH_CELLS * s / 2.0 + 0.14 * s)
 		var lantern = add_house_piece(root, HOUSE_LANTERN, pos, 0.0, false)
 		lantern.scale = Vector3.ONE * 0.45 * s
+		add_lantern_light(root, pos + Vector3(0, 1.5, 0))
 
 const SHOP_ROOF_BASE = 0.55
 const SHOP_BANNER_MODEL = preload(KIT_DIR + "banner-red.glb")
