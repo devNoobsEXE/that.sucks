@@ -356,7 +356,8 @@ const LAMP_GLOW_COLOR = Color(1.0, 0.8, 0.5)
 const LAMP_GLOW_ENERGY = 1.4
 # Reichweite zum Schalten mit F, von der Spielerposition zur Schirmmitte (waagerecht)
 const LAMP_SWITCH_RANGE = 1.8
-const SOUND_LAMP_SWITCH = preload("res://assets/kenney_interface_sounds/Audio/toggle_001.ogg")
+# Echter Schalterklick statt des Interface-Pieptons (toggle_001 war ein Ton, kein Klick; Nutzer 2026-10-14).
+const SOUND_LAMP_SWITCH = preload("res://assets/kenney_rpg_audio/Audio/metalClick.ogg")
 const FURNITURE = {
 	"bedSingle": [preload(FURNITURE_DIR + "bedSingle.glb"), true],
 	"bedDouble": [preload(FURNITURE_DIR + "bedDouble.glb"), true],
