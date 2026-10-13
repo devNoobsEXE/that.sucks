@@ -219,6 +219,27 @@ ein Tisch mit Stühlen - das würde niemand so direkt hinstellen, sehr eng."
 - [ ] **Prüfwerkzeuge liegen jetzt in `tools/`** (`testkamera.gd`, `moebel-pruefung.gd`,
       Aufruf im Dateikopf). Falls sie im Alltag gebraucht werden: einen Wrapper (`bash`) dazu.
 
+### Abschluss der Runde am 2026-10-14 (Nutzer, nach dem dritten und vierten Durchgang)
+
+Wörtlich (Auszüge): „Die Lampe sieht gut aus, das Licht sieht auch gut aus, die Ecksteine sehen
+ebenso gut aus. Die Position der Betten und Tische sieht jetzt auch besser aus." Und: „Passanten
+und Fässer nach der Sperrzone — ich habe jetzt erstmal keine Passanten mehr an den Fässern hängen
+sehen. Müsste okay sein."
+
+- [x] **Ecksteine, Lampen (Größe, Licht, Schirm), Betten und Tische** - bestätigt.
+- [x] **Passanten und Fässer nach der Sperrzone** - bestätigt, kein Hängenbleiben mehr gesehen.
+- [x] **Lampenschalter klang nach Piepton** („das ist kein Klicken"). Ursache: `toggle_001.ogg`
+      aus dem Interface-Pack ist ein Ton, kein Klick. Jetzt `metalClick.ogg` (RPG-Audio). **Noch
+      nicht gehört.**
+- [x] **Shop-Schild** - „das war jetzt nicht so geil, aber ist erstmal in Ordnung". Bleibt so;
+      die Alternativen stehen in DECISIONS.md (2026-10-06).
+- [x] **Gespeicherte Mülleimer in Haus, Gehege oder Shop** - entschieden: „pack die Mülleimer
+      bitte ins Inventar". `restore_saved_buckets()` stellt sie nicht mehr dorthin, sondern
+      erhöht den Vorrat und schreibt den Inhalt gut. **Nicht mit einem echten alten Spielstand
+      ausprobiert**, nur Start und Syntax geprüft.
+- [x] **Einsiedlerhütte ohne Weg** - in Ordnung. Wege zu den Häusern will der Nutzer ohnehin an
+      anderer Stelle ausbauen.
+
 ## Aus dem Playtest mit dem Nutzer (2026-10-06, Abend) — Dorf innen, Details, Schild
 
 Gespielt auf dem Stand mit Sperrzone, Dorf, Gehege und Shop (`feature/shop-dach-schild`). Der
@@ -1460,14 +1481,27 @@ dringend, nichts davon blockiert etwas.
 
 ---
 
-## Stand der Branches (2026-10-04, Abend)
+## Stand der Branches (2026-10-14)
 
-**Alles liegt in `main`, es gibt keine offenen Branches.** Am 2026-10-04 gemergt, vom Nutzer
-freigegeben („da können wir jetzt alle mergen"), nachdem er beides gespielt hatte:
-`feature/muelleimer` (Mülleimer kaufen, aufstellen, leeren) und `feature/sounds` (Sounds,
-Musik, Ambiente, Lautstärkeregler; baut auf den Mülleimern auf). Vorher am selben Tag schon
-`docs/liste-aufraeumen`. Der `reviewer` hat keinen davon gesehen — wann er läuft, entscheidet
-der Nutzer.
+**Gemergt am 2026-10-14, vom Nutzer freigegeben** („ansonsten ja mal mergen"): `feature/shop-dach-schild`.
+Darin stecken `fix/fass-verkaeuferin` (Sperrzone um den Shop), `assets/fantasy-town-kit`,
+`feature/dorf-fantasy-town` (Häuser, Wege zur Tür, Gehege) und der Shop mit neuem Dach und Schild,
+dazu Innenräume, Möbel, Lampen mit `F`, Dorfdetails und Licht je Haus. **Ohne `reviewer`:** Der
+Nutzer hat nach dem Sinn gefragt und ihn nicht angefordert. Offene Randfälle, die er prüfen würde
+(alter Spielstand, die Render-Ebenen 3 bis 10 für die Haus-Lichter reichen nur für acht Häuser,
+Last durch viele Lichter), stehen unter *Ungeprüft*.
+**Verworfen:** `feature/huetten-waende` (Box-Wände, wirkten zusammengeschustert).
+**Nicht von dieser Sitzung:** `claude/auto-schild-automatik`, `chore/autonom-kontext` und die
+autonomen Läufe kamen aus anderen Sitzungen des Nutzers.
+
+**Übergabe für den nächsten Chat (Tag-Nacht-Rhythmus):** Der Nutzer will ihn in einem eigenen
+Chat bauen, damit der Kontext klein bleibt. Der Stand: Alle Haus- und Straßenlichter liegen in
+der Gruppe `village_lights` (Meta `kind` = `indoor` oder `street`), `set_village_lights(on, kind)`
+schaltet sie, Straßenlaternen haben ein Licht (`visible=false`). Fehlt: Uhr, Sonne, Himmel und
+Ambient abhängig von der Tageszeit, abends Lichter an, und ein Test-Modus (am besten am F3-Overlay)
+mit einstellbarer Tageszeit. Gewünschte Tageslänge: noch offen (Vorschlag etwa 10 Minuten).
+Beim Bauen beachten: Ambient wird als explizite Farbe gesetzt (CLAUDE.md, „Schattenseiten sind
+pechschwarz"), und `F` schaltet Hauslampen von Hand (`set_lamp_on()`); wer zuletzt schaltet, gewinnt.
 
 ## Erledigt
 
