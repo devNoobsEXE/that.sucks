@@ -677,7 +677,69 @@ Größere, aber klar umrissene Bausteine. Nichts davon ist dringend, alles ist e
 
 - [ ] Achievements / Statistikbildschirm — braucht zuerst simples Stat-Tracking.
 - [ ] Wetter-Effekte (Regen, fallende Blätter) — rein optisch.
-- [ ] Tag/Nacht-Zyklus (aktuell feste `ProceduralSkyMaterial`-Beleuchtung).
+- [ ] [auto] **Tag/Nacht-Zyklus — nur hell und dunkel.** Bisher feste Tageszeit
+      (`setup_sky()`, ≈ `main.gd:1059`); der Nutzer will am 2026-10-13 einen Rhythmus. Vorgaben
+      des Nutzers: **nur Hell/Dunkel**, kein Mond, keine Sterne, keine Animation am Himmel.
+      Dauer: seine Idee war „eine Spielminute = eine Echtzeitsekunde" — das ergibt **24 Min.
+      pro Tag**, was auch den Vorbildern entspricht (Minecraft 20 Min., Zelda: Breath of the
+      Wild ≈ 24 Min.; Animal Crossing läuft dagegen in Echtzeit, das passt nicht zu einer
+      Studie, die man in einer Viertelstunde anspielt).
+      Vorschlag zum Umsetzen (Details sind Teil der Aufgabe, nicht des Nutzers):
+      - Konstante `DAY_LENGTH_SECONDS = 1440.0` und eine Variable `time_of_day` in Stunden
+        (0–24), die in `_process` mit `24.0 / DAY_LENGTH_SECONDS` pro Sekunde hochläuft.
+        Start um 8:00, damit das Spiel zum Start so aussieht wie bisher.
+      - `setup_sky()` hält `ProceduralSkyMaterial`, `Environment` und `DirectionalLight3D`
+        in Membervariablen (heute sind es Lokale), eine Funktion `update_time_of_day()`
+        setzt daraus Himmelsfarben, Ambient-Farbe/-Energie, Lichtfarbe, -energie und
+        -winkel. Die Kurve geht **gleitend** über ein paar Stunden (Dämmerung), kein
+        Umschalten. Warmes Orange nur als Tönung in der Dämmerung, mehr nicht.
+      - **Nacht bleibt spielbar:** Der Müll muss auch nachts zu finden sein. Ambient nie
+        unter etwa ein Drittel des Tageswerts, bläulich getönt; Licht wird zum schwachen
+        „Mondlicht" und wandert **nicht unter den Horizont** (Elevation nach unten
+        klemmen), sonst beleuchtet es die Unterseiten. Schatten bei sehr niedriger Energie
+        aus (günstiger, flackert nicht).
+      - Der Fallstrick „Schattenseiten sind pechschwarz" gilt weiter: Ambient bleibt eine
+        **explizite Farbe** (`AMBIENT_SOURCE_COLOR`), die Kurve verändert nur deren Werte.
+      - Uhrzeit im F3-Overlay anzeigen (`HH:MM`), nicht im HUD. Im Speicherstand mitführen;
+        fehlt der Schlüssel in einem alten Spielstand, gilt 8:00 (JSON-Zahlen sind floats —
+        kein `int()` nötig, es ist ohnehin ein float).
+      - Läuft die Zeit im Pausenmenü weiter? Nein — dort anhalten, falls das Spiel pausiert.
+      Nicht Teil der Aufgabe: Himmelskörper, Sterne, Wetter, Vogel-/Grillen-Ambiente je nach
+      Tageszeit, Verhalten von NPCs/Tieren bei Nacht, Lampen.
+      Erledigt, wenn: Spiel startet headless, `update_time_of_day()` liefert bei 0:00, 6:00,
+      12:00 und 18:00 plausible Werte (Ausgabe im Bericht), und die Tageszeit steht im Overlay.
+      **Entscheidung 2026-09-19 („feste Tageszeit") ist damit aufgehoben** — Eintrag in
+      [DECISIONS.md](DECISIONS.md) vom 2026-10-13, das GDD ist angepasst.
+- [ ] [auto] **Test-Entwickler-Modus im Spiel.** Ein Modus, den man anschalten kann und in dem
+      man ein paar Spielparameter live ändert, um Dinge schnell auszuprobieren, ohne den Code
+      anzufassen. Idee des Nutzers vom 2026-10-13; als erstes Beispiel nannte er Tag und
+      Nacht — das kommt als eigene Folgeaufgabe (siehe unten), weil beide `[auto]`-Branches
+      aus `main` starten und der Modus die Tageszeit sonst noch gar nicht kennen könnte.
+      Vorschlag zum Umsetzen:
+      - **Schalter:** neuer Tab „Entwickler" in den Einstellungen (`build_settings_panel()`),
+        darin eine CheckBox „Test-Modus". Nicht auf F3 legen — das ist das Debug-Overlay und
+        soll es bleiben; Overlay und Modus sind zwei Dinge.
+      - **Standard aus, nicht gespeichert.** Jeder Start beginnt im normalen Spiel, damit
+        niemand versehentlich im Test-Modus weiterspielt und sich wundert.
+      - Solange er aus ist, sind die Regler ausgegraut/versteckt **und wirken nicht** (Werte
+        gehen beim Ausschalten auf die Standardwerte zurück).
+      - **Startparameter** (alle schon im Code, kein neues System): Lauftempo-Faktor über
+        `player.speed_multiplier` (0,5–3×), unbegrenzte Ausdauer (CheckBox), und ein Knopf
+        „Spielgeld +100" über die vorhandene Geld-Logik (Namen im Code nachsehen, nicht raten).
+        Mehr nicht — jede Zeile ist später ein Eintrag mehr in der Pflege.
+      - Neue Parameter sollen sich mit **einer Zeile** anhängen lassen (eine kleine Helfer-
+        funktion pro Reglertyp, analog `make_settings_row()`).
+      - Sichtbarer Hinweis, solange der Modus an ist (z. B. kleines „TEST-MODUS" im HUD-Eck),
+        damit er auf Screenshots und im Playtest nicht übersehen wird.
+      Offen für den Nutzer, nicht für den Umsetzer: ob Geldeingriffe den Spielstand
+      berühren dürfen (heute: ja, der Test-Modus sperrt das Speichern nicht).
+      Erledigt, wenn: Spiel startet headless, Tab „Entwickler" existiert, bei ausgeschaltetem
+      Modus ändert sich am normalen Spiel nichts.
+- [ ] **Tageszeit-Regler im Test-Modus** — Folgeaufgabe, **erst anstoßen (`[auto]`), wenn
+      Tag/Nacht-Zyklus und Test-Entwickler-Modus gemergt sind.** Zeile im Tab „Entwickler":
+      Regler 0–24 Uhr, CheckBox „Zeit anhalten", Faktor für die Zeitgeschwindigkeit
+      (1×, 5×, 20×). Kleine Aufgabe, damit man Nacht und Dämmerung ansehen kann, ohne
+      zwölf Minuten zu warten.
 - [ ] Eigene Outfits/Farben für den gewählten Charakter statt nur Modellauswahl.
 - [ ] Schwimmen/Eintauchen am See (aktuell rein dekorativ, man geht nicht unter).
 - [ ] ⚠️ Tiere helfen beim Sammeln: Hund/Katze sammeln selbst Müll (sichtbar am Tier, bis zu

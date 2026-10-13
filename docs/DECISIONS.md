@@ -44,6 +44,36 @@ die Nutzungsbedingungen.
 
 ---
 
+## 2026-10-13 — Tag/Nacht-Zyklus kommt doch; dazu ein Test-Entwickler-Modus
+
+Der Nutzer hebt die Entscheidung vom 2026-09-19 („feste Tageszeit, kein Tag/Nacht-Zyklus")
+auf und will einen Rhythmus. Dazu einen Test-Modus, in dem man Spielparameter live ändert.
+Beide Aufgaben stehen mit `[auto]` in TASKS.md.
+
+**Festgelegt vom Nutzer:**
+- **Nur Hell und Dunkel.** Kein Mond, keine Sterne, nichts am Himmel, das sich bewegt.
+- Der Test-Modus ist ein Schalter im Spiel, der ein paar Parameter freigibt; Tag und Nacht
+  sind das erste Beispiel dafür.
+
+**Vorschlag, in die Aufgabe geschrieben** (der Nutzer hat die Zahl selbst angeregt: „eine
+Spielminute = eine Echtzeitsekunde, oder so"): **24 Minuten pro Tag.** Das liegt bei den
+Vorbildern (Minecraft 20 Min., Zelda: Breath of the Wild ≈ 24 Min.) und passt zu einer
+Studie, die man in einer Viertelstunde anspielt. Echtzeit wie bei Animal Crossing scheidet
+aus: Wer abends spielt, bekäme nie den Tag zu sehen.
+
+**Warum die Nacht trotzdem hell genug bleibt:** Spielziel ist Müll finden. Pechschwarz würde
+das Spiel nachts unspielbar machen, und der Fallstrick „Schattenseiten sind pechschwarz"
+(explizite Ambient-Farbe) ist genau dafür schon einmal gelöst worden.
+
+**Warum der Zeitregler im Test-Modus eine eigene Folgeaufgabe ist:** Die `[auto]`-Branches
+starten alle aus `main`. Der Modus-Branch kennt die Tageszeit nicht, der Zyklus-Branch den
+Modus nicht — ein Regler in einem der beiden hinge in der Luft. Nach dem Merge beider ist
+die Zeile klein.
+
+**Offen:** Ob Geld-Eingriffe im Test-Modus den Spielstand verfälschen dürfen. Heute: ja.
+
+---
+
 ## 2026-10-04 — Mülleimer: kaufen, aufstellen, und der Spieler leert sie
 
 Der Nutzer am 2026-10-04: Mülleimer kauft man im Shop, stellt sie in der Gegend auf, und
