@@ -56,6 +56,315 @@ reinen Spiel-Branch, auf dem die drei Code-Branches zusammen lagen.
 offen ist, steht unter *Wartet auf Entscheidung* (Zahlen, die nur im Spiel zu beurteilen
 sind) und unter *Ungeprüft* (Randfälle, die niemand gesehen hat).
 
+## Aus dem Playtest mit dem Nutzer (2026-10-14) — Dorf innen
+
+Gespielt auf dem Stand mit Häusern innen und Dorfdetails (`feature/shop-dach-schild`). Der Nutzer
+wörtlich (Auszüge): „Die Möbel haben eine gute Größe. Das Licht drinnen finde ich auch toll. Das
+hat auch keine Lampe, das könnte man vielleicht bemängeln. Draußen die Details passen auch, es ist
+sehr schön, die Hecken sind nicht zu klein, stimmig. Das Einzige: da steht immer ein hoher Hocker
+an Schreibtischen. Man sitzt normalerweise auf einem normalen Stuhl. Die Decken, da sind
+tatsächlich Schlitze drin in den Mitten immer. Bei den großen Häusern sieht das ganz gut aus, bei
+den kleineren ein bisschen weird. Bei den großen Häusern fehlt ein Treppenhaus, da kommt man nicht
+in den zweiten Stock — nicht tragisch, als To-Do aufschreiben. Vielleicht sollte man noch Lampen
+reinstellen. Die Straßenlaternen könnte man, falls man einen Tag-Nacht-Rhythmus reinbringt, angehen
+lassen — vielleicht schon mal Lichter reinbauen, die angehen, wenn es dunkel wird. Und vielleicht
+provisorisch eine Art Test-Account, den ich aktivieren kann, wo ich Parameter wie Tag-Nacht
+einstellen kann."
+
+- [x] **Möbelgröße, Innenlicht, Außendetails, Hecken** - vom Nutzer bestätigt, nichts zu tun.
+- [x] **„Hoher Hocker an Schreibtischen".** Ursache im Code: `HOUSE_FURNITURE` stellte an beide
+      Schreibtische (Hof Ost, Dorf Nord 1) `stoolBar.glb`, einen Barhocker. Jetzt `chairDesk.glb`
+      (Schreibtischstuhl, gemessen 0,33 x 0,61 x 0,31, mit Maßstab 2 passend zur Schreibtischhöhe).
+      Der Hocker ist als Modell `stool` noch in `FURNITURE`, aber unbenutzt.
+- [x] **„Schlitze in den Decken".** Ursache: Bei einstöckigen Häusern sieht man von innen die
+      Unterseite des Dachs; die beiden Dachhälften stoßen am First in der Hausmitte aneinander
+      (`build_house_roof`, je Spalte ein Stück mit `+x`-Rand auf z = 0), dort und im offenen
+      Dachgeschoss darüber entstand der Spalt. Bei Zweistöckern war es dasselbe über dem
+      Obergeschoss. Jetzt schließt eine `floorFull`-Platte knapp unter der Wandoberkante
+      (`build_house_interior`) jedes Haus nach oben ab; das Dach bleibt unverändert. **Die Ursache
+      ist aus Modellmaßen und Code abgeleitet, nicht im Spiel gesehen** - siehe *Ungeprüft*.
+- [x] **„Keine Lampe".** Je Raum ein Lampenmodell aus dem Furniture Kit: Tischlampe
+      (`lampSquareTable`) auf dem Nachttisch neben dem Bett bzw. auf der Kommode in der
+      Einsiedlerhütte, Stehlampe (`lampSquareFloor`) in den Obergeschossen. Das bisherige warme
+      Raumlicht (Farbe, Energie 1,5) hängt jetzt an der Lampe statt frei im Raum.
+- [ ] **Treppenhaus in den Zweistöckern** (Nutzer: „Bei den großen Häusern fehlt ein Treppenhaus,
+      da kommt man nicht in den zweiten Stock — nicht tragisch, als To-Do aufschreiben"). Gehört
+      zum Punkt *Treppe und begehbares Obergeschoss* im Abschnitt vom 2026-10-06 (Abend): Treppe
+      (`stairsOpen.glb` / `stairs-wood.glb`), Loch in der Zwischendecke (zwei Platten statt einer,
+      siehe `build_house_interior`), Kollision oben. Nicht gebaut.
+- [ ] **Tag-Nacht-Rhythmus** (Nutzer: „falls man einen Tag-Nacht-Rhythmus reinbringt, angehen
+      lassen"). Straßenlaternen und Hauslampen sollen angehen, wenn es dunkel wird. **Vorbereitet:**
+      alle Lichter sind in der Gruppe `village_lights` (Meta `kind` = `indoor`/`street`),
+      `set_village_lights(on, kind)` schaltet sie. Die Straßenlaternen hatten bisher **kein** Licht;
+      jetzt hat jede (Straße, Brunnenplatz, Fassade) eine `OmniLight3D`, **ausgeschaltet**. Der
+      Rhythmus selbst (Sonne, Himmel, Uhr) ist nicht gebaut und braucht eine Entscheidung zu Länge
+      des Tages und Optik.
+- [ ] **Test-/Entwicklermodus** (Nutzer: „provisorisch eine Art Test-Account, den ich aktivieren
+      kann, wo ich Parameter wie Tag-Nacht einstellen kann"). Einstellbare Parameter, zuerst die
+      Tageszeit. Anknüpfungspunkt: das F3-Debug-Overlay gibt es schon (FPS, Position, Zähler);
+      ein aktivierbarer Modus könnte dort andocken. Nicht gebaut.
+
+**Zweiter Durchgang am selben Tag** (nach dem Gespielten mit den Änderungen oben). Der Nutzer
+wörtlich (Auszüge): „Die Schlitze in der Decke sind weg, das ist perfekt. Die Stühle sind okay. Die
+Lampen sitzen auf den Nachttischen, die sind vielleicht ein bisschen groß, ich bin mir nicht ganz
+sicher. Das Licht leckt leider auch nach draußen — das erkennt man so ein bisschen an diesen
+Vertiefungen, glaube ich; ich kann es nicht ganz sehen, weil ich keinen Tag-Nacht-Rhythmus habe.
+Und diese Zierleisten an den Häuserwänden, die gehen nicht ganz um die Ecke: diese Steinleisten,
+die sollen immer in den Ecken sein, das sind zwei Kanten und die sind irgendwie nur an einer."
+
+- [x] **Schlitze in der Decke weg, Stühle okay** - vom Nutzer bestätigt, nichts zu tun.
+- [x] **„Steinleisten gehen nicht um die Ecke - zwei Kanten, nur an einer".** Der Eintrag vom
+      2026-10-06 (Abend, „Eckpfosten nur an einer Seite") war **nur halb diagnostiziert**: Dass
+      der Pfosten an jeder Ecke steht, stimmte nach 301ca53, half aber nicht. **Ursache im
+      Modell** (Vertexdaten, Draufsicht): `wall-corner-detail` ist nicht spiegelsymmetrisch. Die
+      Eckquader laufen voll an der +z-Außenfläche (x 0,37...0,5, 3 cm vorstehend); an der
+      +x-Außenfläche ist nur ein 2,5-cm-Stummel (z 0,475...0,5). Von den zwei sichtbaren Kanten
+      der Ecke trug also immer nur eine den Pfosten. **Behoben:** eine an der Diagonale x=z
+      gespiegelte Kopie (`scale.x = -1`, +90 Grad) an jeder Ecke, in jedem Geschoss
+      (`build_house_cell`). Beleg: Schnitt in 0,4 m Höhe von oben und Außenansicht aus allen vier
+      Ecken von Haus 3 (Zweistöcker) - der Eckring umschließt jetzt beide Kanten.
+- [x] **Lampen „vielleicht ein bisschen groß".** Gemessen (Modell, im Spiel mal 2,0): Tischlampe
+      0,24 x 0,58 x 0,24 m, Nachttisch 0,53 m hoch, Kissenoberkante 0,57 m - die Lampe war so hoch
+      wie der Nachttisch. Jetzt Faktor 0,7 (0,41 m hoch, 0,17 m breit) für die Tischlampe und 0,85
+      (1,46 m, 72 % der Türhöhe) für die Stehlampe, `FURNITURE_SCALE_FACTOR`. Der Faktor ist eine
+      Auslegung, siehe DECISIONS.
+- [x] **Licht leckt nach draußen.** Ohne Schatten beleuchtet eine Omni-Lampe alles in Reichweite;
+      mit abgedunkeltem Test-Ambient war es als warmer Fleck auf dem Rasen neben den Wänden zu
+      sehen (Befund vor der Änderung, Testkamera). Die Reichweite zu kürzen reicht nicht (Lampe an
+      der Rückwand braucht fast die Hausbreite). **Behoben** über `light_cull_mask`: jedes Haus
+      bekommt eine eigene Render-Layer (ab 3), Wände, Böden, Platten und Möbel liegen darauf, die
+      Lampe beleuchtet nur diese Layer und Layer 2 (eigener Charakter). Gelände, Dach, Zierde und
+      Nachbarhäuser sind für die Lampe unsichtbar. Dieselbe Ansicht danach: kein Fleck mehr.
+      **Bleibt:** Die Fensterlaibungen leuchten von innen (die Innenfläche der Laibung ist Teil der
+      Wand, sie liegt in Lampenrichtung) - das sind vermutlich die „Vertiefungen" des Nutzers; bei
+      einem beleuchteten Fenster ist das gewollt, nicht entfernt. Einen Lichtkegel auf dem Rasen
+      vor dem Fenster gibt es dadurch nicht mehr.
+
+**Dritter Durchgang am selben Tag** (nach den Änderungen des zweiten). Der Nutzer wörtlich
+(Auszüge): „Die Steine sitzen an jeder Kante. Aber an den Kanten, wo vor allem Sonnenlicht drauf
+fällt, leckt das so rum, weil jetzt die Modelle ineinander stecken. Das sieht grausam aus. Das
+wird nur so hell und dunkel - man sieht richtig, dass die Modelle übereinander liegen und
+klitschen. Die Lampen wirken stimmiger, die sind auch an, das finde ich sehr toll. Ich glaube,
+der Lampenschirm ist nicht wirklich durchlässig. Das Licht kommt oben und unten raus, und der
+Schirm ist nicht wirklich erleuchtet, aber das Licht geht irgendwie durch den Schirm durch - die
+Physik stimmt nicht ganz. Es ist sehr hell an der Wand, da ist so ein übelster Lichtfleck. Von
+außen sieht es voll schön aus, wie das Licht durch [die Fenster] kommt, das ist eigentlich ganz
+schön. Drinnen ist es so hell wie vorher, passt. Aber mit den Lampen: guck, dass das Licht ein
+bisschen besser ist. Und richtig geil wäre: man geht an die Lampen ran und kann sie mit F an- und
+ausschalten. Ach ja, die Betten stecken oft in den Fensterbänken. Und oft steht am Fuß des Bettes
+ein Tisch mit Stühlen - das würde niemand so direkt hinstellen, sehr eng."
+
+- [x] **„Steine an jeder Kante", „Lampen stimmiger und an", „Licht von außen durchs Fenster
+      schön", „drinnen so hell wie vorher"** - vom Nutzer bestätigt, nichts zu tun.
+- [x] **Ecksteine flimmern bei Sonne („Modelle liegen übereinander").** Ursache: Die in
+      `852b772` ergänzte gespiegelte Kopie von `wall-corner-detail` lag als zweite Instanz an
+      Fasen, Blöcken und Kanten **koplanar** über dem Original (Vertexdaten gemessen, siehe
+      DECISIONS). Die Tiefenprüfung kann das nicht entscheiden; dazu kehrt die negative
+      Skalierung die Dreiecksrichtung um, die gespiegelte Hälfte wird anders beleuchtet - das
+      „hell und dunkel". Beleg per Testkamera (Haus 0, Ecke vorn rechts, Sonne): mit beiden
+      Instanzen Zähne und Streifen an der Sonnenkante, ohne die Spiegelkopie sauber, mit dem neuen
+      Netz sauber und die Steinquader weiterhin auf beiden Kanten. **Behoben:** `corner_post_mesh()`
+      baut einmal ein Netz aus Original und Spiegelhälfte (Spiegelung in die Vertexdaten
+      gerechnet) und lässt je Dreieck weg, was die andere Hälfte in derselben Ebene abdeckt.
+      Geprüft an allen vier Ecken von Haus 0 und Haus 3, unten und oben, auch an Ecken mit
+      Fenster/Läden. **Andere koplanare Überlappungen** (Skript über alle Flächen eines Hauses):
+      Dielen/Platten an Wandinnenseiten, Zwischendecke, Dachkanten und Pfosten gegen Wände
+      überlappen zwar, liegen aber entgegengesetzt gerichtet innerhalb eines Volumens oder
+      hinter einer vorstehenden Fläche und sind aus keiner Sicht sichtbar - nichts zu tun.
+- [x] **Lampe „physikalisch unstimmig", „übelster Lichtfleck".** Ursachen im Code
+      (`add_house_lamp_light`): (1) das Licht saß bei 90 % der Lampenhöhe, am oberen Schirmrand
+      statt in der Schirmmitte; (2) der Schirm war ein graues Material, von innen angestrahlt -
+      seine Außenseite liegt vom Licht abgewandt und blieb dunkel, obwohl das Licht ohne Schatten
+      ungehindert hindurchging; (3) die Nachttischlampe steht 0,15 m vor der Wand, eine
+      Lichtquelle so nah an einer Fläche macht dort einen kleinen sehr hellen Fleck.
+      **Behoben:** Licht in der gemessenen Mitte der `lamp`-Flächen (Tischlampe Schirm
+      0,14...0,29 im Modell, Stehlampe 0,14...0,86), 0,3 m vor den Schirm gerückt (weg von der
+      Wand), Schirm mit eigenem warm leuchtendem Material je Lampe, flacherer Abfall
+      (`omni_attenuation` 1,2 -> 0,7) bei Energie 1,5 -> 1,0, kein Glanzlicht. Vorher/Nachher
+      derselben Ansicht: mittlere Bildhelligkeit 0,435 -> 0,44, hellstes Prozent 0,77 -> 0,75,
+      Fleck an der Wand deutlich weicher (Testkamera, gl_compatibility).
+- [x] **Lampen mit F schalten.** `F` an einer Hauslampe (kind `indoor`, im Erdgeschoss) schaltet
+      sie, mit Hinweiszeile „F drücken: Lampe ausschalten/einschalten" und Klickgeräusch. Reichweite
+      1,8 m (waagerecht), Blickkegel wie beim Aufheben, freie Sicht per Strahl (sonst ließe sich die
+      Lampe von außen durch die Wand schalten). Rangfolge und Verhältnis zum Gruppenschalter:
+      siehe DECISIONS. Zustand wird nicht gespeichert, Start immer alle an. Beleg per Skript
+      (Spieler gestellt, `find_nearby_lamp()`): davor mit Blick ja, hinter der Wand nein, zu weit
+      nein, abgewandt nein; Aus: Licht und Schirmleuchten erlöschen; `set_village_lights` schaltet
+      weiterhin alle.
+- [x] **„Betten stecken in den Fensterbänken".** Ursache (Wandteile gemessen): Bei Holzwänden mit
+      Fenster `small`/`round` ragt die Fensterbank 0,13 m in den Raum (Höhe 0,65...0,78 bzw.
+      0,52...0,65 m); alle Fensteröffnungen beginnen bei 0,65 m. Das Bett (0,78 m) stand in sechs
+      Häusern (Dorf West, Südwest unten und oben, Nord 1, Nord 2, Nordost unten und oben,
+      Einsiedlerhütte) direkt vor einem Fenster der Rückwand; in der Einsiedlerhütte auch der
+      Beistelltisch vor dem runden Fenster, in Hof West der Beistelltisch vor einem Fenster der
+      Vorderwand.
+- [x] **„Tisch mit Stühlen am Fuß des Bettes".** Ursache: Das Bett steht mit dem Kopf an der
+      Rückwand und ragt 2,25 m in den Raum (Fußende z = -0,06); in den 2 breiten Häusern, in
+      Nordost und in der Einsiedlerhütte lag der Esstisch mit Stühlen 0,0...0,5 m dahinter (in Nordost
+      überlappte ein Stuhl das Bettfußende). **Alle
+      acht Häuser neu gelegt**, siehe DECISIONS für die Regeln. Belegt mit einem Prüfskript:
+      keine Möbel vor Fensterzellen (Pflanzen ausgenommen), Tisch/Stühle mindestens 1 m vom Bett,
+      Bänke mindestens 0,8 m, Weg von der Tür zu Raummitte und zu allen großen Möbeln frei
+      (Kapsel 0,32 m). Pro Haus kurz: Hof West Bank 0,3 m weiter weg, Beistelltisch von vor dem
+      Fenster an die rechte Wand; Dorf West Bett rechts hinten, Tisch links vorn, Regal an die
+      linke Wand; Südwest unten Bett an die rechte Wand, Regal in die Fensterlücke, Tisch links,
+      oben Bett nach rechts, Regal und Stehlampe zur Lücke; Nord 1 Bett neben das Fenster, Schreibtisch
+      nach rechts; Nord 2 Bett links, Regal rechte Wand, Tisch rechts; Nordost unten und oben Bett
+      neben das Fenster, Tisch auf die andere Seite; Einsiedlerhütte Bett mit dem Kopf an die linke
+      Wand, Tisch rechts. Hof Ost war unauffällig und blieb. Per Testkamera von innen gesehen
+      (alle acht Häuser, Tür- und Gegenansicht).
+- [ ] **Lampen im Obergeschoss lassen sich nicht schalten**, weil man dort nicht hinkommt (keine
+      Treppe, siehe *Treppenhaus*). Bis dahin brennen sie dauerhaft, außer ein Tag-Nacht-Rhythmus
+      schaltet sie über `set_village_lights`.
+- [ ] **Prüfwerkzeuge liegen jetzt in `tools/`** (`testkamera.gd`, `moebel-pruefung.gd`,
+      Aufruf im Dateikopf). Falls sie im Alltag gebraucht werden: einen Wrapper (`bash`) dazu.
+
+### Abschluss der Runde am 2026-10-14 (Nutzer, nach dem dritten und vierten Durchgang)
+
+Wörtlich (Auszüge): „Die Lampe sieht gut aus, das Licht sieht auch gut aus, die Ecksteine sehen
+ebenso gut aus. Die Position der Betten und Tische sieht jetzt auch besser aus." Und: „Passanten
+und Fässer nach der Sperrzone — ich habe jetzt erstmal keine Passanten mehr an den Fässern hängen
+sehen. Müsste okay sein."
+
+- [x] **Ecksteine, Lampen (Größe, Licht, Schirm), Betten und Tische** - bestätigt.
+- [x] **Passanten und Fässer nach der Sperrzone** - bestätigt, kein Hängenbleiben mehr gesehen.
+- [x] **Lampenschalter klang nach Piepton** („das ist kein Klicken"). Ursache: `toggle_001.ogg`
+      aus dem Interface-Pack ist ein Ton, kein Klick. Jetzt `metalClick.ogg` (RPG-Audio). **Noch
+      nicht gehört.**
+- [x] **Shop-Schild** - „das war jetzt nicht so geil, aber ist erstmal in Ordnung". Bleibt so;
+      die Alternativen stehen in DECISIONS.md (2026-10-06).
+- [x] **Gespeicherte Mülleimer in Haus, Gehege oder Shop** - entschieden: „pack die Mülleimer
+      bitte ins Inventar". `restore_saved_buckets()` stellt sie nicht mehr dorthin, sondern
+      erhöht den Vorrat und schreibt den Inhalt gut. **Nicht mit einem echten alten Spielstand
+      ausprobiert**, nur Start und Syntax geprüft.
+- [x] **Einsiedlerhütte ohne Weg** - in Ordnung. Wege zu den Häusern will der Nutzer ohnehin an
+      anderer Stelle ausbauen.
+
+## Aus dem Playtest mit dem Nutzer (2026-10-06, Abend) — Dorf innen, Details, Schild
+
+Gespielt auf dem Stand mit Sperrzone, Dorf, Gehege und Shop (`feature/shop-dach-schild`). Der
+Nutzer wörtlich: „Schweinestall ist super. Jetzt ist eine schwarze Wand mitten in den Häusern?
+Warum? Ich will die ja eventuell auch von innen nutzen, da können eventuell ja auch Treppen und
+so rein. Ich komme schon in die Häuser. Shop-Schild ist ja auch irgendwie mit Grundkörpern
+gemacht, oder? Wir sollten von diesen Grundkörper-Dingern wegkommen. Ist schön, aber Details
+fehlen." Umgesetzt auf `feature/shop-dach-schild`, **noch nicht gespielt**.
+
+- [x] **Schweinestall.** „Schweinestall ist super." Bestätigt, nichts zu tun.
+- [x] **Schwarze Wand mitten im Haus.** **Ursache (im Code nachgesehen):** Der dunkle Kern kommt
+      aus Commit `301ca53` (`build_house_interior()`): Als Antwort auf „man kann durchschauen"
+      mauerte er die hintere Zellenreihe im Erdgeschoss und beide Reihen aller Obergeschosse mit
+      einer sehr dunklen Box zu. Ein Haus war damit kein Raum, sondern ein Gang mit Wand dahinter.
+      **Behoben:** Kern entfernt, die Häuser sind innen hohl. Unterboden und Zwischendecken aus
+      `floorFull.glb` (Furniture Kit) statt aus Quadern. Gemessen: Alle Kit-Materialien sind
+      doppelseitig (cull_mode DISABLED), Wandinnenseiten und Dach von unten sind sichtbar - das
+      frühere „Dach ist von unten unsichtbar" galt nur für den Strahltest, nicht fürs Auge. Die
+      oberste Decke entfällt deshalb. Durchsicht durch gegenüberliegende Fenster ist gewollt.
+      Im Testbild (Kamera im Haus) lesen sich alle Räume als Raum, Boden, Wände, Dachunterseite,
+      Zweistöcker mit sichtbarem Obergeschoss-Boden.
+- [x] **Möblierung.** Je Haus von Hand gelegte Stücke aus dem Furniture Kit (`HOUSE_FURNITURE`):
+      Betten, Nachttische, Tische mit Stühlen und Teppich, Regale, Bänke, Schreibtisch, Pflanzen.
+      Maßstab 2,0 (gemessen: `doorway.glb` 1,01 hoch = unsere Tür 1,95 m). Kollision nur für große
+      Stücke; Türweg per Kapsel-Probe in allen acht Häusern frei. Dazu eine warme Lampe je Geschoss
+      (ohne Lampe war der Raum blaugrau und dunkel). Zweistöcker haben oben Bett/Regal, ohne Kollision.
+- [x] **Shop-Schild aus Grundkörpern.** `add_sign_box()` ist weg: Schildfläche aus `planks.glb`,
+      Rahmen und Aufhängung aus `pillar-wood.glb`; nur die Schrift ist `Label3D`. Banner bleiben.
+- [x] **„Details fehlen" (außen).** Brunnenplatz im Dorf (Brunnen, zwei Bänke, zwei Laternen,
+      Stichweg), Heukarren daneben, Straßenlaternen an Hof- und Dorfstraße, Bänke an drei
+      Fassaden, Vorgarten-Hecken an vier Häusern, Felsen und Hocker an der Einsiedlerhütte.
+- [x] **Grundsatz „Sichtbares aus Modellen statt aus Grundkörpern"** in DECISIONS.md festgehalten.
+- [ ] **Offen aus dieser Runde:** Treppe und begehbares Obergeschoss (Nutzer: „eventuell") -
+      Obergeschoss-Boden liegt, es fehlt Treppe (`stairsOpen.glb`/`stairs-wood.glb`), ein Loch in
+      der Zwischendecke und Kollision oben. Verbleibende Grundkörper im Spiel: Kippen-Modell
+      (`CylinderMesh` x3 in `cigarette`-Bau), Funkenpartikel (`SphereMesh`), Bodenplatte
+      (`BoxMesh`, Absicht, siehe CLAUDE.md) sowie die selbst gebauten Hügel- und Teichnetze.
+
+## Aus dem Playtest mit dem Nutzer (2026-10-06) — Dorf
+
+Gespielt auf `test/dorf` (Häuser mit Vielfalt, Obergeschossen und Bodenfix). Gesamteindruck:
+„Die Häuser sehen auf jeden Fall viel besser aus. Richtig geil, auch schön, dass du es so
+modular gemacht hast." Die Befunde zu den Häusern, zum Gehege und zur Einsiedlerecke sind auf
+`feature/dorf-fantasy-town` umgesetzt, **noch nicht gespielt**; die Shop-Befunde bearbeitet ein
+zweiter `umsetzer` auf `feature/shop-dach-schild` (hier nur zur Herkunft).
+
+- [x] **Gras in der Mitte, Dielen außen sichtbar.** „Das Gras unter den Dielen ist jetzt
+      weitestgehend weg. Es ist nur in der Mitte — ich denke, da treffen zwei Planken
+      aufeinander … Und außen sieht man die Planken auch ein bisschen durch."
+      **Ursache (im Code und im Bild nachgesehen):** `build_house_floor()` legte je Zelle eine
+      Platte von 0,98 Zellen: zwischen zwei Zellen blieb eine 5-cm-Fuge, durch die man aufs Gras
+      sah. Die Bretter reichten bis zum Zellrand, also bündig mit der Wandaußenfläche, und
+      standen dort 3 cm über dem Gras (im Bild ein gestrichelter Streifen am Fuß jeder Wand).
+      **Behoben:** eine durchgehende Platte je Haus (`build_house_interior()`), Bretter enden an
+      den Außenkanten an der Wandinnenfläche.
+- [x] **Eckpfosten nur an einer Seite.** „Diese Pfosten an den Seiten, die sind immer nur an
+      einer Seite von der Ecke und nicht an beiden Seiten." **Ursache:** Das fertige Eckstück
+      `wall-corner` hat nur Holzenden. Der Steinpfosten (`wall-corner-detail`) kam nur an Ecken,
+      an denen eine Wand ein Fenster trug — an der Front also oft, hinten nie: vorn Stein,
+      hinten Holz. **Behoben:** Steinpfosten an **jeder** Ecke.
+- [x] **Obergeschoss: man kann durchschauen.** „Bei den Häusern mit zweiter Ebene sehe ich zwar
+      das Modul, aber da kann man irgendwie durchschauen." **Ursache:** Per Strahltest über alle
+      Häuser (Strahlen aus 36 Richtungen und mehreren Höhen) nachgewiesen: durch die Wandstücke
+      selbst geht kein Strahl, aber durch gegenüberliegende Öffnungen (Fenster vorn, Fenster
+      hinten), weil die Häuser innen leer waren; zusätzlich war das Dach von unten einseitig
+      (unsichtbar). **Behoben:** dunkler Kern in der hinteren Reihe und allen Obergeschossen, Decke
+      unter dem Dach bei jedem Haus; der Vorraum hinter der Tür bleibt begehbar. Danach null
+      Durchblicke in allen acht Häusern (Giebel ebenfalls dicht). **Später überholt:** Der Kern wurde
+      am Abend wieder entfernt (siehe oben, „Schwarze Wand"). Der Nutzer vermutete „nicht
+      richtig gecheckt, wie man das zusammensetzt": Die Stapelung selbst (Geschoss 2,6 m, gemessen)
+      war richtig, kaputt war die Leere dahinter.
+- [x] **Fensterläden nach innen.** „Bei manchen Fenstern scheinen die Fensterläden nach innen
+      aufzugehen." **Ursache:** `wall-window-shutters` (Stein) trägt die offenen Läden auf der
+      −x-Seite des Stücks (x 0,325…0,4, GEMESSEN), die Wand sitzt aber am +x-Rand = außen. Die
+      Holzvariante hat keine abstehenden Läden, deshalb „bei manchen". **Behoben:** Stück um 180°
+      gedreht und nach außen versetzt.
+- [x] **Kleine Fenster („Schießscharten") mal ja, mal nein.** „Check nochmal, wo es Sinn macht …
+      bei manchen Häusern hast du sie, bei manchen nicht." **Regel jetzt:** nur in Rück- und
+      Seitenwänden, nie in der Fassade; jede Rückwand trägt eines (DECISIONS.md).
+- [x] **Zweistöcker nur im Dorf, Einsiedlerecke einstöckig.** „Die zweistöckigen Häuser:
+      eigentlich gut, kann man so lassen. Bei der Einsiedlerecke würde ich nur einstöckige
+      Häuser nehmen. Nur im Dorf, wie jetzt, ein, zwei zweistöckige." Hof West ist jetzt
+      einstöckig; zwei Zweistöcker bleiben im Dorf (Südwest, Nordost). Die Einsiedlerhütte war
+      schon einstöckig.
+- [x] **Schweinegehege mit Kit-Zaun, ans Haus gelehnt (Nebenaufgabe).** Der Nutzer: „Kannst du
+      gerne auch dann an ein Haus ransetzen, das wirkt einfach ein bisschen schöner zusammen."
+      Der Pfostenring ohne Kollision ist ersetzt durch `fence`/`fence-curved`/`fence-gate`/
+      `fence-broken` des Kits, an der rechten Wand von Dorf Nord 2; Zaun mit Kollision, Tor
+      aufgeschwenkt ohne Kollision. Details: DECISIONS.md.
+- [x] **Kamine sitzen.** „Kamine sitzen, das passt." Bestätigt, nichts zu tun.
+- [x] **Zweistöcker nicht zu mächtig.** Bestätigt (siehe oben, „kann man so lassen").
+- [ ] **Shop: Dach eins runtersetzen.** „Das Dach vom Shop eins runtersetzen." Bearbeitet auf
+      `feature/shop-dach-schild` (zweiter `umsetzer`), nicht hier.
+- [ ] **Shop-Schild.** „Das Shop-Schild … sieht ein bisschen scheiße aus." Ebenfalls auf
+      `feature/shop-dach-schild`.
+
+## Aus dem Playtest mit dem Nutzer (2026-10-04, spät) — Dorf
+
+Gespielt auf `test/dorf` (Dorf aus dem Fantasy Town Kit). Gesamteindruck: „Sieht schon mal gut
+aus … Das Dorf ist süß." Drei Befunde, umgesetzt auf `feature/dorf-fantasy-town`, **noch nicht
+gespielt**.
+
+- [x] **Gras unter den Dielen.** „Durch die Bodendielen sieht man das Gras durch."
+      **Ursache (im Code und an den GLB-Vertexdaten nachgesehen):** `planks.glb` ist keine
+      Platte, sondern einzelne Bretter mit Fugen; die Oberseiten liegen auf 0,06 / 0,03 / 0,0
+      über dem Modellursprung. `build_house()` setzte den Ursprung auf `PATH_SURFACE_HEIGHT -
+      0,06 * 2,6` = −12,6 cm (Modell auf Zellmaßstab 2,6 vergrößert, damit auch die Dicke) — nur
+      das höchste Brett ragte über das Gelände, die niedrigeren Flächen und alle Fugen lagen
+      darunter. **Behoben:** Boden nur in der Fläche skaliert (Dicke 1:1, höchstes Brett wieder
+      +3 cm) und eine geschlossene dunkle Platte darunter (`build_house_floor()`).
+- [x] **Häuser unterschiedlicher gestalten.** „Vielleicht kann man die Häuser unterschiedlicher
+      gestalten." **Ursache:** Alle Häuser kamen aus derselben Regel (`build_house_cell` mit fest
+      verdrahteten Fenstern, ein Dach, 3 breit). **Umgesetzt:** Jedes Haus hat einen von Hand
+      festgelegten Zuschnitt (`style`, deterministisch, kein Zufall) mit Fensterart je Zelle
+      (Glas, rund, klein, Läden), Wand-Details (Kreuz, waagerecht, diagonal), steilem oder
+      flachem Dach, Dachfenstern, Kamin, Laterne, Bannern und Breiten 2 bis 4. Liste je Haus:
+      DECISIONS.md. Damit ist auch die Scheunen-Frage (Ungeprüft) teilweise entschärft: zwei
+      Häuser sind jetzt nur 5,2 m lang.
+- [x] **Zweites Stockwerk.** „Wie ist es mit einem weiteren Stockwerk auf manche Häuser?"
+      **Umgesetzt:** drei von acht Häusern (Hof West, Dorf Südwest, Dorf Nordost), Wände
+      gestapelt, Dach oben, geschlossene Geschossdecke, innen nicht begehbar, ohne Kollision im
+      Obergeschoss. Mit dem früheren Befund „zwei Stockwerke statt einem" (Abschnitt Abend) ist
+      das **kein** Widerspruch: Damals störte die zusammengestückelte Plattform, nicht das zweite
+      Geschoss selbst — der Nutzer fragt jetzt ausdrücklich danach.
+
 ## Aus dem Playtest mit dem Nutzer (2026-10-04, Abend)
 
 Gespielt auf `test/huetten-waende` (Hütten-Wände + Müll-Modelle + Shop-Deko).
@@ -82,14 +391,27 @@ Gespielt auf `test/huetten-waende` (Hütten-Wände + Müll-Modelle + Shop-Deko).
 - [x] **Der neue Müll gefällt.** „Sieht eigentlich ganz gut aus … gefällt mir."
 - [x] **Fass-Kollision wirkt**, man kommt nicht mehr durch, und der Platz vor dem Tresen ist
       ohne die Lebensmittel „sauber, das ist in Ordnung".
-- [ ] **Passanten laufen weiter durch die Fässer.** **Ursache noch nicht gefunden:** Die
-      Fässer stehen als Laufhindernis (`BARREL_BLOCK_RADIUS` 1,07) in `occupied_positions`,
-      die Passanten lesen das über `get_building_avoidance_push()` — aber nur als weiche
-      Ausweichkraft, und deren Radius wird auf den Abstand zum eigenen Wegziel geklemmt.
-      Eins von beiden reicht offenbar nicht.
-- [ ] **Verkäuferin näher an die Kasse; die Kasse hat ein Fließband.** „Ein bisschen Quatsch,
-      oder? Gibt es da noch ein anderes [Modell]? Sonst lassen wir das erstmal so."
-      Nachgesehen: Das Mini-Market-Pack hat nur `cash-register.glb`, keine Alternative.
+- [x] **Passant hängt am Fass statt darum herum** („der checkt das Pathfinding irgendwie nicht
+      … eine Zone um den Shop, wo kein Passant langläuft, vielleicht auch kein Müll").
+      *Umgesetzt auf `fix/fass-verkaeuferin`, noch nicht gespielt.* **Ursache:** Route 0 war
+      eine Gerade vom Ursprung zum Rondell-Süd-Punkt und schnitt als Sehne quer durch den
+      Platz; ein Passant, der frontal auf das Fass zuläuft, hat kein Pathfinding, nur Kräfte —
+      Weg- und Fass-Kraft hoben sich auf (die 6.0 aus 1031f0f verschob das nur). **Änderung:**
+      Route 0 endet jetzt am Rondell-Punkt der Dorf-Speiche (Anschluss an Route 3 per
+      `build_route_connections()`). Neu `SHOP_NPC_ZONE_RADIUS` (= Rondell 4,5 m) und
+      `is_in_shop_zone()`: Müll wird in der Zone neu gewürfelt bzw. bei Passantenwurf an den
+      Rand geschoben; Eimer in der Zone zieht keine Passanten an. Ausweichstärke wieder 2.0,
+      `NPC_OBSTACLE_PUSH_STRENGTH` entfernt. Nachgemessen (6 Starts): kein Routenpunkt näher
+      als 4,5 m am Shopmittelpunkt. Sichtbare Wegkacheln enden am Rondell, passt zum Ring.
+- [x] **Verkäuferin näher an die Kasse.** *Umgesetzt auf `fix/fass-verkaeuferin`, noch nicht
+      gespielt.* Kasse aus der GLB gemessen: 0,85 × 0,85 × 0,59 m, mal `CHARACTER_SCALE` 2;
+      Rückseite bei Shop-z −0,4. Verkäuferin von z −1,2 auf −0,8 (Kapselradius 0,35 + 0,05
+      Luft). Das Fließband bleibt („sonst lassen wir das erstmal so", kein anderes Modell im
+      Pack). Beim Messen aufgefallen: die Kassen-Kollisionsbox (0,9 × 0,6, z 0,1…0,7) deckt
+      nur einen Teil des Modells (z −0,4…1,3) ab — siehe neue Aufgabe unten.
+- [ ] **Kassen-Kollision passt nicht zum Modell.** Box in `setup_shop()` ist 0,9 × 0,6 m,
+      das Modell 1,7 × 1,7 m (nach Skalierung); man kann in die vordere und hintere Hälfte
+      hineinlaufen. Nicht angefasst, nur aufgefallen.
 - [ ] **Der Shop darf später in dieselbe Richtung gehen** wie die Hütten — beantwortet die
       Frage unter *Wartet auf Entscheidung* grundsätzlich mit ja, sobald die Hütten stehen.
 
@@ -575,15 +897,22 @@ Größere, aber klar umrissene Bausteine. Nichts davon ist dringend, alles ist e
       (0,73 m hoch), Laufradius 0,62. Ausgelegt wurden zwei Dinge, die der Auftrag offen ließ:
       n zählt nur **nicht volle** Eimer im Umkreis, und gespeicherte Eimer werden ungeprüft
       zurückgestellt (Bäume und Hügel sind pro Start neu gewürfelt) — siehe DECISIONS.md.
-- [ ] **Hütten mit echten Wänden statt offener „Outposts"** — `BUILDING_STRUCTURE` /
-      `PLATFORM` / `ROOF` sind offene Gerüstmodelle.
-      **Asset-Frage beantwortet (2026-09-19):** Es braucht **keine neuen Assets**. Im
-      Mini-Market-Pack liegen `wall.glb`, `wall-corner.glb`, `wall-door-rotate.glb` und
-      `wall-window.glb`, dazu `floor.glb` und `column.glb`. Vorbehalt: das sind Laden-Wände,
-      die Hütten kommen aus dem Forest-Pack — ob die Stile zusammenpassen, entscheidet erst
-      der Blick im Spiel. Maße aus den GLB-Daten messen, nicht schätzen (auch die
-      Pfostenpositionen von `BUILDING_STRUCTURE_MODEL`, damit die Wände zwischen die Stützen
-      passen). Fallback: Wände aus Box-Meshes selbst zusammensetzen wie beim Zaun-Fix.
+- [~] **Hütten mit echten Wänden statt offener „Outposts"** — umgesetzt auf
+      `feature/dorf-fantasy-town` (2026-10-04, ungespielt): alle Hütten **und** die
+      Einsiedlerhütte sind jetzt Häuser aus dem **Fantasy Town Kit** (Stein und Holz gemischt,
+      echte Tür mit aufgeschwenktem Blatt, Fenster mit Glas, ein Stockwerk, Giebeldach), das
+      Dorf ist enger und hat Stichwege bis zur Tür. Der Shop bleibt vorerst das Gerüstmodell —
+      eigene Aufgabe. **`feature/huetten-waende` (Mini-Market-Box-Wände) ist verworfen** und
+      nicht Grundlage. Auslegungen und Maße: DECISIONS.md, „Dorf aus dem Fantasy Town Kit".
+      Die vier Befunde aus dem Playtest (Wände, Tür/Fenster, Stockwerke, Abstand/Weg) oben
+      stehen hier im Spiel zur Abnahme; wenn bestätigt, dort auf `[x]`.
+      Stand 2026-10-06: Häuser „viel besser" (Playtest), Grundstruktur nachgebessert, siehe den
+      Abschnitt vom 2026-10-06.
+- [ ] **Shop im Stil der Dorfhäuser** — der Shop ist noch das Gerüstmodell
+      (`BUILDING_STRUCTURE_MODEL`, `BUILDING_ROOF_MODEL`) und fällt neben den Kit-Häusern auf.
+      Vom Nutzer als eigene spätere Aufgabe benannt (2026-10-04). Wartet auf die Abnahme der
+      Dorfhäuser; `building_block_radius()` und `STRUCTURE_HALF_DIAGONAL` hängen nur noch am
+      Shop und fallen mit ihm weg.
 - [ ] **Organischere, verschlungenere Wege** — Wege bestehen aktuell aus quadratischen
       Einzelkacheln (`PATCH_DIRT_MODEL`) und wirken dadurch wie ein Blocksystem. Für
       wirklich fließende Kurven braucht es vermutlich eine andere Technik: ein
@@ -702,11 +1031,11 @@ Größere, aber klar umrissene Bausteine. Nichts davon ist dringend, alles ist e
         `arm-right`, den Arm per Code zum Mund schwenken, Passant bleibt dabei stehen.
         Neuer Mechanismus, braucht vorher einen Plan (Arbeitsregel 1).
       **Freigaben des Nutzers am 2026-10-04**, daraus drei Aufgaben:
-- [~] **Müll aus echten Müll-Modellen** — **umgesetzt auf `feature/muell-modelle-shop-deko`, noch nicht gespielt:** zerdrückte Dose, zwei Riegelpapiere, leere Pommes-Tüte, flache Tüte (Werte und Gewichte so gewählt, dass Durchschnitt und Kippen-Anteil gleich bleiben; Maße in DECISIONS.md). Nicht genommen: Pizzakarton und Styropor (zu groß), halbe Früchte (lesen sich als Essen), Becher und offene Dose (wirken wie Ware). Ursprünglicher Auftrag: „Nimm bitte jetzt Modelle, die wirklich so Müll
+- [x] **Müll aus echten Müll-Modellen** — **gespielt und gemergt am 2026-10-04** („gefällt mir"; ohne `reviewer`, auf Ansage des Nutzers: „Spieltest reicht"): zerdrückte Dose, zwei Riegelpapiere, leere Pommes-Tüte, flache Tüte (Werte und Gewichte so gewählt, dass Durchschnitt und Kippen-Anteil gleich bleiben; Maße in DECISIONS.md). Nicht genommen: Pizzakarton und Styropor (zu groß), halbe Früchte (lesen sich als Essen), Becher und offene Dose (wirken wie Ware). Ursprünglicher Auftrag: „Nimm bitte jetzt Modelle, die wirklich so Müll
       sind", aus dem schon vorhandenen Food Kit. Ganze Banane, ganzer Apfel und ganzer Burger
       fliegen aus `LITTER_TYPES` raus. Bananenschale: „Wenn es keine gibt, dann lassen wir
       das halt weg." Gemeinsamer Branch mit der Shop-Deko (beide fassen die `FOOD_*`-Modelle an).
-- [~] **Shop-Deko: Brot, Apfel und Burger vor dem Tresen weg, Fässer bekommen Kollision** — **umgesetzt auf `feature/muell-modelle-shop-deko`, noch nicht gespielt** (Zylinderkollision, gemessen 0,76 × 0,68, Höhe 0,679 Modell-Einheiten) —
+- [x] **Shop-Deko: Brot, Apfel und Burger vor dem Tresen weg, Fässer bekommen Kollision** — **gespielt und gemergt am 2026-10-04**. Offen nur: Passanten laufen noch durch die Fässer, Korrektur auf `fix/fass-verkaeuferin` (Zylinderkollision, gemessen 0,76 × 0,68, Höhe 0,679 Modell-Einheiten) —
       „diese komischen Items" sollen weg; „die zwei Fässer sind ja ganz nett … da musst du
       vielleicht sogar noch eine Hitbox rumpacken." Im Code nachgesehen: Die Fässer sind
       über `BARREL_BLOCK_RADIUS` nur für Passanten ein Hindernis, der Spieler läuft durch.
@@ -990,7 +1319,9 @@ Nicht anfangen, bevor der Nutzer entschieden hat. Ergebnis gehört nach
       - **`F`-Rangfolge:** Shop schließen → Müll aufheben → Tier loslassen → Shop öffnen →
         Tier rufen. Begründung: Aufheben ist die häufigste Aktion, sonst lässt man aus
         Versehen sein Tier los, nur weil zufällig Müll danebenliegt.
-- [x] **Was fehlt der Wegwerf-Inszenierung? Benannt am 2026-10-04:** Rauchen vor dem
+        *Nachtrag 2026-10-14:* Tiere liegen seit 2026-09-23 auf `B`, die Kette für `F` ist heute
+        Shop schließen -> Müll aufheben -> Eimer leeren -> **Lampe schalten** -> Shop öffnen
+        (Begründung bei der Lampe in DECISIONS).- [x] **Was fehlt der Wegwerf-Inszenierung? Benannt am 2026-10-04:** Rauchen vor dem
       Wegwerfen, Essensreste statt ganzer Lebensmittel, erst benutzen, dann wegwerfen —
       Einzelheiten unter *Tiere und NPCs → Wegwerf-Inszenierung ausbauen*.
 - [x] **Was genau klemmt am Charakterwechsel? Nichts mehr (2026-10-04):** „Ich finde das an
@@ -1010,7 +1341,79 @@ Gebaut, aber im laufenden Spiel noch nicht angesehen. Der `playtest`-Agent arbei
 Liste ab. **Am 2026-09-20 deutlich geschrumpft:** Der Nutzer hatte den Großteil längst
 gespielt, es war nur nie hier eingetragen.
 
-- [ ] **Müll-Modelle und Shop-Deko (2026-10-04, `feature/muell-modelle-shop-deko`)** — nur
+- [ ] **Ecksteine ohne Flimmern, Lampen mit leuchtendem Schirm, F schaltet Lampen, neue
+      Möblierung (2026-10-14, dritter Durchgang, `feature/shop-dach-schild`)** - nur per
+      Testkamera gesehen und per Skript geprüft (Fenstertreffer, Abstände, Kapselweg), nie
+      gespielt. Im Spiel: Flimmern die Ecksteine bei Sonne noch irgendwo (alle Ecken, unten und
+      oben, auch mit Laufen vorbei und Kamerawinkel)? Wirkt der Lichtfleck neben der Nachttischlampe
+      jetzt weich, ohne dass der Raum dunkler wirkt? Leuchtet der Schirm glaubwürdig, auch von der
+      Seite und von oben (die Stehlampe im Obergeschoss ist ein langer leuchtender Kasten, das
+      Modell hat einen 0,72 m hohen „Schirm")? F an der Lampe: Reichweite 1,8 m und Blickkegel
+      angenehm, Hinweiszeile lesbar, Klick passt (nur der Dateiname `toggle_001.ogg` aus dem
+      Interface-Sounds-Pack ist ausgewählt, nie gehört)? Lampe von außen durch die Wand nicht
+      schaltbar? Bett nirgends in einer Fensterbank, Tisch nirgends am Bettfuß, kein Möbelstück
+      im Weg von der Tür, auch nicht mit dem Sprint? Wirkt die Einsiedlerhütte mit dem Bett an der
+      linken Wand stimmig? Was **nicht** geprüft ist: ob F ein Aufhebe-Ziel in einem Haus (Müll
+      neben der Lampe) wirklich zuerst bedient - nur aus dem Code abgeleitet.
+
+- [ ] **Eckpfosten an beiden Kanten, Lampengröße, Lichtleck (2026-10-14, zweiter Durchgang,
+      `feature/shop-dach-schild`)** - nur per Testkamera gesehen. Im Spiel: Sitzen die Steinquader
+      an jeder Hausecke auf beiden Kanten, auch im Obergeschoss und an Ecken mit Fenster? Wirkt
+      die Tischlampe (0,41 m) neben dem Nachttisch jetzt stimmig, die Stehlampe (1,46 m) im
+      Obergeschoss? Innen genauso hell wie vorher? Der Spieler (Layer 2) steht im Raum beleuchtet
+      da? Bekannt: Der Spieler wird auch draußen von der Lampe erfasst, wenn er nah am Fenster
+      steht. Ob der Rasen nachts noch leuchtet, ist erst mit Tag-Nacht-Rhythmus sichtbar -
+      bis dahin nur mit abgedunkeltem Ambient geprüft.
+
+- [ ] **Decke, Schreibtischstuhl, Lampen (2026-10-14, `feature/shop-dach-schild`)** - Schlitz in der
+      Decke verschwunden (Ursache vermutet: Dachfirst, nicht im Spiel gesehen)? Decke zu niedrig
+      oder störend bei Zweistöckern? Schreibtischstuhl steht passend am Schreibtisch (Hof Ost,
+      Dorf Nord 1)? Tischlampen auf dem Nachttisch sichtbar und nicht im Bett/Regal; Raum
+      ähnlich hell wie vorher (Licht sitzt jetzt neben der Wand, Reichweite +0,5 x Wandabstand)?
+      Leckt Licht draußen auf den Rasen? Straßenlaternen unverändert (Licht ist aus)?
+- [ ] **Häuser innen, Dorfdetails, Shop-Schild (2026-10-06, Abend, `feature/shop-dach-schild`)** —
+      nur per Testkamera angesehen, nie gespielt. Im Spiel zu beurteilen: Wirken die Räume als
+      Räume (Möbelgröße neben der 1,4-m-Figur, Stühle/Tische nicht zu klein)? Kommt man durch die
+      Möbel nicht ins Hängen (Kollisionsboxen von Bett, Tisch, Regal)? Ist das Innenlicht zu
+      warm/hell, und leuchtet draußen der Rasen neben einer Wand (sollte nicht)? Zweistöcker von
+      außen durchs Fenster: Obergeschoss mit Boden und Möbeln lesbar? Brunnenplatz, Bänke,
+      Laternen, Karren, Hecken: zu viel, zu wenig, an der falschen Stelle (Passanten laufen
+      darum herum)? Schild: Bretter und Rahmen aus der Nähe in Ordnung (die Pfostenenden sind
+      grau, wirken wie Beschläge)? Möbel sind hell (Kit-Farbe) und etwas modern.
+- [ ] **Dorf aus dem Fantasy Town Kit (2026-10-04, `feature/dorf-fantasy-town`)** — nur per
+      Screenshot aus einer Testkamera angesehen, nie gespielt. Im Spiel zu beurteilen: Passt
+      die Größe (Geschoss 2,6 m, Tür 1,95 x 1,04 m) neben der Figur? Kommt man durch jede Tür
+      hinein und wieder hinaus (Kollisionsprobe per Skript war sauber), und stört das
+      aufgeschwenkte Türblatt? Wirken die Häuser mit 7,8 m Länge zu scheunenhaft? Ist das Dorf
+      „enger und verwunschener" genug oder zu leer (Bäume dürfen dank `PATH_CLEARANCE` nicht
+      näher als 5 m an Straßen und Stichwege)? Stehen Katze und Hund sinnvoll im Vorgarten des
+      ersten Hofhauses? Liegt kein Müll in Wänden? Zwei Häuser Nordseite ~2 m Lücke: zu eng?
+      Gespeicherte Mülleimer aus einem alten Spielstand können jetzt in einem Haus stehen
+      (siehe DECISIONS.md) — ein Eimer-Stand-in-Wand-Fall bitte melden.
+
+- [ ] **Vielfalt und Obergeschosse im Dorf (2026-10-04, spät, `feature/dorf-fantasy-town`)** —
+      nur Maße und Kollision per Skript geprüft (alle 8 Türen frei, alle Fenster-/Detailwände
+      blockiert, Obergeschoss sitzt exakt auf 2,6 m), optisch nie gesehen. Im Spiel zu
+      beurteilen: Sieht der Gras-Durchblick weg aus (Boden: Bretter 3-6 cm über dem Gelände auf
+      dunkler Platte)? Sitzen Eckpfosten bei den Eckzellen mit Fenster richtig (`wall-corner-detail`
+      auch an Holzhäusern in Steingrau)? Stehen Kamine auf dem Dach (nicht schwebend, nicht
+      durch die Dachunterseite)? Sind die Laternen (0,45 maßstäblich, 1,8 m) neben der Tür
+      stimmig? Hängen die Banner bündig an der Wand? Wirken die drei Zweistöcker (7,35 m hoch)
+      neben der Figur zu mächtig? Ist die Zwischendecke von außen durch Fenster sichtbar?
+
+- [ ] **Hausgrundstruktur und Schweinegehege (2026-10-06, `feature/dorf-fantasy-town`)** — per
+      Strahltest (kein Durchblick, Giebel dicht) und Testkamera-Bildern geprüft, nie gespielt.
+      Im Spiel zu beurteilen: Gehen die Läden bei Steinhäusern jetzt nach außen auf und stehen
+      sie als Hindernis im Weg (sie haben Kollision, 0,2 m)? Sitzt an jeder Hausecke ein
+      Steinpfosten, auch an Holzhäusern? Sieht man durch kein Fenster mehr den Himmel hinter dem
+      Haus? Wirkt der dunkle Raum hinter den Fenstern stimmig oder zu schwarz? Ist der Vorraum
+      hinter der Tür (2,6 m tief, dann eine dunkle Wand) in Ordnung oder soll man gar nicht mehr
+      hinein können? Fehlt irgendwo der Boden an der Schwelle (Gras in der Türlaibung, die Bretter
+      enden an der Wandinnenfläche)? Schweinegehege: Kommt man durch das Tor (Lücke 1,04 m, die
+      Kapsel hat nur etwa ±0,2 m Spiel), laufen die Schweine nur innen, und sieht der Straßenbogen
+      im Dorf ohne Gehege leer aus (Gehege stand vorher bei (-22, -28), jetzt am Dorfrand)?
+
+- [ ] **Müll-Modelle und Shop-Deko (2026-10-04, gemergt)** — Aussehen, Fass-Kollision und leerer Tresen am selben Abend bestätigt; offen bleiben nur die Feinheiten — nur
       über Namen und gemessene Maße gewählt, nie angesehen. Im Spiel zu beurteilen: Liest
       sich jedes der fünf Modelle eindeutig als Müll, und passt die Größe neben Figur und
       Kippe? Ist die Aufsammel-Box (0,5 × 0,4 × 0,5 × `item_scale`) bei Tüte und Papieren zu
@@ -1096,14 +1499,27 @@ dringend, nichts davon blockiert etwas.
 
 ---
 
-## Stand der Branches (2026-10-04, Abend)
+## Stand der Branches (2026-10-14)
 
-**Alles liegt in `main`, es gibt keine offenen Branches.** Am 2026-10-04 gemergt, vom Nutzer
-freigegeben („da können wir jetzt alle mergen"), nachdem er beides gespielt hatte:
-`feature/muelleimer` (Mülleimer kaufen, aufstellen, leeren) und `feature/sounds` (Sounds,
-Musik, Ambiente, Lautstärkeregler; baut auf den Mülleimern auf). Vorher am selben Tag schon
-`docs/liste-aufraeumen`. Der `reviewer` hat keinen davon gesehen — wann er läuft, entscheidet
-der Nutzer.
+**Gemergt am 2026-10-14, vom Nutzer freigegeben** („ansonsten ja mal mergen"): `feature/shop-dach-schild`.
+Darin stecken `fix/fass-verkaeuferin` (Sperrzone um den Shop), `assets/fantasy-town-kit`,
+`feature/dorf-fantasy-town` (Häuser, Wege zur Tür, Gehege) und der Shop mit neuem Dach und Schild,
+dazu Innenräume, Möbel, Lampen mit `F`, Dorfdetails und Licht je Haus. **Ohne `reviewer`:** Der
+Nutzer hat nach dem Sinn gefragt und ihn nicht angefordert. Offene Randfälle, die er prüfen würde
+(alter Spielstand, die Render-Ebenen 3 bis 10 für die Haus-Lichter reichen nur für acht Häuser,
+Last durch viele Lichter), stehen unter *Ungeprüft*.
+**Verworfen:** `feature/huetten-waende` (Box-Wände, wirkten zusammengeschustert).
+**Nicht von dieser Sitzung:** `claude/auto-schild-automatik`, `chore/autonom-kontext` und die
+autonomen Läufe kamen aus anderen Sitzungen des Nutzers.
+
+**Übergabe für den nächsten Chat (Tag-Nacht-Rhythmus):** Der Nutzer will ihn in einem eigenen
+Chat bauen, damit der Kontext klein bleibt. Der Stand: Alle Haus- und Straßenlichter liegen in
+der Gruppe `village_lights` (Meta `kind` = `indoor` oder `street`), `set_village_lights(on, kind)`
+schaltet sie, Straßenlaternen haben ein Licht (`visible=false`). Fehlt: Uhr, Sonne, Himmel und
+Ambient abhängig von der Tageszeit, abends Lichter an, und ein Test-Modus (am besten am F3-Overlay)
+mit einstellbarer Tageszeit. Gewünschte Tageslänge: noch offen (Vorschlag etwa 10 Minuten).
+Beim Bauen beachten: Ambient wird als explizite Farbe gesetzt (CLAUDE.md, „Schattenseiten sind
+pechschwarz"), und `F` schaltet Hauslampen von Hand (`set_lamp_on()`); wer zuletzt schaltet, gewinnt.
 
 ## Erledigt
 

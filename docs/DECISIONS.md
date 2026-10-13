@@ -1212,3 +1212,345 @@ eigenem Risiko und war nie das Ziel der Machbarkeitsstudie.
   großzügig.
 - Fässer: Zylinderkollision (Radius 0,38, Höhe 0,68 in Modell-Einheiten, gemessen) als
   StaticBody3D am Fass; `BARREL_BLOCK_RADIUS` bleibt für die Passanten.
+
+## 2026-10-04 (Abend) — Sperrzone um den Shop für Passanten und Müll
+- Passanten laufen nicht ins Rondell (Radius 4,5 m), dort liegt und fällt auch kein Müll. Grund:
+  Passanten haben kein Pathfinding, nur Kräfte; eine Route, die frontal auf ein Fass zeigt,
+  hängt fest. Die Zone behebt die Ursache statt die Kraft zu verstärken (6.0 aus dem Vorgänger
+  zurück auf 2.0, damit nichts anderes ruppiger wird).
+- Billigste Lösung: Route 0 endet am Rondell statt am Süd-Punkt. Eimer im Platz bleiben
+  aufstellbar, Passanten ignorieren sie nur (`pick_bucket_for_drop()`).
+
+## 2026-10-04 (Abend) — Dorf aus dem Fantasy Town Kit
+Anlass: Playtest-Befunde zu den Gerüst-Hütten (zusammengeschustert, keine Tür, offene Fenster,
+zweistöckig, zu weit auseinander, nicht am Weg) und die Freigabe des Nutzers, alles durch Häuser
+aus dem Kit zu ersetzen. `feature/huetten-waende` (Mini-Market-Box-Wände) ist verworfen.
+- **Maße (GLB-Vertexdaten, Transformkette mitgerechnet):** Jedes Wandteil belegt eine Zelle
+  (x/z -0,5...0,5, Höhe 0...1,0), Wand 0,1 dick am +x-Rand = Außenseite. Türloch 0,4 breit und
+  0,75 hoch, Türblatt = eigener Node `door` mit Drehpunkt an der Türkante. `wall-corner` ist ein
+  L (+x- und +z-Wand mit drei Eckpfosten). `roof.glb` ist ein einseitiges Schrägstück (Oberkante
+  0,626 am +x-Rand, 1 Zelle), `roof-gable` hat einen First pro Zelle und taugt nur für Häuser
+  mit EINER Zelle Tiefe. `planks` 1 x 1 x 0,06.
+- **Maßstab 2,6** (= `SHOP_SCALE`): Zelle und Geschoss 2,6 m, Tür 1,95 x 1,04 m. Die Kapsel ist
+  1,4 x 0,64 m, die Figur 1,4 m hoch. 2,4 wäre auch gegangen (Tür 1,8 m); 2,6 hält Haus und
+  Shop gleich hoch und liegt im gewünschten Bereich 2,5-3 m.
+- **Alle Häuser 2 Zellen tief, 2-4 Zellen breit** (`HOUSE_DEPTH_CELLS`). Grund: Das Dach besteht
+  aus zwei `roof`-Schrägstücken Rücken an Rücken (Firststück gibt es nicht); bei Tiefe 3 hätte
+  das Dach zwei Firste oder ein Loch. Das heißt: **keine 2 x 2-Zellen-Häuser mit Tür im
+  Mittelstück** - die Einsiedlerhütte ist 2 x 2 und hat die Tür in einer Eckzelle (Türteil
+  plus eine einfache Wand rechtwinklig dazu; die Wandenden überlappen am Eckpfosten, beides
+  gleiche Farbe, kein sichtbares Flackern). Dorf: 3 breit (6 Häuser) und 4 breit (1 Haus).
+- **Tür:** Das Türblatt ist um 90 Grad nach außen aufgeschwenkt und hat **keine Kollision**. Grund:
+  Ein geschlossenes Blatt würde den Eingang versperren, ein offenes Blatt mit Kollision ragt
+  einen Meter nach draußen und ist an der Türkante eine Stolperkante für die Kapsel. Die Wand
+  mit dem Türloch hat Trimesh-Kollision; per Skript geprüft: Kapsel (r 0,32, h 1,4) geht in
+  0,4-m-Schritten glatt durch, an der Fensterzelle ist sie blockiert.
+- **Boden:** `planks` ohne Kollision, Oberkante 3 cm über dem Gelände (wie die Wegkacheln). Eine
+  echte 15-cm-Stufe an der Schwelle wäre eine Kante, an der die Kapsel hängen bleibt.
+- **Dach ohne Kollision**, wie vorher; Höhe fest = Wandhöhe.
+- **Sperrflächen:** `occupied_positions` kennt nur Kreise, ein Haus ist ein Rechteck. Je Zelle
+  ein Kreis: Laufhindernis = halbe Zellendiagonale + 0,35 m (2,19 m), Platzierungssperre =
+  halbe Diagonale + 2 m. Dadurch halten Passanten, Tiere, Müll und Eimer etwa 0,9 m Abstand
+  von der Wand. `building_block_radius()` gilt nur noch für den Shop. Die Plattform-Konstanten
+  sind entfernt; `BUILDING_STRUCTURE_MODEL`/`BUILDING_ROOF_MODEL` bleiben (Shop).
+- **Layout:** Hausfront `HOUSE_SETBACK` = 4 m von der Straßenmitte (Wegkachel 3 m breit, 2,5 m
+  Rasen davor). Das Haus wird so verschoben, dass seine TÜRZELLE auf dem Fußpunkt liegt. Die
+  Straßen im Dorf und am Hof sind jetzt **gerade** (`add_organic_path(..., wobble_scale 0.0)`) -
+  eine gewackelte Straße würde 4 m neben einem Haus zufällig durch dieses laufen. Anschluss-
+  wege wackeln weiter. Hofstraße von 12 auf 16 m verlängert ((-24,34) -> (-24,38)), weil der
+  Ring-Weg sonst die Südostecke des Osthauses streifte. Per Skript über 12 Würfe geprüft:
+  alle Häuser mindestens 3,0 m Rand-zu-Rand von jedem Weg (außer dem eigenen Stichweg), nie
+  auf einem Hügel, 2,1 m Lücke zwischen Nachbarhäusern.
+- **Stichwege:** je Haus ein Segment von der Straße bis 0,6 m vor die Schwelle, Kacheln 2,0 m
+  statt 3,0 m (`add_path_segment(..., tile_scale)`). Keine `walking_routes` - Passanten laufen
+  nicht in Sackgassen. Sie stehen in `path_segments`, also sperren sie Bäume (5 m) und können
+  Müll aufnehmen.
+- **Stein und Holz:** Haupt-Material (Ecken, Front, Seiten) und Zweit-Material (Rückwand) je
+  Haus, abwechselnd. Bewusst keine Wandmischung innerhalb einer Fassade.
+- **Einsiedlerhütte:** gleicher Baukasten, 2 x 2, ohne Weg; Tür Richtung Kartenmitte (-45 Grad).
+  Bleibt wie bisher ohne Weganschluss, auch wenn der Nutzer „Stichweg bis zur Tür" für das
+  Dorf wollte - zur Einsiedlerhütte gehört der fehlende Weg. Frage an den Nutzer im Bericht.
+- **Müll/Büschel in Wänden:** neuer Helfer `is_inside_obstacle()` (gleiche Liste und gleicher
+  Radius wie die Ausweichkraft). Er gilt für Zufallsmüll und für die Wegrand-Büschel, die sonst
+  durch Wände ragten (Stichwege enden an Wänden). Dazu 6 Versuche je Haus für Büschel an den
+  Seiten und hinten („verwunschener").
+- **Begleittiere** (Bello, Minka) starten im Vorgarten des ersten Hofhauses statt in der
+  Hausmitte (dort steht jetzt ein Gebäude).
+- **Gespeicherte Mülleimer:** `restore_saved_buckets()` stellt sie wie bisher ungeprüft zurück.
+  Nach dem Umbau kann ein alter Eimer an einer Stelle stehen, die jetzt ein Haus ist. Nicht
+  gelöst, weil er (wie bei Bäumen) ungeprüft bleibt und der Fall nur für Spielstände mit Eimern
+  im Dorfgebiet auftritt; Entscheidung beim Nutzer (Eimer ins Inventar zurück oder zur
+  nächsten freien Stelle schieben).
+
+## 2026-10-04 (spät) — Dorf: Vielfalt, Obergeschosse, Bodenfix
+Anlass: Playtest des Nutzers („Durch die Bodendielen sieht man das Gras durch. Das Dorf ist süß.
+Vielleicht kann man die Häuser unterschiedlicher gestalten. Wie ist es mit einem weiteren
+Stockwerk auf manche Häuser?").
+- **Boden:** `planks.glb` besteht aus Brettern mit Fugen (Oberseiten 0,06/0,03/0,0 über dem
+  Ursprung). Der Boden saß mit dem Maßstab 2,6 so tief, dass bis auf das höchste Brett alles unter
+  dem Gelände lag. Jetzt: Modell nur in der Fläche skaliert (Dicke 1:1, höchstes Brett +3 cm) und
+  darunter eine geschlossene Platte (0,98 Zelle, 5 cm dick, braun) - die Platte füllt die Fugen,
+  ihre Oberkante (+2,5 cm) liegt unter dem niedrigsten sichtbaren Brett.
+- **Vielfalt von Hand statt gewürfelt:** `house_on_street(..., style)` bekommt je Haus ein
+  Dictionary. Gewürfelt wäre das Dorf bei jedem Start ein anderes; der Nutzer soll „sein" Dorf
+  wiedererkennen (gleiche Linie wie die geraden Straßen). Kosten: neue Häuser brauchen einen
+  Eintrag, sonst sind sie glatt.
+- **Eckzellen:** Wo eine Eckzelle ein Fenster/Detail an einer Kante tragen soll, wird das fertige
+  `wall-corner` durch zwei Wände plus `wall-corner-detail` (Eckpfosten, gleiche Maße wie am L-Teil)
+  ersetzt - sonst hätte ein 3 breites Haus an der Front nie ein Fenster neben der Tür. Der Pfosten
+  ist an Holzhäusern aus Stein (es gibt kein Holz-Gegenstück): optisch ungeprüft.
+- **Breiten:** zwei Häuser (Dorf West, Dorf Nord 2) sind jetzt 2 breit statt 3, Tür in der
+  Eckzelle (wie die Einsiedlerhütte). Ihre Fläche liegt komplett innerhalb der alten 3er-Fläche
+  (Türzelle bleibt auf dem Fußpunkt), also werden Lücken zu Nachbarn und Wegen nur größer. Kein
+  Haus wurde breiter. Das mildert die Scheunen-Wirkung (Frage des Vorgängers) etwas, beantwortet
+  sie nicht.
+- **Zweistöckig:** Hof West (4 breit), Dorf Südwest (3 breit) und Dorf Nordost (3 breit). Wände
+  einfach darüber gestapelt (Geschosshöhe 2,6 = eine Zelle, GEMESSEN). **Zwischendecke: ja** -
+  geschlossene Platte (0,96 Zelle, 6 cm), damit man von unten durch Fenster nicht ins offene
+  Dachgeschoss sieht. Keine Treppe, innen nicht begehbar. **Obergeschoss ohne Kollision** (niemand
+  kommt hin; die Wände des Erdgeschosses reichen schon bis 2,6 m). Im Obergeschoss wird die Tür
+  zum Fenster. Dach 2,6 m höher; Dachfenster/Kamin rechnen mit der Geschosszahl.
+- **Dach:** flach (`roof`) oder steil (`roof-high`), Gaubenvariante (`roof-window`) nur in
+  Mittelspalten (die Endstücke mit Zierleiste haben keine). Der Kamin steht auf der Rückseite;
+  Höhe in geschlossener Form so gerechnet, dass er 0,2 Zellen über den First ragt und unten 0,1
+  im Dach steckt.
+- **Nicht benutzt:** `overhang` (liegt gemessen INNEN an der Wand, x 0,14...0,425, ist also kein
+  Vordach), Balkon und Treppe (Treppe würde eine Kollisionsstufe vor die Tür setzen; Balkon
+  bräuchte begehbares Obergeschoss), `roof-point` (Pyramide für ein Haus mit einer Zelle).
+- **Zuschnitt je Haus** (Reihenfolge wie `house_data`): Hof West: 4 breit, 2 Geschosse, flaches
+  Dach mit 2 Gauben, Kamin, Laterne, Läden/Glas; Hof Ost: 3 breit, steiles Dach, Kamin, rote und
+  grüne Banner; Dorf West: 2 breit, rundes Fenster, Laterne, Seitenfenster; Dorf Südwest: 2
+  Geschosse, Läden oben, Gaube, Kamin; Dorf Nord 1: kleine Fenster, Gaube, Kamin, Laterne, Kreuz-
+  Detail hinten; Dorf Nord 2: 2 breit, steiles Dach, Läden, waagerechte Details hinten, Kamin;
+  Dorf Nordost: 2 Geschosse, Läden, Diagonal-Detail hinten, Holz/Holz, Kamin; Einsiedlerhütte:
+  2 breit, steiles Dach, Kamin, Läden, Laterne.
+
+## 2026-10-06 — Shop: Dach eine Stufe tiefer, Schild als Hängeschild mit Bannern
+
+Nutzer nach dem Playtest: Dach vom Shop "eins runtersetzen", Schild "sieht scheiße aus".
+- **Dach:** `building-roof.glb` hat unten einen eigenen 0,55 hohen Pfostenunterbau (gemessen,
+  Traufe erst ab y = 0,60). Das Dach stand mit Versatz `STRUCTURE_HEIGHT` und damit ein
+  Zwischengeschoss (1,4 m) zu hoch. Jetzt Versatz `STRUCTURE_HEIGHT - 0.55`: Traufe sitzt auf
+  dem Gerüst. Kollision und Sperrzone unverändert.
+- **Schild:** dunkel gerahmtes Brett an zwei Stangen von der Traufe (vorher schwebte es 0,5 m
+  vor den Pfosten), Schrift "SHOP" dunkel mit hellem Umriss auf Vorder- und Rückseite (kein
+  Emoji mehr), dazu zwei `banner-red` aus dem Fantasy Town Kit links und rechts.
+- Alternativen für den Nutzer: grüne Banner (`banner-green`), nur Brett ohne Banner, Markise vom
+  `stall`, Schild auf eigenen `pillar-wood`-Pfosten vor dem Stand.
+
+## 2026-10-06 — Dorf: Grundstruktur der Häuser neu geprüft, Schweinegehege am Haus
+Anlass: Playtest des Nutzers („Die Häuser sehen auf jeden Fall viel besser aus" — aber Gras in der
+Mitte des Bodens, Planken außen sichtbar, Pfosten nur an einer Seite der Ecke, bei Zweistöckern
+durchschaubar, Fensterläden nach innen, kleine Fenster mal ja, mal nein). Statt zu flicken wurde
+das Kit systematisch gemessen und jedes Haus per Strahltest (Raycasts aus 36 Richtungen, mehreren
+Höhen, auch Obergeschoss) und Testkamera-Bildern geprüft. Das Zusammensetzen selbst war richtig
+(Zelle 1 x 1 x 1, Wand am +x-Rand, Geschosse 2,6 m übereinander, gemessen); kaputt waren Einzelheiten.
+- **Ursachen und Lösungen:**
+  - *Läden innen:* `wall-window-shutters` (Stein) trägt die offenen Läden auf der -x-Seite des
+    Stücks (x 0,325...0,4) und die Wand sitzt am +x-Rand = außen. Das Kit meint das so (nach innen
+    geöffnete Läden), uns gefällt es nicht. Stück um 180 Grad drehen und 0,9 Zellen nach außen setzen,
+    dann liegt die Wand wieder auf 0,4...0,5 und die Läden stehen davor. Das Läden-Stück ist
+    links-rechts symmetrisch, die Spiegelung ist unsichtbar. Alle anderen Fensterstücke sind
+    symmetrisch (Holz rund/klein 0,35...0,55) oder innerhalb der Wandstärke. Die Läden haben jetzt
+    (wie vorher innen) Kollision; sie stehen 0,2 m ab.
+  - *Eckpfosten:* Das Eckstück hat nur Holzenden, der Steinpfosten `wall-corner-detail` kam nur an
+    Ecken mit Fenster/Detail. Jetzt an jeder Ecke (Holzhäuser tragen ihn weiter in Steingrau, es gibt
+    kein Holz-Gegenstück; optisch ungeprüft).
+  - *Durchblick:* Wandstücke sind dicht (Strahltest), aber gegenüberliegende Öffnungen lassen
+    Strahlen durch das leere Haus. **Dunkler Kern** (sehr dunkles Braun, beidseitig sichtbar): hintere
+    Zellenreihe im Erdgeschoss (mit Kollision) und beide Reihen aller Obergeschosse (ohne Kollision).
+    Der Vorraum der vorderen Reihe bleibt begehbar, weil der Nutzer am 2026-10-04 die Tür als
+    durchgehbar abgenommen hat; dort liegen Öffnungen nur in der Fassade, also keine Gegenüberliegende.
+    Außerdem eine Decke unter dem Dach bei jedem Haus (das Dach ist von unten einseitig, also
+    unsichtbar). **Folge:** Man kommt 2,6 m ins Haus und steht vor einer dunklen Wand; der Raum
+    dahinter ist nicht begehbar. Alternative wäre ein völlig geschlossenes Haus (Tür nur Nische) -
+    Entscheidung beim Nutzer, falls der Vorraum stört. Ergebnis des Strahltests danach: 0 Durchblicke
+    in allen acht Häusern, bei Giebelstrahlen ebenfalls 0 (ein paar einzelne Strahlen knapp unter
+    dem Dachrand bei Hof West mit 10 Grad Neigung sind übrig, jeweils 1 von 15 000).
+  - *Boden:* Eine durchgehende Platte je Haus statt einer 0,98-Zellen-Platte je Zelle (die ließ eine
+    5-cm-Fuge, auf die man in der Hausmitte aufs Gras sah). Die Platte (und alle Decken) enden
+    0,05 Zellen hinter der Wandinnenfläche, also mitten in der Wandstärke. Die Bretter sind in der
+    Fläche je Zelle skaliert und enden an den Außenkanten an der Wandinnenfläche (statt bündig mit
+    der Wandaußenfläche) und stoßen innen ohne Lücke aneinander.
+    Offen: an der Türschwelle enden Platte und Bretter an der Wandmitte bzw. -innenfläche, in der
+    Türlaibung (0,26 m) liegt das Gelände frei (vom Stichweg 0,6 m entfernt, kein Gras sichtbar
+    im Testbild, aber nicht gezielt geprüft).
+- **Regel für kleine Fenster (Schießscharten):** nur in Rück- und Seitenwänden, **nie** in der
+  Fassade; jede Rückwand trägt genau eines, zweistöckige Häuser haben es in beiden Geschossen.
+  Warum: Das schmale Fenster liest sich als Nebenfenster/Luke; in der Fassade neben der Tür wirkte
+  es wie ein Fehlteil. Die Fassaden bekommen Glas, Läden und runde Fenster. Folge: Dorf Nord 1 hat
+  vorn jetzt Glas/Tür/rund statt klein/Tür/klein, Hof West im Obergeschoss (entfallen) usw.
+- **Geschosse:** Hof West einstöckig, Einsiedlerhütte einstöckig (war es schon). Zweistöcker nur im
+  Dorf: Dorf Südwest und Dorf Nordost (zwei, nach Nutzerwunsch „ein, zwei").
+- **Schweinegehege:** Pfostenring (10 selbstgebaute Zylinder, keine Kollision) ersetzt durch den Zaun
+  des Kits. **Maße (gemessen):** Stücke belegen eine Zelle (z -0,5...0,5), Zaun am +x-Rand 0,425...0,5,
+  0,38 hoch, Pfosten an beiden Enden; `fence-curved` ist ein Viertelbogen mit Armen zum +x- und -z-
+  Rand, `fence-gate` hat 0,4 Lücke und das Blatt als Node `gate` (Drehpunkt an der Kante, +90 Grad =
+  nach außen aufgeschwenkt, wie das Türblatt), `fence-broken` x 0,245...0,5. Maßstab 2,6
+  (`HOUSE_CELL`): 0,99 m hoch, 2,6 m lang - passt zum Zellraster der Häuser, sodass das Gehege
+  nahtlos an die Hauswand anschließt (3 x 2 Zellen, Hauswand als vierte Seite).
+  - **Lage:** an der rechten Wand von Dorf Nord 2 (`PIG_PEN_HOST_HOUSE` = 5, 2 breit, Tür links,
+    also rechte Seite frei), am Dorfrand, Fassadenlinie bündig mit dem Haus (4 m von der Straße).
+    Vorher bei (-22, -28) im Bogen der Dorfstraße. Die Straße ist **nicht** verändert und biegt
+    jetzt um leere Wiese (organisch, fällt kaum auf; zurückmelden, falls es stört). Mitte und Zone
+    werden aus dem Hausrahmen berechnet (`layout_pig_pen()`), `PIG_PEN_CENTER/RADIUS` entfallen.
+  - **Zaun:** hinten zwei Stücke, davon das mittlere kaputt (mit Kollision - die umgefallenen
+    Latten bleiben harmlos, die Rückseite liegt am Kartenrand), rechts und an den Außenecken
+    Viertelbögen, vorn ein Stück, Tor und ein Viertelbogen. **Kollision** als Trimesh wie bei den
+    Hauswänden. Tor aufgeschwenkt ohne Kollision: Kapsel-Probe per Skript, durch die Lücke geht es
+    bei |Versatz| < 0,2 m (Lücke 1,04 m - 0,64 m Kapsel), seitlich davon blockiert; hinten und vorn
+    neben dem Tor blockiert der Zaun. Das ist enger als die Haustür-Probe (0,4 m Schritte), nicht
+    schlimmer.
+  - **Schweine:** bleiben wie bisher über ihre Zone drin, nicht wegen des Zauns. Zonenradius 2,0 m
+    statt 3,6 m (Gehege innen etwa 7,5 x 4,9 m, Schwein ~0,5 m, 2,0 hält Luft zum Zaun). Der Zaun
+    ist für Spieler und Optik da.
+  - **Sperrflächen:** je Zelle ein Kreis wie bei Häusern (Platzierung halbe Diagonale + 2 m,
+    Laufhindernis halbe Diagonale + 0,35 m). Passanten, Müll, Bäume, Hügel und Büsche halten
+    Abstand zu Zaun und Innenraum; Tiere folgen der eigenen Zonenlogik und werden von der Liste
+    nicht beeinflusst (siehe 2026-09-23, Begleittier-Ausweichkraft). Begleittiere laufen nur ins
+    Gehege, wenn der Spieler drin steht.
+
+## 2026-10-06 (Abend) — Grundsatz: Sichtbares aus Modellen statt aus Grundkörpern; Häuser innen hohl
+Anlass: Playtest des Nutzers („Shop-Schild ist ja auch irgendwie mit Grundkörpern gemacht, oder?
+Wir sollten von diesen Grundkörper-Dingern wegkommen. Ist schön, aber Details fehlen." und „Jetzt
+ist eine schwarze Wand mitten in den Häusern? Warum? Ich will die ja eventuell auch von innen
+nutzen ... Treppen").
+- **Grundsatz (Nutzer, 2026-10-06): Sichtbares kommt aus Modellen, nicht aus Grundkörpern**
+  (`BoxMesh`, `CylinderMesh`, `SphereMesh` ...). **Warum:** Quader sehen nach Platzhalter aus und
+  tragen nichts zur Welt bei; die Kits liefern passende Teile mit Farbpalette und Kanten, die
+  zusammenpassen. Ausgenommen sind **unsichtbare Kollisionsformen** (`BoxShape3D` usw.) und
+  Partikel. Bleibt ein Grundkörper nötig, braucht er einen Kommentar, warum.
+- **Dunklen Kern entfernt.** Er war am selben Tag (301ca53) die Antwort auf „man sieht durch das
+  Haus" und mauerte dafür den halben Raum zu. Gewichtung jetzt anders: Durchblick durch
+  gegenüberliegende Fenster ist bei einem echten Raum in Ordnung und wird in Kauf genommen,
+  dafür sind die Häuser innen nutzbar. **Warum jetzt:** Der Nutzer will sie eventuell von innen
+  nutzen (Treppen); mit Kern ginge das nicht, ohne ihn wieder herauszureißen.
+- **Keine oberste Decke.** Gemessen sind alle Kit-Materialien doppelseitig (cull_mode DISABLED):
+  Dach und Wandinnenseiten sind von innen sichtbar. Der Befund „Dach ist von unten unsichtbar"
+  von 301ca53 stammte aus dem Strahltest (Physik), nicht aus dem Bild.
+- **Platten aus `floorFull.glb`** (Furniture Kit, 1 x 0,05 x 1) statt Quadern: Unterboden unter
+  den Brettern und Zwischendecke bei Zweistöckern (zugleich Boden des Obergeschosses, darauf
+  Bretter wie unten). Das Obergeschoss bleibt **ohne Kollision**; es ist so angelegt, dass eine
+  Treppe später nur ein Loch in der Platte (zwei Platten statt einer), Kollision oben und eine
+  Treppe (`stairsOpen.glb`, Furniture Kit, oder `stairs-wood.glb`, Fantasy Kit) braucht. Nicht
+  gebaut: Der Nutzer sagt „eventuell".
+- **Möbel: Furniture Kit, Maßstab 2,0.** Gemessen: `doorway.glb` ist 1,01 hoch, unsere Tür
+  1,95 m; bei 2,0 ist der Tisch 0,65 m, der Stuhl 0,94 m, das Einzelbett 1,14 x 2,25 m hoch/lang.
+  Die Modelle haben den Ursprung an einer Ecke der Grundfläche; deshalb misst
+  `add_house_furniture()` die Bounding-Box zur Laufzeit und setzt die Mitte der Grundfläche auf
+  den Pivot. **Je Haus von Hand gelegt** (`HOUSE_FURNITURE`), nicht gewürfelt - gleiche Linie wie
+  die Hauszuschnitte: das Dorf soll bei jedem Start gleich sein. Der Streifen von der Tür zur
+  Raummitte bleibt frei, hohe Regale stehen nur vor Wandzellen ohne Fenster (Fenster in 1,4-1,9 m
+  Höhe). Kollision (Quader aus der Bounding-Box) nur für Betten, Tische, Regale, Kommoden;
+  Stühle, Hocker, Teppiche, Pflanzen, Bücher ohne - sonst bleibt die Kapsel an Stuhlbeinen hängen.
+  Möbel sind hell und etwas modern (Kit-Farben); Alternativen gibt es im Fantasy-Kit kaum
+  (`stall-bench`, `stall-stool`).
+- **Innenlicht:** eine warme `OmniLight3D` je Geschoss ohne Schatten. Ohne sie ist das Haus nur
+  vom kühlen Ambient-Blau (0,55) beleuchtet und wirkt grau. Reichweite endet 0,6 m hinter der
+  Wand, damit der Rasen draußen nicht leuchtet (im Testbild kein Leck zu sehen).
+- **Shop-Schild:** Schildfläche aus `planks.glb` (hochkant, Bretter waagerecht), Rahmen und
+  Aufhängung aus `pillar-wood.glb`; Schrift bleibt `Label3D`, Banner bleiben. Die Enden der
+  Holzpfosten sind im Kit steinfarben, sie wirken wie Beschläge.
+- **Dorfdetails außen** (`setup_village_details()`): feste Positionen statt Würfeln.
+  Brunnenplatz 4,4 m südlich der Dorfstraße (Seite ohne Häuser) mit Stichweg, Brunnen
+  (`fountain-round-detail`, 3 m Durchmesser), Bänken und Laternen, daneben ein Heukarren
+  (`cart-high`). Platz und Karren sind **vor Hügeln und Bäumen** in `setup_map_layout()`
+  reserviert, damit dort nichts wächst. Straßenlaternen alle 8 m abwechselnd 2,1 m neben der
+  Straßenmitte (mit Prüfung gegen Wege, Hindernisse, Hügel, Shop-Zone). Bänke (`stall-bench`) an
+  den Fassaden von Hof West, Dorf Südwest und Dorf Nord 1; niedrige Hecken (`hedge`) beidseits
+  des Stichwegs an vier Häusern; Felsen und ein Hocker an der Einsiedlerhütte. Bewusst sparsam.
+- **2026-10-14: Decke als Platte unter dem Dach, Lampen als Modelle, Laternenlicht vorbereitet.**
+  Die Schlitze in den Decken (Nutzer) sind die Dachunterseite am First; statt das Dach zu ändern
+  (Kit-Teile, gemessen) schließt eine `floorFull`-Platte 3 cm unter der Wandoberkante jedes Haus
+  oben ab. Damit sieht man von innen kein Dach mehr (Preis: keine Dachbalken-Optik, dafür sauber).
+  Lampen: Tischlampe auf dem Nachttisch neben dem Bett, Stehlampe in den Obergeschossen - nicht
+  die Deckenlampe, weil ihre Einbaurichtung im Modell nicht eindeutig ist (Mesh 0,23 hoch, Schirm
+  unten, Birne oben). Das Licht sitzt an der Lampe; Farbe und Energie wie zuvor. Straßenlaternen
+  hatten keine Lichter; sie haben jetzt ausgeschaltete `OmniLight3D` in der Gruppe
+  `village_lights`, geschaltet über `set_village_lights()`, damit ein Tag-Nacht-Rhythmus nur noch
+  umschalten muss. Der Rhythmus und ein Entwicklermodus sind nur in TASKS.md eingetragen.
+- **2026-10-14 (zweiter Durchgang): Eckpfosten gespiegelt, Lampen verkleinert, Innenlicht per
+  Render-Layer begrenzt.**
+  - Eckpfosten: `wall-corner-detail` trägt die Quader nur an einer der beiden Kanten (Vertexdaten
+    gemessen, siehe TASKS.md). Gewählt: eine gespiegelte Kopie desselben Teils (negative
+    Skalierung) statt eines anderen Kit-Teils - `wall-corner-edge` ist eine Abschrägung und
+    keine Pfostenvariante. Beide Kopien überlappen auf der langen Seite deckungsgleich; die
+    Kit-Materialien sind doppelseitig, die Spiegelung (negative Determinante) schadet nicht.
+  - Lampengröße ist eine **Auslegung**: Der Nutzer war „nicht ganz sicher" und nannte keinen Wert.
+    Tischlampe 0,7 (0,41 m), Stehlampe 0,85 (1,46 m), begründet mit Nachttisch-/Kissenhöhe und
+    Türhöhe, nicht mit einer Vorgabe. Zwei Faktoren statt einem, weil ein gemeinsamer Wert die
+    Stehlampe (0,7: 1,2 m) zu klein gemacht hätte. Ein Faktor in `FURNITURE_SCALE_FACTOR`, leicht
+    zu ändern.
+  - Lichtleck: `light_cull_mask` mit einer Layer je Haus (ab 3) statt Schatten oder kürzerer
+    Reichweite. Schatten kosten je Lampe eine Tiefenkarte und wirken in Compatibility bei Omni
+    nur eingeschränkt; Reichweite allein reicht nicht, weil die Lampe an der Rückwand steht.
+    Preis: Der Rasen vor einem Fenster bekommt keinen Lichtschein mehr (gewollt: lieber kein
+    Leck als ein falsches), und der Spieler (Layer 2) wird auch draußen nah am Haus von der
+    Lampe erfasst, weil er auf einer festen Layer liegt, die die Lampe sehen muss. Das Dach liegt
+    bewusst nicht auf der Haus-Layer. Die Layer-Belegung (1 Welt, 2 eigener Charakter, 3 ff. je
+    ein Haus) steht bei `house_light_bit`; wer eine weitere Layer braucht, nimmt ab 12.
+
+## 2026-10-14 (dritter Durchgang) — Eckpfosten als ein Netz, Lampen mit leuchtendem Schirm, F schaltet Lampen, Möblierung neu
+Anlass: Playtest des Nutzers nach dem zweiten Durchgang (Ecksteine „leckt, hell und dunkel",
+Lampenschirm „nicht durchlässig / Licht geht durch", „übelster Lichtfleck", Wunsch Lampen mit F
+schalten, „Betten stecken in den Fensterbänken", „Tisch mit Stühlen am Fuß des Bettes").
+- **Eckpfosten: ein zusammengeführtes Netz statt zweier Instanzen.** Die gespiegelte Kopie
+  (Entscheidung vom zweiten Durchgang, oben) lag an den Fasen, den Blöcken und den Außenflächen
+  deckungsgleich über dem Original; die Zeile „die negative Skalierung schadet nicht" war falsch:
+  Die Tiefenprüfung kann koplanare Flächen nicht trennen, und die gespiegelte Instanz wird mit
+  umgekehrter Dreiecksrichtung anders beleuchtet. Vertexdaten gemessen (`wall-corner-detail`):
+  lange Seite x 0,4...0,5 an z = 0,53, Stummel z 0,475...0,5 an x = 0,53, dazwischen eine Fase
+  (0,5/0,53 - 0,53/0,5), innen ein Pfosten x 0,37...0,425. Gewählt: `corner_post_mesh()` baut zur
+  Laufzeit EIN `ArrayMesh` aus Original und gespiegelter Hälfte (x <-> z, zwei Ecken vertauscht,
+  weil eine Spiegelung die Dreiecksrichtung umkehrt) und wirft je Dreieck weg, was die andere
+  Hälfte in derselben Ebene und Richtung an vier Stützpunkten schon abdeckt (bei Gleichstand bleibt
+  das Original, Stummel gegen lange Seite: die lange bleibt). Nicht ausprobiert: die Kopie um 1 mm nach
+  außen versetzen (hilft nur gegen die Tiefenprüfung, die abweichende Beleuchtung der gespiegelten
+  Instanz bliebe) und die Kopie teilweise ausblenden (das Modell ist ein einziges Mesh, einzelne
+  Teile lassen sich nicht ausblenden). Ergebnis: 216 statt 352 Dreiecken je Ecke, einmalig etwa
+  10 ms beim Start (gemessen), danach gecacht. Der Pfosten liegt
+  jetzt auch auf der Haus-Layer, die Innenpfosten bekommen damit Lampenlicht wie die Wände.
+  Andere koplanare Überlappungen gemessen (Skript über alle Flächen eines Hauses): Dielen und
+  Platten an Wandinnenseiten, Zwischendecke, Dachkanten, Wand gegen Wand an Zellgrenzen - alle
+  entgegengesetzt gerichtet in einem Volumen oder verdeckt, nicht sichtbar, nichts geändert.
+- **Lampe: Licht in die Schirmmitte, Schirm leuchtet, Lichtfleck weicher.** Gemessen: Der Schirm
+  (Material `lamp`) ist ein Kasten (Tischlampe y 0,14...0,29, Stehlampe 0,14...0,86 im Modell);
+  das Licht saß bei 90 % der Lampenhöhe. Ein ungedimmtes, schattenloses Omni-Licht lässt den
+  Schirm durchlässig wirken, aber sein Material war grau und von innen beleuchtet, die
+  Außenseite also dunkel. Gewählt: das Schirmmaterial je Lampe duplizieren und emissiv machen
+  (warm, Energie 1,4) - ein leuchtender Schirm darf Licht hindurchlassen; das Licht sitzt in der
+  gemessenen Schirmmitte plus 0,3 m in den Raum (Lampen stehen alle mit dem Rücken an der Wand,
+  das Licht bekommt damit Abstand zur Wand). Lichtfleck: kein Wandfleck durch flacheren Abfall
+  (0,7 statt 1,2) bei Energie 1,0 statt 1,5 und `light_specular = 0`. Zahlen sind Vorschläge,
+  abgeglichen an Testbildern (mittlere Helligkeit 0,435 -> 0,44), nicht am Spiel. Verworfen:
+  Schatten (je Lampe eine Tiefenkarte, in Compatibility bei Omni eingeschränkt, siehe oben).
+- **F an der Lampe: Rangfolge und Gruppenschalter.** `F` steht heute (Tiere liegen seit
+  2026-09-23 auf `B`) in der Kette Shop schließen -> Müll aufheben -> Eimer leeren -> **Lampe
+  schalten** -> Shop öffnen. Begründung: Müll hat Vorrang (häufigste Aktion, soll nie wegen einer
+  Lampe in der Nähe liegenbleiben), die Lampe gewinnt gegen den Shop, weil beides praktisch nie
+  zusammenfällt (Häuser und Shop liegen weit auseinander) und dann die nähere Sache gemeint
+  ist. Der Hinweistext nennt wie beim Shop den Vorrang („zuerst Müll aufheben" / „zuerst Eimer
+  leeren"). Nur Hauslampen (kind `indoor`), nur Erdgeschoss: Obergeschoss-Lampen liegen 2,6 m
+  höher (Höhenunterschied-Grenze 2 m). Reichweite 1,8 m waagerecht, Blickkegel wie beim
+  Aufheben, freie Sicht per Strahl (sonst Schalten durch die Rückwand von außen).
+  **Gruppen- und Handschalter sind gleichrangig, „wer zuletzt schaltet, gewinnt"**: beide laufen
+  über `set_lamp_on()`; `set_village_lights()` schaltet auch eine von Hand ausgeknipste Lampe
+  wieder an. Das Einfachere: ein „Spieler hat aus"-Merker bräuchte eine Regel, wann er wieder
+  verfällt (nächster Abend? nächster Raumbesuch?), die niemand verlangt hat. Wenn der Tag-Nacht-
+  Rhythmus kommt und das stört, ist der Merker eine kleine Ergänzung. Zustand nicht im
+  Spielstand (Start: alle an wie bisher).
+- **Möblierung: Regeln statt Einzelverschiebungen.** Gemessen an den Wandteilen: Alle
+  Fensteröffnungen beginnen bei 0,65 m (Modell 0,25...0,3 mal 2,6) und reichen bis 1,95 m; die
+  Holzwand-Fenster `small`/`round` haben innen eine 0,13 m tiefe Fensterbank (0,65...0,78 bzw.
+  0,52...0,65 m hoch). Regeln, im Kopf von `HOUSE_FURNITURE`: Betten, Regale, Beistelltische
+  nie vor einer Fensterzelle (Zellmitte +-0,45 m); Tisch mit Stühlen mindestens 1 m vom Bett,
+  Bänke 0,8 m; Weg von der Tür frei. Pflanzen und Lampen vor Fenstern sind in Ordnung (niedrig
+  bzw. dünn). Bewusste Abweichung: In der Einsiedlerhütte liegt das Bett mit dem Kopf an der
+  linken Wand, nicht an der Rückwand, weil beide Rückwand-Fenster die Fläche zerschneiden und
+  der Raum (4,68 x 4,68 m) Bett und Tisch sonst nicht trennt. Die Möblierung ist jetzt in zwei
+  Fällen nicht mehr „Bett hinten, Tisch davor": Dorf West/Nord 2 haben Bett und Tisch nebeneinander.
+  Hof Ost blieb unverändert, die Prüfung fand nichts.
+- **Prüfwerkzeuge in `tools/`:** Testkamera (Bilder aus beliebiger Position in Hauskoordinaten,
+  mit Bildhelligkeit) und Möbelprüfung (Fenster, Überlappung, Abstände, Kapselweg) lagen als
+  Wegwerfskripte; sie liegen jetzt als `testkamera.gd` und `moebel-pruefung.gd` in `tools/`,
+  weil „im Skript geprüft" sonst nicht reproduzierbar wäre.

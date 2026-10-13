@@ -26,7 +26,8 @@ Namensnennung („Kenney" / www.kenney.nl) ist **erwünscht, aber nicht Pflicht*
 | Mini Market (1.0) | `assets/kenney_mini_market/` | Shop/Marktstand, Tresen, Deko | aktiv |
 | Cube Pets (1.0) | `assets/kenney_cube_pets/` | Hund, Katze, Fuchs, Hase, Reh, Schwein | aktiv |
 | Food Kit | `assets/kenney_food_kit/` | Marktstand-Fässer (Deko mit Kollision), Müll (zerdrückte Dose, Riegel- und Schokopapier, leere Pommestüte, flache Tüte) | aktiv |
-| Furniture Kit (2.0) | `assets/kenney_furniture_kit/` | Mülleimer (`trashcan.glb`); nur der GLB-Ordner, `License.txt` und Vorschaubild übernommen. Am 2026-10-04 von kenney.nl geladen, Lizenzdatei gelesen: CC0 | neu, wird mit `feature/muelleimer` eingebaut |
+| Furniture Kit (2.0) | `assets/kenney_furniture_kit/` | Mülleimer (`trashcan.glb`); seit 2026-10-06 auch Möbel und Bodenplatte für die Dorfhäuser innen (Betten, Tische, Stühle, Regale, `floorFull.glb` u. a.); nur der GLB-Ordner, `License.txt` und Vorschaubild übernommen. Am 2026-10-04 von kenney.nl geladen, Lizenzdatei gelesen: CC0 | in Benutzung |
+| Fantasy Town Kit (2.0) | `assets/kenney_fantasy_town_kit/` | Häuser aus Modulen: Holz- und Steinwände, `wall(-wood)-door` (Türblatt als eigenes Teil), `wall(-wood)-window-glass`, Giebeldächer, Marktstand für den späteren Shop. Nur der GLB-Ordner (168 Modelle, eine `colormap.png`), `License.txt` und Vorschaubild übernommen. Am 2026-10-04 vom Nutzer ausgewählt, von kenney.nl geladen, Lizenzdatei gelesen: CC0. Gemessen: Raster 1 × 1 × 1 je Teil, Wände 0,1 dick am Zellenrand | neu, noch nicht eingebaut |
 
 **Bezugsquelle:** <https://kenney.nl/assets> — die Packs wurden als ZIP heruntergeladen und
 entpackt. Die Archive selbst sind am 2026-09-19 entfernt worden (siehe unten); die
