@@ -133,6 +133,28 @@ Diese Datei bleibt schlank. Inhalte stehen in `docs/` und werden hier **nicht** 
    bemerkt und zurückgefordert. Ein Protokoll ist **keine zweite Aufgabenliste**: Es nennt
    je Befund, wo er inhaltlich steht, und wird nicht doppelt gepflegt.
 
+## Autonome Läufe
+
+Eine Routine in der Cloud baut Aufgaben, die der Nutzer in TASKS.md mit **`[auto]`**
+freigegeben hat, und legt sie als Entwurfs-PRs ab. Ablauf: **[docs/AUTONOM.md](docs/AUTONOM.md)**.
+Ein solcher Lauf weicht bewusst von vier Regeln ab:
+
+- **Regel 1:** Er wartet nicht auf ein OK. Der Plan und die getroffenen Entscheidungen
+  stehen in der PR-Beschreibung; das OK ist der Merge.
+- **Regel 3:** Er ändert `docs/TASKS.md` nicht (Konflikte zwischen den Auto-Branches).
+- **Regel 5:** Nachfragen geht nicht — wer unsicher ist, schreibt die Frage in den Bericht
+  und lässt die Aufgabe liegen, statt zu raten.
+- **Regel 8:** `reviewer` und `playtest` laufen nicht; die gibt weiterhin der Nutzer frei.
+
+Kontingent-Grenzen (weich 70 %, hart 80 %, je für 5 Stunden und Woche) stehen in
+`tools/limit-grenzen.conf` und werden per Hook durchgesetzt — aber **nur**, solange
+`.claude/autonom.aktiv` existiert. Normale Sitzungen betrifft das nicht; dort zeigt die
+Statuszeile nur an, wo das Kontingent steht.
+
+Godot gibt es in der Cloud nicht unter dem Windows-Pfad. **`bash tools/godot.sh <argumente>`**
+läuft überall: lokal mit der Binary von oben, in der Cloud lädt es die Linux-Version, und
+danach stellt es `project.godot` und `export_presets.cfg` selbst zurück.
+
 ## Konventionen
 
 **Die Welt wird prozedural im Code gebaut, nicht in Szenen.** `scenes/main.tscn` (202 B),

@@ -68,6 +68,23 @@ Dann:
 3. Committen, klein und nachvollziehbar, deutsche Commit-Nachricht die das **Warum** nennt
 4. Commits enden mit `Co-Authored-By: Claude Sonnet 5 <noreply@anthropic.com>`
 
+## Im autonomen Lauf
+
+Sagt dein Auftrag „Autonomer Lauf", arbeitet niemand mit, den du fragen könntest.
+Ablauf und Hintergrund: `docs/AUTONOM.md`. Für dich ändert sich:
+
+- **Kein Warten auf OK.** Statt eines Plans vorab gehören in deine Rückmeldung die
+  Entscheidungen, die du treffen musstest, jede mit Warum. Daraus wird die PR-Beschreibung.
+- **Mehrdeutig heißt: aufhören.** Lässt sich die Aufgabe nicht ohne eine Entscheidung
+  umsetzen, die der Nutzer nicht getroffen hat — nichts committen, die Frage zurückmelden.
+  Eine liegengebliebene Aufgabe kostet nichts; eine falsch geratene kostet einen Testdurchgang
+  und das Zurückbauen.
+- **`docs/TASKS.md` nicht anfassen** — auch nicht abhaken. Neu Aufgefallenes kommt in die
+  Rückmeldung. `docs/DECISIONS.md` ebenfalls nicht; die Entscheidungen stehen im PR, bis
+  der Nutzer sie mit dem Merge bestätigt.
+- **Godot über `bash tools/godot.sh`** statt über den Windows-Pfad (gleiche Argumente).
+- Der Branch existiert schon, wenn du startest. Kein neuer, kein Push — das macht der Lauf.
+
 ## Rückmeldung an den Nutzer
 
 Kurz: was umgesetzt wurde, auf welchem Branch, was du **nicht** verifizieren konntest
