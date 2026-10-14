@@ -1573,7 +1573,7 @@ Last durch viele Lichter), stehen unter *Ungeprüft*.
 autonomen Läufe kamen aus anderen Sitzungen des Nutzers.
 
 **Übergabe für den nächsten Chat (Tag-Nacht-Rhythmus) — überholt am 2026-10-14:** Beide Teile
-stehen jetzt als `[auto]`-Aufgaben im Abschnitt *Welt und Karte* bzw. bei den Ideen; der Stand
+stehen jetzt als `[auto]`-Aufgaben unter *Mittelfristig*; der Stand
 unten gilt weiter als Hintergrund.
 Ursprüngliche Übergabe: Der Nutzer will ihn in einem eigenen
 Chat bauen, damit der Kontext klein bleibt. Der Stand: Alle Haus- und Straßenlichter liegen in
