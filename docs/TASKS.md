@@ -92,17 +92,6 @@ einstellen kann."
       zum Punkt *Treppe und begehbares Obergeschoss* im Abschnitt vom 2026-10-06 (Abend): Treppe
       (`stairsOpen.glb` / `stairs-wood.glb`), Loch in der Zwischendecke (zwei Platten statt einer,
       siehe `build_house_interior`), Kollision oben. Nicht gebaut.
-- [ ] **Tag-Nacht-Rhythmus** (Nutzer: „falls man einen Tag-Nacht-Rhythmus reinbringt, angehen
-      lassen"). Straßenlaternen und Hauslampen sollen angehen, wenn es dunkel wird. **Vorbereitet:**
-      alle Lichter sind in der Gruppe `village_lights` (Meta `kind` = `indoor`/`street`),
-      `set_village_lights(on, kind)` schaltet sie. Die Straßenlaternen hatten bisher **kein** Licht;
-      jetzt hat jede (Straße, Brunnenplatz, Fassade) eine `OmniLight3D`, **ausgeschaltet**. Der
-      Rhythmus selbst (Sonne, Himmel, Uhr) ist nicht gebaut und braucht eine Entscheidung zu Länge
-      des Tages und Optik.
-- [ ] **Test-/Entwicklermodus** (Nutzer: „provisorisch eine Art Test-Account, den ich aktivieren
-      kann, wo ich Parameter wie Tag-Nacht einstellen kann"). Einstellbare Parameter, zuerst die
-      Tageszeit. Anknüpfungspunkt: das F3-Debug-Overlay gibt es schon (FPS, Position, Zähler);
-      ein aktivierbarer Modus könnte dort andocken. Nicht gebaut.
 
 **Zweiter Durchgang am selben Tag** (nach dem Gespielten mit den Änderungen oben). Der Nutzer
 wörtlich (Auszüge): „Die Schlitze in der Decke sind weg, das ist perfekt. Die Stühle sind okay. Die
@@ -1126,6 +1115,12 @@ Größere, aber klar umrissene Bausteine. Nichts davon ist dringend, alles ist e
         fehlt der Schlüssel in einem alten Spielstand, gilt 8:00 (JSON-Zahlen sind floats —
         kein `int()` nötig, es ist ohnehin ein float).
       - Läuft die Zeit im Pausenmenü weiter? Nein — dort anhalten, falls das Spiel pausiert.
+      **Schon vorbereitet (Stand 2026-10-14):** alle Haus- und Straßenlichter liegen in der Gruppe
+      `village_lights` (Meta `kind` = `indoor`/`street`), `set_village_lights(on, kind)` schaltet sie;
+      Straßenlaternen haben je eine `OmniLight3D`, ausgeschaltet. Ob die Lichter abends mit angehen,
+      ist noch offen (Wunsch des Nutzers aus dem Playtest: „angehen lassen") — `F` schaltet Hauslampen
+      von Hand (`set_lamp_on()`), wer zuletzt schaltet, gewinnt. Ersetzt den früheren Eintrag
+      *Tag-Nacht-Rhythmus*.
       Nicht Teil der Aufgabe: Himmelskörper, Sterne, Wetter, Vogel-/Grillen-Ambiente je nach
       Tageszeit, Verhalten von NPCs/Tieren bei Nacht, Lampen.
       Erledigt, wenn: Spiel startet headless, `update_time_of_day()` liefert bei 0:00, 6:00,
@@ -1153,6 +1148,9 @@ Größere, aber klar umrissene Bausteine. Nichts davon ist dringend, alles ist e
         funktion pro Reglertyp, analog `make_settings_row()`).
       - Sichtbarer Hinweis, solange der Modus an ist (z. B. kleines „TEST-MODUS" im HUD-Eck),
         damit er auf Screenshots und im Playtest nicht übersehen wird.
+      Anknüpfungspunkt: das F3-Debug-Overlay gibt es schon (FPS, Position, Zähler). Ersetzt den
+      früheren Eintrag *Test-/Entwicklermodus* (Nutzer: „provisorisch eine Art Test-Account, den
+      ich aktivieren kann, wo ich Parameter wie Tag-Nacht einstellen kann").
       Offen für den Nutzer, nicht für den Umsetzer: ob Geldeingriffe den Spielstand
       berühren dürfen (heute: ja, der Test-Modus sperrt das Speichern nicht).
       Erledigt, wenn: Spiel startet headless, Tab „Entwickler" existiert, bei ausgeschaltetem
@@ -1574,7 +1572,10 @@ Last durch viele Lichter), stehen unter *Ungeprüft*.
 **Nicht von dieser Sitzung:** `claude/auto-schild-automatik`, `chore/autonom-kontext` und die
 autonomen Läufe kamen aus anderen Sitzungen des Nutzers.
 
-**Übergabe für den nächsten Chat (Tag-Nacht-Rhythmus):** Der Nutzer will ihn in einem eigenen
+**Übergabe für den nächsten Chat (Tag-Nacht-Rhythmus) — überholt am 2026-10-14:** Beide Teile
+stehen jetzt als `[auto]`-Aufgaben im Abschnitt *Welt und Karte* bzw. bei den Ideen; der Stand
+unten gilt weiter als Hintergrund.
+Ursprüngliche Übergabe: Der Nutzer will ihn in einem eigenen
 Chat bauen, damit der Kontext klein bleibt. Der Stand: Alle Haus- und Straßenlichter liegen in
 der Gruppe `village_lights` (Meta `kind` = `indoor` oder `street`), `set_village_lights(on, kind)`
 schaltet sie, Straßenlaternen haben ein Licht (`visible=false`). Fehlt: Uhr, Sonne, Himmel und
