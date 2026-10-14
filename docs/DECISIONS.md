@@ -9,6 +9,33 @@ Offene, noch nicht entschiedene Fragen stehen dagegen in [TASKS.md](TASKS.md).
 
 ---
 
+## 2026-10-14 — `[auto]`-Tags darf der Hauptchat selbst nach `main` mergen
+
+Die autonome Routine liest `docs/TASKS.md` aus `main`. Ein `[auto]`, das nur auf einem Branch
+steht, sieht sie nicht — genau das ist mit Tag/Nacht-Zyklus und Test-Entwickler-Modus passiert:
+Der Nutzer hatte sie freigegeben, sie lagen aber unbemerkt auf einem nie gemergten Branch, und
+die Routine meldete „nichts gefunden".
+
+**Entscheidung des Nutzers:** Reine Tag-Änderungen darf der Hauptchat selbst per PR mergen:
+„Mit dem Autotag … das ist voll in Ordnung."
+
+**Die Grenze:** Der Diff ändert **ausschließlich** `docs/TASKS.md` und fügt nur `[auto] ` an einem
+bestehenden Eintrag hinzu oder entfernt es. Alles andere — Aufgabentext, Code, übrige Docs — bleibt
+bei Arbeitsregel 2: Merges gibt der Nutzer frei.
+
+**Warum:** Ein Tag ist eine Textmarkierung, kein Inhalt; der Nutzer hat die Entscheidung ohnehin
+schon getroffen, indem er den Tag verlangt hat. Der PR danach wäre reine Formsache und würde die
+Automatik genau dort bremsen, wo sie funktionieren soll.
+
+**Verworfen:** eine eigene Freigabedatei (wäre eine zweite Liste neben TASKS.md, die Routine liest
+sie auch aus `main`, das Problem bliebe); die Routine aus einem Sonderbranch lesen lassen (driftet
+von `main` weg).
+
+**Ebenfalls festgehalten (2026-10-14):** Die Lampen gehen mit dem Tag/Nacht-Zyklus abends an und
+morgens aus — Teil der `[auto]`-Aufgabe, siehe TASKS.md.
+
+---
+
 ## 2026-10-04 — Die Entscheidungsliste durchgegangen
 
 Der Nutzer hat die offenen Fragen aus TASKS.md *Wartet auf Entscheidung* in einem Zug

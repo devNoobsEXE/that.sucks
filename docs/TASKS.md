@@ -1117,14 +1117,17 @@ Größere, aber klar umrissene Bausteine. Nichts davon ist dringend, alles ist e
       - Läuft die Zeit im Pausenmenü weiter? Nein — dort anhalten, falls das Spiel pausiert.
       **Schon vorbereitet (Stand 2026-10-14):** alle Haus- und Straßenlichter liegen in der Gruppe
       `village_lights` (Meta `kind` = `indoor`/`street`), `set_village_lights(on, kind)` schaltet sie;
-      Straßenlaternen haben je eine `OmniLight3D`, ausgeschaltet. Ob die Lichter abends mit angehen,
-      ist noch offen (Wunsch des Nutzers aus dem Playtest: „angehen lassen") — `F` schaltet Hauslampen
-      von Hand (`set_lamp_on()`), wer zuletzt schaltet, gewinnt. Ersetzt den früheren Eintrag
-      *Tag-Nacht-Rhythmus*.
+      Straßenlaternen haben je eine `OmniLight3D`, ausgeschaltet.
+      **Entscheidung des Nutzers (2026-10-14): Die Lichter gehen abends mit dem Zyklus an und morgens
+      wieder aus** — Straßenlaternen und Hauslampen (`set_village_lights()`), beim Übergang in die
+      Dämmerung bzw. zurück in den Tag. `F` schaltet Hauslampen von Hand (`set_lamp_on()`); wer zuletzt
+      schaltet, gewinnt — der Zyklus schaltet nur beim Übergang, nicht jeden Frame, sonst überstimmt
+      er die Handschaltung sofort. Ersetzt den früheren Eintrag *Tag-Nacht-Rhythmus*.
       Nicht Teil der Aufgabe: Himmelskörper, Sterne, Wetter, Vogel-/Grillen-Ambiente je nach
-      Tageszeit, Verhalten von NPCs/Tieren bei Nacht, Lampen.
+      Tageszeit, Verhalten von NPCs/Tieren bei Nacht.
       Erledigt, wenn: Spiel startet headless, `update_time_of_day()` liefert bei 0:00, 6:00,
-      12:00 und 18:00 plausible Werte (Ausgabe im Bericht), und die Tageszeit steht im Overlay.
+      12:00 und 18:00 plausible Werte (Ausgabe im Bericht), die Tageszeit steht im Overlay, und die
+      Lichter gehen abends an und morgens aus.
       **Entscheidung 2026-09-19 („feste Tageszeit") ist damit aufgehoben** — Eintrag in
       [DECISIONS.md](DECISIONS.md) vom 2026-10-13, das GDD ist angepasst.
 - [ ] [auto] **Test-Entwickler-Modus im Spiel.** Ein Modus, den man anschalten kann und in dem

@@ -70,6 +70,9 @@ Diese Datei bleibt schlank. Inhalte stehen in `docs/` und werden hier **nicht** 
    eine Datei, neues System, oder etwas, das sich im Spiel spürbar anfühlt.
 2. **Ein Branch pro Aufgabe.** Kleine Commits. **Nie direkt auf `main`.**
    Merges gibt ausschließlich der Nutzer frei.
+   **Eine Ausnahme** (2026-10-14): Ein PR, der in `docs/TASKS.md` nur ein `[auto]` hinzufügt oder
+   entfernt und sonst nichts anfasst, darf der Hauptchat selbst mergen — sonst sieht die Routine
+   die Freigabe nicht, sie liest `main`. Siehe DECISIONS.md.
    **Ist die Aufgabe durch und der Branch gemergt, wird er gelöscht** — lokal und auf
    GitHub. Sonst sammeln sich Zeiger auf Commits, die längst in `main` stecken; am
    2026-09-22 waren es vierzehn Branches, von denen elf tot waren. Vor dem Löschen prüfen,
