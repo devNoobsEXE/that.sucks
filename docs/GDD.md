@@ -295,8 +295,10 @@ veröffentlicht, siehe Abschnitt 7), sondern eine Gestaltungsvorgabe.
 Aber **keine Grundsatzentscheidung über den Look treffen** und keine Assets beschaffen,
 die eine Richtung festlegen würden. Wenn eine Stilfrage aufkommt: fragen.
 
-**Beleuchtung: feste Tageszeit.** Kein Tag/Nacht-Zyklus. Damit hat das installierte Addon
-`sky_3d` keinen Zweck mehr — siehe [TASKS.md](TASKS.md).
+**Beleuchtung: Tag/Nacht-Rhythmus, nur hell und dunkel** (seit 2026-10-13, vorher feste
+Tageszeit). Ein Tag dauert 24 Minuten Echtzeit; kein Mond, keine Sterne. Das Addon `sky_3d`
+bleibt draußen — der Rhythmus läuft über `ProceduralSkyMaterial`, Ambient und Sonnenlicht in
+`main.gd`. Siehe [DECISIONS.md](DECISIONS.md) und [TASKS.md](TASKS.md).
 
 ### Sauberkeit muss man sehen — an so viel wie möglich
 

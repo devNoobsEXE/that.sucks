@@ -92,17 +92,6 @@ einstellen kann."
       zum Punkt *Treppe und begehbares Obergeschoss* im Abschnitt vom 2026-10-06 (Abend): Treppe
       (`stairsOpen.glb` / `stairs-wood.glb`), Loch in der Zwischendecke (zwei Platten statt einer,
       siehe `build_house_interior`), Kollision oben. Nicht gebaut.
-- [ ] **Tag-Nacht-Rhythmus** (Nutzer: „falls man einen Tag-Nacht-Rhythmus reinbringt, angehen
-      lassen"). Straßenlaternen und Hauslampen sollen angehen, wenn es dunkel wird. **Vorbereitet:**
-      alle Lichter sind in der Gruppe `village_lights` (Meta `kind` = `indoor`/`street`),
-      `set_village_lights(on, kind)` schaltet sie. Die Straßenlaternen hatten bisher **kein** Licht;
-      jetzt hat jede (Straße, Brunnenplatz, Fassade) eine `OmniLight3D`, **ausgeschaltet**. Der
-      Rhythmus selbst (Sonne, Himmel, Uhr) ist nicht gebaut und braucht eine Entscheidung zu Länge
-      des Tages und Optik.
-- [ ] **Test-/Entwicklermodus** (Nutzer: „provisorisch eine Art Test-Account, den ich aktivieren
-      kann, wo ich Parameter wie Tag-Nacht einstellen kann"). Einstellbare Parameter, zuerst die
-      Tageszeit. Anknüpfungspunkt: das F3-Debug-Overlay gibt es schon (FPS, Position, Zähler);
-      ein aktivierbarer Modus könnte dort andocken. Nicht gebaut.
 
 **Zweiter Durchgang am selben Tag** (nach dem Gespielten mit den Änderungen oben). Der Nutzer
 wörtlich (Auszüge): „Die Schlitze in der Decke sind weg, das ist perfekt. Die Stühle sind okay. Die
@@ -1099,7 +1088,78 @@ Größere, aber klar umrissene Bausteine. Nichts davon ist dringend, alles ist e
 
 - [ ] Achievements / Statistikbildschirm — braucht zuerst simples Stat-Tracking.
 - [ ] Wetter-Effekte (Regen, fallende Blätter) — rein optisch.
-- [ ] Tag/Nacht-Zyklus (aktuell feste `ProceduralSkyMaterial`-Beleuchtung).
+- [ ] [auto] **Tag/Nacht-Zyklus — nur hell und dunkel.** Bisher feste Tageszeit
+      (`setup_sky()`, ≈ `main.gd:1059`); der Nutzer will am 2026-10-13 einen Rhythmus. Vorgaben
+      des Nutzers: **nur Hell/Dunkel**, kein Mond, keine Sterne, keine Animation am Himmel.
+      Dauer: seine Idee war „eine Spielminute = eine Echtzeitsekunde" — das ergibt **24 Min.
+      pro Tag**, was auch den Vorbildern entspricht (Minecraft 20 Min., Zelda: Breath of the
+      Wild ≈ 24 Min.; Animal Crossing läuft dagegen in Echtzeit, das passt nicht zu einer
+      Studie, die man in einer Viertelstunde anspielt).
+      Vorschlag zum Umsetzen (Details sind Teil der Aufgabe, nicht des Nutzers):
+      - Konstante `DAY_LENGTH_SECONDS = 1440.0` und eine Variable `time_of_day` in Stunden
+        (0–24), die in `_process` mit `24.0 / DAY_LENGTH_SECONDS` pro Sekunde hochläuft.
+        Start um 8:00, damit das Spiel zum Start so aussieht wie bisher.
+      - `setup_sky()` hält `ProceduralSkyMaterial`, `Environment` und `DirectionalLight3D`
+        in Membervariablen (heute sind es Lokale), eine Funktion `update_time_of_day()`
+        setzt daraus Himmelsfarben, Ambient-Farbe/-Energie, Lichtfarbe, -energie und
+        -winkel. Die Kurve geht **gleitend** über ein paar Stunden (Dämmerung), kein
+        Umschalten. Warmes Orange nur als Tönung in der Dämmerung, mehr nicht.
+      - **Nacht bleibt spielbar:** Der Müll muss auch nachts zu finden sein. Ambient nie
+        unter etwa ein Drittel des Tageswerts, bläulich getönt; Licht wird zum schwachen
+        „Mondlicht" und wandert **nicht unter den Horizont** (Elevation nach unten
+        klemmen), sonst beleuchtet es die Unterseiten. Schatten bei sehr niedriger Energie
+        aus (günstiger, flackert nicht).
+      - Der Fallstrick „Schattenseiten sind pechschwarz" gilt weiter: Ambient bleibt eine
+        **explizite Farbe** (`AMBIENT_SOURCE_COLOR`), die Kurve verändert nur deren Werte.
+      - Uhrzeit im F3-Overlay anzeigen (`HH:MM`), nicht im HUD. Im Speicherstand mitführen;
+        fehlt der Schlüssel in einem alten Spielstand, gilt 8:00 (JSON-Zahlen sind floats —
+        kein `int()` nötig, es ist ohnehin ein float).
+      - Läuft die Zeit im Pausenmenü weiter? Nein — dort anhalten, falls das Spiel pausiert.
+      **Schon vorbereitet (Stand 2026-10-14):** alle Haus- und Straßenlichter liegen in der Gruppe
+      `village_lights` (Meta `kind` = `indoor`/`street`), `set_village_lights(on, kind)` schaltet sie;
+      Straßenlaternen haben je eine `OmniLight3D`, ausgeschaltet. Ob die Lichter abends mit angehen,
+      ist noch offen (Wunsch des Nutzers aus dem Playtest: „angehen lassen") — `F` schaltet Hauslampen
+      von Hand (`set_lamp_on()`), wer zuletzt schaltet, gewinnt. Ersetzt den früheren Eintrag
+      *Tag-Nacht-Rhythmus*.
+      Nicht Teil der Aufgabe: Himmelskörper, Sterne, Wetter, Vogel-/Grillen-Ambiente je nach
+      Tageszeit, Verhalten von NPCs/Tieren bei Nacht, Lampen.
+      Erledigt, wenn: Spiel startet headless, `update_time_of_day()` liefert bei 0:00, 6:00,
+      12:00 und 18:00 plausible Werte (Ausgabe im Bericht), und die Tageszeit steht im Overlay.
+      **Entscheidung 2026-09-19 („feste Tageszeit") ist damit aufgehoben** — Eintrag in
+      [DECISIONS.md](DECISIONS.md) vom 2026-10-13, das GDD ist angepasst.
+- [ ] [auto] **Test-Entwickler-Modus im Spiel.** Ein Modus, den man anschalten kann und in dem
+      man ein paar Spielparameter live ändert, um Dinge schnell auszuprobieren, ohne den Code
+      anzufassen. Idee des Nutzers vom 2026-10-13; als erstes Beispiel nannte er Tag und
+      Nacht — das kommt als eigene Folgeaufgabe (siehe unten), weil beide `[auto]`-Branches
+      aus `main` starten und der Modus die Tageszeit sonst noch gar nicht kennen könnte.
+      Vorschlag zum Umsetzen:
+      - **Schalter:** neuer Tab „Entwickler" in den Einstellungen (`build_settings_panel()`),
+        darin eine CheckBox „Test-Modus". Nicht auf F3 legen — das ist das Debug-Overlay und
+        soll es bleiben; Overlay und Modus sind zwei Dinge.
+      - **Standard aus, nicht gespeichert.** Jeder Start beginnt im normalen Spiel, damit
+        niemand versehentlich im Test-Modus weiterspielt und sich wundert.
+      - Solange er aus ist, sind die Regler ausgegraut/versteckt **und wirken nicht** (Werte
+        gehen beim Ausschalten auf die Standardwerte zurück).
+      - **Startparameter** (alle schon im Code, kein neues System): Lauftempo-Faktor über
+        `player.speed_multiplier` (0,5–3×), unbegrenzte Ausdauer (CheckBox), und ein Knopf
+        „Spielgeld +100" über die vorhandene Geld-Logik (Namen im Code nachsehen, nicht raten).
+        Mehr nicht — jede Zeile ist später ein Eintrag mehr in der Pflege.
+      - Neue Parameter sollen sich mit **einer Zeile** anhängen lassen (eine kleine Helfer-
+        funktion pro Reglertyp, analog `make_settings_row()`).
+      - Sichtbarer Hinweis, solange der Modus an ist (z. B. kleines „TEST-MODUS" im HUD-Eck),
+        damit er auf Screenshots und im Playtest nicht übersehen wird.
+      Anknüpfungspunkt: das F3-Debug-Overlay gibt es schon (FPS, Position, Zähler). Ersetzt den
+      früheren Eintrag *Test-/Entwicklermodus* (Nutzer: „provisorisch eine Art Test-Account, den
+      ich aktivieren kann, wo ich Parameter wie Tag-Nacht einstellen kann").
+      Offen für den Nutzer, nicht für den Umsetzer: ob Geldeingriffe den Spielstand
+      berühren dürfen (heute: ja, der Test-Modus sperrt das Speichern nicht).
+      Erledigt, wenn: Spiel startet headless, Tab „Entwickler" existiert, bei ausgeschaltetem
+      Modus ändert sich am normalen Spiel nichts.
+- [ ] **Tageszeit-Regler im Test-Modus** — Folgeaufgabe, **erst anstoßen (`[auto]`), wenn
+      Tag/Nacht-Zyklus und Test-Entwickler-Modus gemergt sind.** Zeile im Tab „Entwickler":
+      Regler 0–24 Uhr, CheckBox „Zeit anhalten", Faktor für die Zeitgeschwindigkeit
+      (1×, 5×, 20×). Kleine Aufgabe, damit man Nacht und Dämmerung ansehen kann, ohne
+      zwölf Minuten zu warten.
 - [ ] Eigene Outfits/Farben für den gewählten Charakter statt nur Modellauswahl.
 - [ ] Schwimmen/Eintauchen am See (aktuell rein dekorativ, man geht nicht unter).
 - [ ] ⚠️ Tiere helfen beim Sammeln: Hund/Katze sammeln selbst Müll (sichtbar am Tier, bis zu
@@ -1512,7 +1572,10 @@ Last durch viele Lichter), stehen unter *Ungeprüft*.
 **Nicht von dieser Sitzung:** `claude/auto-schild-automatik`, `chore/autonom-kontext` und die
 autonomen Läufe kamen aus anderen Sitzungen des Nutzers.
 
-**Übergabe für den nächsten Chat (Tag-Nacht-Rhythmus):** Der Nutzer will ihn in einem eigenen
+**Übergabe für den nächsten Chat (Tag-Nacht-Rhythmus) — überholt am 2026-10-14:** Beide Teile
+stehen jetzt als `[auto]`-Aufgaben unter *Mittelfristig*; der Stand
+unten gilt weiter als Hintergrund.
+Ursprüngliche Übergabe: Der Nutzer will ihn in einem eigenen
 Chat bauen, damit der Kontext klein bleibt. Der Stand: Alle Haus- und Straßenlichter liegen in
 der Gruppe `village_lights` (Meta `kind` = `indoor` oder `street`), `set_village_lights(on, kind)`
 schaltet sie, Straßenlaternen haben ein Licht (`visible=false`). Fehlt: Uhr, Sonne, Himmel und
