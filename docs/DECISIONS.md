@@ -33,6 +33,9 @@ eintragen (`origin`, AUTONOM.md, Cloud-Routine), **erst danach** das öffentlich
 anlegen. GitHub leitet den alten Namen nur um, solange ihn niemand neu vergibt. Danach
 zeigt eine vergessene alte Adresse auf das öffentliche Repo.
 
+**Lizenz:** vorerst keine für den eigenen Code. Ansehen und spielen geht trotzdem, und eine
+Lizenz lässt sich später ergänzen, eine einmal erteilte aber kaum zurücknehmen.
+
 **Verworfen:** dieses Repo selbst öffentlich stellen (Mailadresse, siehe oben).
 
 ---
