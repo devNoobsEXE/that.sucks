@@ -755,6 +755,13 @@ vorgezogen („erstmal kurz wichtiger"), siehe *Welt und Karte*.
 
 ---
 
+- [~] **Spiel öffentlich auf GitHub stellen** (Nutzer, 2026-12-27, für Bewerbungen). Fertig:
+      Prüfung auf heikle Daten, bereinigte Kopie lokal, README-Entwurf, Skript
+      `tools/oeffentlicher-stand.sh`, Windows-Build `2026-12-27_Version_03` (nur headless
+      gestartet, **nicht gespielt**). Offen: privates Repo in `that.sucks_dev` umbenennen,
+      Lizenz für den eigenen Code wählen, Screenshots, Build abnehmen, hochladen. Reihenfolge
+      siehe [DECISIONS.md](DECISIONS.md), 2026-12-27.
+
 ## Mittelfristig
 
 Größere, aber klar umrissene Bausteine. Nichts davon ist dringend, alles ist entschieden.
