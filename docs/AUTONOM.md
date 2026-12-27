@@ -29,7 +29,7 @@ Rückfrage gebaut werden, ich schaue es mir hinterher an. Nie eine Aufgabe anfas
    freigegeben ist. Deshalb zuerst und **ohne CLAUDE.md oder main.gd zu lesen**:
    ```bash
    grep -n '^\s*- \[ \] \[auto\]' docs/TASKS.md
-   gh api 'repos/devNoobsEXE/that.sucks/pulls?state=open&per_page=100' -q '.[].title' | grep '^\[auto\]'
+   gh api 'repos/devNoobsEXE/that.sucks_dev/pulls?state=open&per_page=100' -q '.[].title' | grep '^\[auto\]'
    ```
    Bleibt nach Abzug der Aufgaben mit offenem PR nichts übrig: **sofort aufhören**, kein
    Bericht. Ein leerer Lauf soll fast nichts kosten.
@@ -55,7 +55,7 @@ Rückfrage gebaut werden, ich schaue es mir hinterher an. Nie eine Aufgabe anfas
    5. `git push -u origin claude/auto-<kurzname>`
    6. Entwurfs-PR anlegen (GraphQL ist in Cloud-Sitzungen gesperrt, also REST):
       ```bash
-      gh api repos/devNoobsEXE/that.sucks/pulls -f base=main -f head=claude/auto-<kurzname> \
+      gh api repos/devNoobsEXE/that.sucks_dev/pulls -f base=main -f head=claude/auto-<kurzname> \
          -F draft=true -f title="[auto] <Aufgabe kurz>" -f body="$(cat pr.md)"
       ```
       Beschreibung, in dieser Reihenfolge: die Aufgabe im Wortlaut · was gebaut wurde und
@@ -68,11 +68,11 @@ Rückfrage gebaut werden, ich schaue es mir hinterher an. Nie eine Aufgabe anfas
    der bei jedem Lauf neu entsteht — deshalb ist `--force` hier richtig und nur hier.
 6. **Bericht** als Kommentar an das Issue „Autonome Läufe — Berichte" (fehlt es, anlegen):
    ```bash
-   nr=$(gh api 'repos/devNoobsEXE/that.sucks/issues?state=open&per_page=100' \
+   nr=$(gh api 'repos/devNoobsEXE/that.sucks_dev/issues?state=open&per_page=100' \
         -q '.[] | select(.title=="Autonome Läufe — Berichte") | .number' | head -n1)
-   [ -z "$nr" ] && nr=$(gh api repos/devNoobsEXE/that.sucks/issues \
+   [ -z "$nr" ] && nr=$(gh api repos/devNoobsEXE/that.sucks_dev/issues \
         -f title="Autonome Läufe — Berichte" -f body="Ein Kommentar pro Lauf." -q .number)
-   gh api repos/devNoobsEXE/that.sucks/issues/$nr/comments -f body="$(cat bericht.md)"
+   gh api repos/devNoobsEXE/that.sucks_dev/issues/$nr/comments -f body="$(cat bericht.md)"
    ```
    Inhalt: Datum · Kontingent zu Beginn und am Ende (beide Zeilen aus `limit-stand.sh`,
    auch wenn sie `UNBEKANNT` sagen — genau das muss der Nutzer erfahren) · erledigte
@@ -96,7 +96,7 @@ welche Aufgabe halbfertig ist. Ein Entwurfs-PR für Halbfertiges ist in Ordnung,
 ## Prompt der Routine
 
 ```
-Autonomer Lauf im Repo devNoobsEXE/that.sucks (Branch main). Lies zuerst
+Autonomer Lauf im Repo devNoobsEXE/that.sucks_dev (Branch main). Lies zuerst
 docs/AUTONOM.md und arbeite den Ablauf dort Schritt für Schritt ab — Schritt 0 vor allem
 anderen, CLAUDE.md erst danach. Antworte auf Deutsch. Du triffst keine Entscheidungen,
 die der Nutzer nicht schon getroffen hat: Im Zweifel Rückfrage in den Bericht, nicht raten.

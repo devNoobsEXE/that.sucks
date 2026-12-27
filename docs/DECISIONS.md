@@ -9,6 +9,34 @@ Offene, noch nicht entschiedene Fragen stehen dagegen in [TASKS.md](TASKS.md).
 
 ---
 
+## 2026-12-27 — Zwei Repos: `that.sucks_dev` zum Arbeiten, `that.sucks` zum Zeigen
+
+Der Nutzer will das Spiel öffentlich und herunterladbar haben, um sein GitHub-Profil für
+Bewerbungen zu nutzen.
+
+**Entscheidung des Nutzers:** Entwickelt wird weiter im privaten Repo, es heißt künftig
+**`that.sucks_dev`**. Getestete, fertige Stände kommen in ein öffentliches Repo mit dem
+richtigen Projektnamen. Das Namensschema soll auch für spätere Projekte gelten.
+
+**Warum zwei:** In den Commits hier steht eine private Mailadresse, und alte Pull Requests
+halten die Commits auf GitHub auch nach einem Umschreiben der Historie erreichbar.
+
+**Wie:** `tools/oeffentlicher-stand.sh` baut die bereinigte Kopie aus `origin/main`. Es lädt
+nichts hoch; das Veröffentlichen gibt jedes Mal der Nutzer frei.
+
+**Lokal gibt es nur einen Projektordner**, und der soll heißen wie sein Repo:
+`that.sucks_dev`. Die bereinigte Kopie entsteht nur zum Hochladen und wird danach gelöscht.
+Der Nutzer zu zwei Ordnern mit abweichenden Namen: „Da kommt man doch nur durcheinander."
+
+**Reihenfolge ist wichtig:** Erst das private Repo umbenennen, dann überall die neue Adresse
+eintragen (`origin`, AUTONOM.md, Cloud-Routine), **erst danach** das öffentliche `that.sucks`
+anlegen. GitHub leitet den alten Namen nur um, solange ihn niemand neu vergibt. Danach
+zeigt eine vergessene alte Adresse auf das öffentliche Repo.
+
+**Verworfen:** dieses Repo selbst öffentlich stellen (Mailadresse, siehe oben).
+
+---
+
 ## 2026-10-14 — `[auto]`-Tags darf der Hauptchat selbst nach `main` mergen
 
 Die autonome Routine liest `docs/TASKS.md` aus `main`. Ein `[auto]`, das nur auf einem Branch
