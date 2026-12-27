@@ -19,7 +19,7 @@ ZIP entpacken, `that.sucks.exe` starten. Godot brauchst du dafür nicht.
 - Passanten, die ihre Wege ablaufen und dabei den Müll erzeugen, den du einsammelst
 - Tiere mit eigenem Verhalten, die du rufen und wieder wegschicken kannst
 - Einen Shop mit Upgrades und aufstellbaren Mülleimern
-- First- und Third-Person-Ansicht, Spielstand, eigene Musik für Welt und Shop
+- First- und Third-Person-Ansicht, Spielstand, unterschiedliche Musik für Welt und Shop
 
 | | |
 |---|---|
