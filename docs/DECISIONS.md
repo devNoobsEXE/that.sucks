@@ -24,6 +24,10 @@ halten die Commits auf GitHub auch nach einem Umschreiben der Historie erreichba
 **Wie:** `tools/oeffentlicher-stand.sh` baut die bereinigte Kopie aus `origin/main`. Es lädt
 nichts hoch; das Veröffentlichen gibt jedes Mal der Nutzer frei.
 
+**Lokal gibt es nur einen Projektordner**, und der soll heißen wie sein Repo:
+`that.sucks_dev`. Die bereinigte Kopie entsteht nur zum Hochladen und wird danach gelöscht.
+Der Nutzer zu zwei Ordnern mit abweichenden Namen: „Da kommt man doch nur durcheinander."
+
 **Reihenfolge ist wichtig:** Erst das private Repo umbenennen, dann überall die neue Adresse
 eintragen (`origin`, AUTONOM.md, Cloud-Routine), **erst danach** das öffentliche `that.sucks`
 anlegen. GitHub leitet den alten Namen nur um, solange ihn niemand neu vergibt. Danach
