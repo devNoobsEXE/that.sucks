@@ -6,6 +6,11 @@ Die Generationen vor dir haben es verkackt und werden sich nicht mehr ändern. A
 du durch ihre vermüllte Welt und räumst hinterher, während sie direkt vor deinen Augen
 weiterwerfen.
 
+![Ein Passant lässt Müll liegen und sagt: „Ohne mich hättest du ja nichts zu tun."](docs/bilder/passanten.webp)
+
+**[Spiel für Windows herunterladen](https://github.com/devNoobsEXE/that.sucks/releases/latest)**:
+ZIP entpacken, `that.sucks.exe` starten. Godot brauchst du dafür nicht.
+
 > **Status:** Machbarkeitsstudie, in Arbeit.
 
 ## Was es gibt
@@ -15,6 +20,11 @@ weiterwerfen.
 - Tiere mit eigenem Verhalten, die du rufen und wieder wegschicken kannst
 - Einen Shop mit Upgrades und aufstellbaren Mülleimern
 - First- und Third-Person-Ansicht, Spielstand, eigene Musik für Welt und Shop
+
+| | |
+|---|---|
+| ![Passantin im Dorf: „Ist ja Natur, das verrottet."](docs/bilder/spruch.webp) | ![Aufgestellter Mülleimer am Waldrand, dahinter Rehe](docs/bilder/muelleimer.webp) |
+| ![Der Shop mit Verkäuferin von außen](docs/bilder/shop-aussen.webp) | ![Der Kippen-Shop mit Upgrades](docs/bilder/shop.webp) |
 
 ## Steuerung
 
@@ -30,7 +40,7 @@ weiterwerfen.
 | `Esc` | Einstellungen, Menü schließen |
 | `F3` | Debug-Anzeige |
 
-## Selbst starten
+## Aus dem Quellcode starten
 
 1. [Godot 4.7.2](https://godotengine.org/) installieren
 2. Dieses Repo klonen

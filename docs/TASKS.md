@@ -755,13 +755,14 @@ vorgezogen („erstmal kurz wichtiger"), siehe *Welt und Karte*.
 
 ---
 
-- [~] **Spiel öffentlich auf GitHub stellen** (Nutzer, 2026-12-27, für Bewerbungen). Fertig:
-      Prüfung auf heikle Daten, privates Repo heißt `that.sucks_dev`, README-Entwurf, Skript
-      `tools/oeffentlicher-stand.sh`, Windows-Build `2026-12-27_Version_03` (nur headless
-      gestartet, **nicht gespielt**). Offen: Projektordner umbenennen, Cloud-Routine auf
-      den neuen Namen stellen (ist ausgeschaltet), Lizenz für den eigenen Code wählen,
-      Screenshots, Build abnehmen, hochladen. Reihenfolge
-      siehe [DECISIONS.md](DECISIONS.md), 2026-12-27.
+- [x] **Spiel öffentlich auf GitHub stellen** (Nutzer, 2026-12-27, für Bewerbungen).
+      Freigegeben vom Nutzer nach dem Probespiel mit dem Windows-Build
+      `2026-12-27_Version_03` („Es lief gut"). Öffentliches Repo: `that.sucks`, bereinigt über
+      `tools/oeffentlicher-stand.sh`, Build als Release, vorerst ohne Lizenz.
+      Siehe [DECISIONS.md](DECISIONS.md), 2026-12-27.
+- [ ] **Cloud-Routine auf `that.sucks_dev` umstellen**, bevor sie wieder eingeschaltet wird.
+      In ihrem Auftrag stand zuletzt noch der alte Repo-Name, und der zeigt jetzt auf das
+      öffentliche Repo.
 
 ## Mittelfristig
 
